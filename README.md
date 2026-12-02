@@ -2,7 +2,7 @@
 
 A Mac companion for using the Traktor MX2 with djay Pro. Choose the app for its Native and MIDI modes, or run the original MIDI bridge from Terminal. This release does not include a complete standalone djay mapping for the physical MX2.
 
-**[Open the website](docs/index.html)** · **[Mac app](docs/downloads/MX2-Companion-0.7.0-macOS-arm64.dmg)** · **[Classic MIDI package](docs/downloads/MX2-Classic-MIDI-0.5.0.zip)**
+**[Open the website](docs/index.html)** · **[Mac app](docs/downloads/MX2-Companion-0.8.0-macOS-arm64.dmg)** · **[Classic MIDI package](docs/downloads/MX2-Classic-MIDI-0.5.0.zip)**
 
 ## Install the Mac app
 
@@ -132,6 +132,6 @@ The core integration was physically tested on the development Mac with djay Pro 
 
 Copyright (C) 2026 Jean-Ceyrien and contributors. Original project code is licensed under **GNU GPL version 3 only (GPL-3.0-only)**, without warranty. See [LICENSE](LICENSE) and [licensing scope](LICENSING.md). Third-party components and assets retain their own terms.
 
-**[Browse the 0.7.0 source](source/)** · **[Download the corresponding source](docs/downloads/MX2-Companion-0.7.0-source.zip)**
+**[Browse the 0.8.0 source](source/)** · **[Download the corresponding source](docs/downloads/MX2-Companion-0.8.0-source.zip)**
 
 The source kit includes the application, Classic MIDI bridge, Swift transports, mappings, interface resources, tests and build instructions. See [source README](source/README.md). Runtime sources match the archived release; packaging and licensing were updated on 22 October 2026.

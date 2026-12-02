@@ -1,21 +1,26 @@
 {
-  "version": "0.8.1",
+  "version": "0.8.2",
   "license": "GPL-3.0-only",
   "platform": "macOS arm64",
-  "runtime_source_origin": "Companion 0.8.0 with optional native Hot Cue color sync for djay Pro.",
+  "runtime_source_origin": "Companion 0.8.1 with the build-dependency security updates.",
   "python_module_correspondence": "All 13 application modules and the entry point matched the frozen bytecode after normalizing source paths.",
   "resources_correspondence": "Bundled UI and four mappings match the sources byte for byte.",
   "software_tests": {
     "count": 88,
     "result": "passed",
-    "hardware_test": "Tester confirmed Hot Cue color sync with the compiled test app. The stable app keeps the same LED implementation and standard Companion identity."
+    "hardware_test": "No new physical test for the dependency-only release."
   },
-  "application_executable_sha256": "d5e8023e370a460e325cf59d8a5094180b7afd0b52fe83c4ff254f4eceb8fc51",
-  "application_zip_sha256": "6c3adc5b07d947b9989ed09bc1c75432dccb0c60502f834cf7aa9b9787830e35",
+  "security_build_dependencies": {
+    "Pillow": "13.0.0",
+    "pip": "26.3",
+    "setuptools": "84.2.1"
+  },
+  "application_executable_sha256": "5cb059c0fddcb58afd56538ceb02e2386119655ceb35c21e390d3a6134734f4d",
+  "application_zip_sha256": "e0c4282f8902d6d1c0ec5add3ff477fc4e1b78cf3aae851ab4c449e1fc65d1a5",
   "module_source_sha256": {
     "decode_mx2": "a3b2bf05d43fb525a4091db35a0d2c66f9d2518e199cc93b43d121b3c49c155d",
     "mx2_bridge": "4f11b651660d18d6da3ef3f2234fa5407b4633b51c87950ae8aff9a19030dac3",
-    "mx2_desktop": "fdc375c0144c48489b9403c51f990f41d34574430c821b2665d1dca032a588f1",
+    "mx2_desktop": "2396bd10cb8ac9e0f3ecbf4c70ed70e7d7177d8f4e4d52d20ed88cc020852542",
     "mx2_device_monitor": "bc3a8a6d1edefa9fc093b05cb742eec65d849d9f4afac6e10c1bf1d0fe593105",
     "mx2_light_show": "69a7cfd718d11d034ff95f2aa50e262fc1f18b0bac81d348fc1b20c205cb9def",
     "mx2_native": "d2cf111f606aac19b2517a24ea1898d31b07f08fefaea67025408751f6121575",

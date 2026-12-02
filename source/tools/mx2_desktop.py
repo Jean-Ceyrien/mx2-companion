@@ -9,7 +9,7 @@ import subprocess
 import sys
 import time
 
-VERSION = '0.8.1'
+VERSION = '0.8.2'
 HOTCUE_MAPPING = 'Traktor MX2 - Native RGB Hot Cue Sync'
 
 

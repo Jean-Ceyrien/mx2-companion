@@ -44,7 +44,7 @@ In TT mode, jog turns without a scratch touch, and every turn in JOG mode, now g
 
 ## LED brightness option (next release)
 
-Companion has an Options tab. LED brightness (Native mode only) is a slider with two snapped stops: Normal (default, unchanged) and Low, one hardware level lower for dark rooms. Idle pads keep their dim assignment color. The bridge reads `options.json` from the app state folder and applies a change on the next light frame, without a restart. The idea of dimmer club lighting comes from cslacks in GitHub issue 3.
+Companion has an Options tab. Dimmed LEDs (Native mode only) is a switch: off keeps the normal brightness (default, unchanged); on lowers lit LEDs by one hardware level for dark rooms. Idle pads keep their dim assignment color. The bridge reads `options.json` from the app state folder and applies a change on the next light frame, without a restart. The idea of dimmer club lighting comes from cslacks in GitHub issue 3.
 
 Checked on hardware on 2026-12-02 in Native mode: Low is visibly dimmer. A third, brighter level was tried and looked identical to Normal, so it is not offered.
 

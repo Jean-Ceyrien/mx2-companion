@@ -131,9 +131,8 @@ function render(state) {
   }
   document.querySelectorAll('input[data-option]').forEach(input => {
     const value = state.options?.[input.name];
-    if (value === undefined || input === optionDragging) return;
-    if (input.type === 'range') { input.value = value; showOption(input); }
-    else input.checked = String(value) === input.value;
+    if (value === undefined) return;
+    input.checked = String(value) === input.dataset.on;
   });
   if (state.error && state.error !== render.lastError) {
     toast(state.error);
@@ -216,23 +215,9 @@ document.querySelectorAll('input[name="connection-mode"]').forEach(input => {
     if (!result?.ok && lastState) render(lastState);
   };
 });
-const optionLabels = {led_brightness: {1: 'Low', 2: 'Normal'}};
-let optionDragging = null;
-function showOption(input) {
-  const label = optionLabels[input.name]?.[input.value] ?? input.value;
-  $(input.name + '-value').textContent = label;
-  input.setAttribute('aria-valuetext', label);
-}
 document.querySelectorAll('input[data-option]').forEach(input => {
-  if (input.type === 'range') {
-    // Snapped stops: send each new stop while dragging so the lights follow the hand.
-    input.oninput = () => { optionDragging = input; showOption(input); if (input.value !== input.dataset.sent) { input.dataset.sent = input.value; call('set_option', input.name, Number(input.value)); } };
-    input.onchange = () => { optionDragging = null; };
-    return;
-  }
   input.onchange = async () => {
-    if (!input.checked) return;
-    const result = await call('set_option', input.name, input.value);
+    const result = await call('set_option', input.name, Number(input.checked ? input.dataset.on : input.dataset.off));
     if (!result?.ok && lastState) render(lastState);
   };
 });

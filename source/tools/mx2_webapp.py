@@ -14,7 +14,7 @@ import sys
 import threading
 import time
 
-from mx2_desktop import command, open_item, resources, user_state, VERSION
+from mx2_desktop import HOTCUE_MAPPING, command, open_item, resources, user_state, VERSION
 import mx2_options
 
 
@@ -69,15 +69,21 @@ class DesktopAPI:
                     'fresh': bool(bridge.get('fresh')), 'feedback_messages': bridge.get('feedback_messages', 0),
                     'decode_errors': bridge.get('decode_errors', 0)}, 'mapping_opened': self._mapping_opened,
                     'mapping': self.mapping_status(), 'error': self._error,
-                    'options': mx2_options.load(user_state() / 'options.json')}
+                    'options': mx2_options.load(user_state() / 'options.json'),
+                    'hotcue_sync_available': self._hotcue_sync_available()}
 
     def set_option(self, name, value):
         """Store one validated controller option; the running bridge picks it up live."""
         with self._lock:
+            if name == 'hotcue_sync' and not self._hotcue_sync_available():
+                return {'ok': False, 'message': 'Hot Cue color sync requires Native mode on macOS.'}
+            before = self._mapping_name() if name == 'hotcue_sync' else None
             try:
                 mx2_options.save(user_state() / 'options.json', name, value)
             except (OSError, ValueError) as error:
                 return {'ok': False, 'message': 'Could not save this option: ' + str(error)}
+            if before is not None and before != self._mapping_name():
+                self._mapping_opened = False
             return {'ok': True}
 
     @staticmethod
@@ -157,17 +163,20 @@ class DesktopAPI:
         folders = self._mapping_folders()
         try:
             expected = plistlib.loads(source.read_bytes())
+            keys = ('endpointName', 'controls', 'outputs')
+            if name == HOTCUE_MAPPING:
+                keys += ('userInfo',)
             for folder in folders:
                 for candidate in folder.glob(name + '*.djayMidiMapping'):
                     try:
                         actual = plistlib.loads(candidate.read_bytes())
-                        if all(actual.get(key) == expected.get(key) for key in ('endpointName', 'controls', 'outputs')):
-                            return {'installed': True, 'selection_verified': False}
+                        if all(actual.get(key) == expected.get(key) for key in keys):
+                            return {'installed': True, 'selection_verified': False, 'name': name}
                     except (OSError, ValueError, plistlib.InvalidFileException):
                         continue
         except (OSError, ValueError, plistlib.InvalidFileException):
             pass
-        return {'installed': False, 'selection_verified': False}
+        return {'installed': False, 'selection_verified': False, 'name': name}
 
     def import_mapping(self):
         if self.mapping_status()['installed']:
@@ -220,7 +229,12 @@ class DesktopAPI:
     def _mapping_name(self):
         if sys.platform == 'win32':
             return 'Traktor MX2 - Windows RGB'
+        if self._hotcue_sync_available() and mx2_options.load(user_state() / 'options.json')['hotcue_sync'] == 'on':
+            return HOTCUE_MAPPING
         return 'Traktor MX2 - Visual Complete' if self._connection_mode == 'midi' else 'Traktor MX2 - Native RGB'
+
+    def _hotcue_sync_available(self):
+        return sys.platform == 'darwin' and self._connection_mode == 'native'
 
     def open_cheat_sheet(self):
         open_item(resources() / 'distribution/ui/cheatsheet.html')

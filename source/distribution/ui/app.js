@@ -146,7 +146,7 @@ function status(state) {
       ? 'Finish the import in djay, then quit and reopen djay once.'
       : 'One click below. Then quit and reopen djay once.'];
   }
-  return ['live', 'Live in djay', 'In djay, select MX2 for djay with the Traktor MX2 mapping.'];
+  return ['live', 'Live in djay', 'In djay, select ' + state.mapping.name + ' for MX2 for djay.'];
 }
 
 function render(state) {
@@ -185,10 +185,10 @@ function render(state) {
   chip.textContent = installed ? 'Installed' : state.mapping_opened ? 'Opened' : 'Not installed';
   chip.className = 'chip ' + (installed ? 'ok' : 'warn');
   $('import').textContent = installed ? 'Reinstall' : 'Install';
-  const name = state.platform === 'win32' ? 'Windows RGB' : selected === 'midi' ? 'Visual Complete' : 'Native RGB';
+  const name = state.mapping?.name || 'Traktor MX2 - Native RGB';
   $('mapping-hint').textContent = installed
-    ? 'Traktor MX2 – ' + name + ' on MX2 for djay. Keep the direct Traktor MX2 device off.'
-    : 'Traktor MX2 – ' + name + '. Install once, then quit and reopen djay.';
+    ? name + ' on MX2 for djay. Keep the direct Traktor MX2 device off.'
+    : name + '. Install once, then quit and reopen djay.';
 
   $('check-device').classList.toggle('done', connected && hardware.mode === selected && !hardware.stale);
   $('check-bridge').classList.toggle('done', bridge.running && bridge.ready);
@@ -201,7 +201,11 @@ function render(state) {
   document.querySelectorAll('input[data-option]').forEach(input => {
     const value = state.options?.[input.name];
     if (value !== undefined) input.checked = String(value) === input.dataset.on;
+    if (input.name === 'hotcue_sync') input.disabled = !state.hotcue_sync_available;
   });
+  $('hotcue-sync-note').textContent = state.hotcue_sync_available
+    ? 'Uses the Hot Cue Sync mapping. Colorful LEDs still applies to the other buttons.'
+    : 'Available in Native mode on macOS.';
   $('show-name').textContent = LightShow.name(showMode());
   $('show-blurb').textContent = LightShow.BLURBS[showMode()];
   if (!$('show-picker').hidden) renderPicker();

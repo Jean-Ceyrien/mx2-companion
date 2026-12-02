@@ -1,0 +1,12 @@
+# Hot Cue color sync in MX2 Companion 0.8.1
+
+This macOS Apple silicon build includes optional Hot Cue color sync for djay Pro in Native mode. It is off by default.
+
+1. Close any other MX2 bridge. Open **MX2 Companion**.
+2. Select **Native**, then turn on **Sync Hot Cue colors with djay** in Options.
+3. Start the connection. In the **djay mapping** card, click **Install** and complete the import in djay. If prompted, reopen djay with Companion still running.
+4. In djay, select **Traktor MX2 - Native RGB Hot Cue Sync** for **MX2 for djay**. Recolor a cue on each deck.
+
+Color sync takes priority on Hot Cue pads. **Colorful LEDs** still applies to the other buttons, and empty cues use the existing pad colors. **Dimmed LEDs** lowers the brightness of synced cues. The idle light show temporarily takes over the LEDs and ends on the next controller action. The side-light meter and other pad modes keep their own colors. Stems layout, SHIFT FX controls, and library button settings retain their existing MIDI assignments.
+
+Turn off the switch to return to the original LED behavior. Select the regular **Traktor MX2 - Native RGB** mapping in djay to restore the usual configuration. Run one MX2 bridge at a time.

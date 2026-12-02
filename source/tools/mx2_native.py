@@ -9,6 +9,12 @@ PALETTE = {'red': 1, 'orange': 3, 'yellow': 5, 'green': 7, 'cyan': 9,
            'blue': 11, 'purple': 14, 'magenta': 15, 'white': 18}
 # Colorful option (scheme by cslacks, GitHub issue 3). Hues 2, 4 and 13 sit between named ones.
 HOTCUE_COLORS = (1, 2, 11, 4, 7, 15, 9, 13)
+# djay Pro 6.0.1 RGB swatch order, as matched on the native bridge.
+DJAY_HOTCUE_PALETTE = (1, 3, 11, 4, 7, 15, 9, 12, 10, 14, 8, 9, 5, 2, 1, 16)
+DJAY_HOTCUE_ACTIVE = range(64, 80)
+DJAY_HOTCUE_DIMMED = range(80, 96)
+DJAY_HOTCUE_WHITE_ACTIVE = 96
+DJAY_HOTCUE_WHITE_DIMMED = 97
 COLORFUL = {'fx.buttons.1': 15, 'fx.buttons.2': 9, 'fx.buttons.3': 7, 'fx.buttons.4': 1,
             'flux': 1, 'reverse': 1, 'mode.turntable': 2, 'mode.jogwheel': 2, 'sync': 2,
             'master': 7, 'key_lock': 11, 'shift': 18, 'browse.favorite': 4, 'browse.add_to_list': 4,
@@ -77,6 +83,7 @@ class NativeLEDs:
         self.end_warning = [False, False]
         self.level = 2  # Lit brightness (low two bits); idle pads stay at 0.
         self.colorful = False
+        self.hotcue_sync = False
         self.ring_meter = False
         self.idle_show = False
         self.showing = False
@@ -87,6 +94,7 @@ class NativeLEDs:
     def apply_options(self, options):
         self.level = options.get('led_brightness', 2)
         self.colorful = options.get('led_colors') == 'colorful'
+        self.hotcue_sync = options.get('hotcue_sync') == 'on'
         self.ring_meter = options.get('jog_ring') == 'meter'
         self.idle_show = options.get('idle_show') == 'on'
         self.show_mode = options.get('show_mode', 0)
@@ -103,6 +111,15 @@ class NativeLEDs:
     @staticmethod
     def color(enum, lit=True, level=2):
         return enum * 4 + (level if lit else 0)
+
+    def hotcue_color(self, value):
+        if value in DJAY_HOTCUE_ACTIVE:
+            return self.color(DJAY_HOTCUE_PALETTE[value - DJAY_HOTCUE_ACTIVE.start], True, self.level)
+        if value in DJAY_HOTCUE_DIMMED:
+            return self.color(DJAY_HOTCUE_PALETTE[value - DJAY_HOTCUE_DIMMED.start], False)
+        if value in (DJAY_HOTCUE_WHITE_ACTIVE, DJAY_HOTCUE_WHITE_DIMMED):
+            return self.color(PALETTE['white'], value == DJAY_HOTCUE_WHITE_ACTIVE, self.level)
+        return None
 
     @staticmethod
     def ring_count(value):
@@ -155,6 +172,11 @@ class NativeLEDs:
                 deck = 0 if name.startswith('left.') else 1
                 pad = int(name.rsplit('.', 1)[1]) - 1
                 bank = router.pad_mode[deck]
+                if self.hotcue_sync and bank == 0:
+                    synced = self.hotcue_color(router.feedback_cache.get((6 + deck, pad), 0))
+                    if synced is not None:
+                        payload[led_id] = synced
+                        continue
                 color = (PALETTE['blue'], (PALETTE['purple'], PALETTE['cyan'], PALETTE['green'], PALETTE['red'])[pad % 4],
                          PALETTE['orange'], PALETTE['green'])[bank]
                 if self.colorful and bank == 0:

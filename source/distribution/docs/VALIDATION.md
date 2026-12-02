@@ -50,7 +50,7 @@ Checked on hardware on 2026-12-02 in Native mode: Low is visibly dimmer. A third
 
 When Dimmed is on, a lit pad and an idle pad have the same brightness, so idle (empty) pads switch to a neutral white while set pads keep their color.
 
-Colorful LEDs (Native mode only, scheme by cslacks) gives each hot cue pad its own color (red, orange-red, blue, amber, green, magenta, cyan, violet; dim when empty, bright when set) and colors the FX, FLUX, REVERSE, MASTER, SHIFT and browse buttons. SYNC and KEY LOCK keep a dim glow when off. Other pad banks keep their classic colors. djay does not send its own cue colors to generic MIDI mappings, so the hot cue colors are fixed.
+Colorful LEDs (Native mode only, scheme by cslacks) gives each hot cue pad its own color (red, orange-red, blue, amber, green, magenta, cyan, violet; dim when empty, bright when set) and colors the FX, FLUX, REVERSE, MASTER, SHIFT and browse buttons. SYNC and KEY LOCK keep a dim glow when off. Other pad banks keep their classic colors. Colorful LEDs uses fixed hot cue colors. The optional Hot Cue Sync setting takes priority on pads with incoming cue colors.
 
 Checked on hardware on 2026-12-02 in Native mode: Colorful, Dimmed with neutral idle pads, and both together.
 
@@ -74,7 +74,7 @@ Connection → Remove djay mappings (two clicks within 4 seconds) moves every `T
 - A single macOS test setup does not establish compatibility with every Mac architecture, OS version, or newer djay release. Inspect the build's architecture and deployment target.
 - Some secondary actions and SHIFT variants remain implemented but not individually exercised: library shortcuts, loop in/out, key/master/quantize/slip/reverse variants, all-FX macros, channel FX assignment buttons, microphone, and all eight shifted-pad variants.
 - Gain was audibly confirmed on its own deck. djay documents that hardware and on-screen gain can be independent; a stationary on-screen knob alone is not a mapping failure.
-- Individual hotcue colors are not implemented. Pads indicate their bank and state using the bridge's palette.
+- Individual cue colors require the optional macOS Native [Hot Cue Sync mapping](HOT-CUE-SYNC.md). The MX2 approximates some shades with its hardware palette.
 - The bridge uses 7-bit MIDI control values after decoding HID; it does not preserve full native analog resolution through djay.
 - No pickup/soft takeover is implemented in the bridge. Potentiometers can need repositioning after reconnect.
 - PATTERN is djay sampler playback, not Traktor's step sequencer. FX4 amount is a filter fallback, not a continuous instant-effect parameter.

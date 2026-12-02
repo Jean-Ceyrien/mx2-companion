@@ -53,6 +53,17 @@ class DesktopRuntimeTests(unittest.TestCase):
         with patch.object(sys, 'platform', 'win32'), patch.dict(os.environ, LOCALAPPDATA='/user/local'):
             self.assertEqual(desktop.user_state(), Path('/user/local/MX2 for djay'))
 
+    def test_hotcue_mapping_preserves_native_action_bindings(self):
+        from build_djay_hotcue_mapping import BASE, OUTPUT, build
+        base = plistlib.loads(BASE.read_bytes())
+        synced = plistlib.loads(OUTPUT.read_bytes())
+        self.assertEqual(synced, build(base))
+        self.assertEqual(synced['outputs'], base['outputs'])
+        changes = [(old, new) for old, new in zip(base['controls'], synced['controls']) if old != new]
+        self.assertEqual(len(changes), 16)
+        for before, after in changes:
+            self.assertEqual(after, dict(before, output={}))
+
     def test_windows_worker_uses_transport_and_feedback_decoder(self):
         with patch.object(sys, 'platform', 'win32'), patch('mx2_native_bridge.main', return_value=7) as main:
             self.assertEqual(desktop.worker(), 7)

@@ -2,7 +2,7 @@
 
 A Mac companion for using the Traktor MX2 with djay Pro. Choose the app for its Native and MIDI modes, or run the original MIDI bridge from Terminal. This release does not include a complete standalone djay mapping for the physical MX2.
 
-**[Open the website](docs/index.html)** · **[Mac app](docs/downloads/MX2-Companion-0.8.0-macOS-arm64.dmg)** · **[Classic MIDI package](docs/downloads/MX2-Classic-MIDI-0.5.0.zip)**
+**[Open the website](docs/index.html)** · **[Mac app](https://github.com/Jean-Ceyrien/mx2-companion/releases/latest)** · **[Classic MIDI package](docs/downloads/MX2-Classic-MIDI-0.5.0.zip)**
 
 ## Install the Mac app
 
@@ -10,7 +10,7 @@ A Mac companion for using the Traktor MX2 with djay Pro. Choose the app for its 
 2. Connect the MX2, choose Native or MIDI in Companion, and start the connection.
 3. Import the matching mapping in djay and select the virtual `MX2 for djay` device.
 
-The downloadable app is for Apple silicon Macs.
+The downloadable app is for Apple silicon Macs. In Native mode, turn on **Sync Hot Cue colors with djay** in Options and install the matching [Hot Cue Sync mapping](source/distribution/docs/HOT-CUE-SYNC.md).
 This build is not notarized by Apple. If macOS blocks the first launch, follow [Apple's Open Anyway steps](https://support.apple.com/en-ie/102445) after trying to open it.
 
 ## Use Classic MIDI without the app
@@ -102,7 +102,7 @@ Each deck has eight pads and its own choice of four banks.
 
 Pads run 1–4 across the top, then 5–8 across the bottom. PATTERN uses djay’s sampler, not a step sequencer. STEMS follows djay’s four-part separation layout, in channel order 4, 3, 2, 1; check the Neural Mix panel to identify the parts.
 
-Native RGB pads use bank colors and state brightness. Individual djay hotcue colors are not copied.
+Native RGB pads use bank colors and state brightness by default. In Native mode on macOS, the optional Hot Cue Sync mapping uses the cue colors from djay.
 
 ### Mixer & monitoring
 
@@ -132,6 +132,6 @@ The core integration was physically tested on the development Mac with djay Pro 
 
 Copyright (C) 2026 Jean-Ceyrien and contributors. Original project code is licensed under **GNU GPL version 3 only (GPL-3.0-only)**, without warranty. See [LICENSE](LICENSE) and [licensing scope](LICENSING.md). Third-party components and assets retain their own terms.
 
-**[Browse the 0.8.0 source](source/)** · **[Download the corresponding source](docs/downloads/MX2-Companion-0.8.0-source.zip)**
+**[Browse the 0.8.1 source](source/)** · **[Download the corresponding source](https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.8.1/MX2-Companion-0.8.1-source.zip)**
 
 The source kit includes the application, Classic MIDI bridge, Swift transports, mappings, interface resources, tests and build instructions. See [source README](source/README.md). Runtime sources match the archived release; packaging and licensing were updated on 22 October 2026.

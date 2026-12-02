@@ -9,7 +9,8 @@ import subprocess
 import sys
 import time
 
-VERSION = '0.8.0'
+VERSION = '0.8.1'
+HOTCUE_MAPPING = 'Traktor MX2 - Native RGB Hot Cue Sync'
 
 
 def resources():
@@ -72,7 +73,7 @@ def self_check():
     if any(lights[i] != 46 for i in (*range(4, 8), *range(34, 38))):
         raise RuntimeError('Both decks must keep FAV, star, Preview and View lit.')
     for name, rows in [('Traktor MX2 - Native RGB', 335), ('Traktor MX2 - Windows RGB', 335),
-                       ('Traktor MX2 - Visual Complete', 335)]:
+                       ('Traktor MX2 - Visual Complete', 335), (HOTCUE_MAPPING, 335)]:
         mapping = plistlib.loads((root / 'mappings' / (name + '.djayMidiMapping')).read_bytes())
         assert len(mapping['controls']) == rows
     for filename in ['index.html', 'app.js', 'app-icon.png', 'style.css',

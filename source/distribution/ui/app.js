@@ -1,12 +1,11 @@
 'use strict';
 
-let currentStep = 0;
-let currentView = 'setup';
 let lastState = null;
 let polling = false;
 let stopRequested = false;
 let quitting = false;
 let quitPollTimer = null;
+let opener = null;
 const $ = id => document.getElementById(id);
 const api = () => window.pywebview?.api;
 
@@ -17,32 +16,90 @@ function toast(message) {
   toast.timer = setTimeout(() => { $('toast').hidden = true; }, 6500);
 }
 
-function view(name) {
-  if (!['setup', 'reference', 'audio', 'options'].includes(name)) return;
-  currentView = name;
-  document.querySelectorAll('.view').forEach(el => { el.hidden = el.id !== name; });
-  document.querySelectorAll('.nav').forEach(el => {
-    const active = el.dataset.view === name;
-    el.classList.toggle('active', active);
-    if (active) el.setAttribute('aria-current', 'page');
-    else el.removeAttribute('aria-current');
-  });
-  if (name === 'reference') $('cheat-frame').focus();
+/* Layers: one open at a time (options sheet, help, confirm, controls); the light show picker opens over Options. */
+const LAYERS = '#options:not([hidden]), #help:not([hidden]), #confirm-remove:not([hidden]), #controls:not([hidden])';
+const openers = [];
+function openLayer(id) {
+  if (id !== 'show-picker') closeLayer(true);
+  openers.push(document.activeElement);
+  const layer = $(id);
+  layer.hidden = false;
+  if (id === 'options') $('scrim').hidden = false;
+  if (id === 'controls' && !$('cheat-frame').src) $('cheat-frame').src = $('cheat-frame').dataset.src;
+  if (id === 'show-picker') { buildPicker(); buildPicker.openedAt = performance.now(); }
+  (layer.querySelector('[aria-checked="true"]') || layer.querySelector('[data-close]') || layer).focus({preventScroll: true});
+  animate();
 }
 
-function step(index) {
-  if (index < 0 || index > 2) return;
-  currentStep = index;
-  view('setup');
-  document.querySelectorAll('[data-copy]').forEach(el => {
-    el.hidden = Number(el.dataset.copy) !== index;
-  });
-  document.querySelectorAll('[data-step]').forEach(el => {
-    const active = Number(el.dataset.step) === index;
-    el.classList.toggle('current', active);
-    if (active) el.setAttribute('aria-current', 'step');
-    else el.removeAttribute('aria-current');
-  });
+function closeLayer(all = false) {
+  const open = !$('show-picker').hidden ? $('show-picker') : document.querySelector(LAYERS);
+  if (!open) return false;
+  open.hidden = true;
+  if (open.id === 'options') $('scrim').hidden = true;
+  openers.pop()?.focus?.();
+  if (all && open.id === 'show-picker') return closeLayer(true);
+  return true;
+}
+
+/* Light show previews: drawn only while the Options sheet or the picker is open. */
+const photo = new Image();
+photo.src = 'mx2.png';
+let previewMode = null;
+const showMode = () => Number(lastState?.options?.show_mode ?? 0);
+
+function buildPicker() {
+  if ($('mode-grid').children.length) return renderPicker();
+  for (let mode = 0; mode <= LightShow.MODES.length; mode++) {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'mode';
+    card.dataset.mode = mode;
+    card.setAttribute('role', 'radio');
+    card.innerHTML = `<canvas width="264" height="148" aria-hidden="true"></canvas><span><small>${mode || '∞'}</small>${LightShow.name(mode)}</span>`;
+    card.onmouseenter = card.onfocus = () => { previewMode = mode; renderPicker(); };
+    card.onclick = async () => {
+      if (performance.now() - buildPicker.openedAt < 400) return;  // The click that opened the picker.
+      previewMode = null;
+      if (lastState?.options) lastState.options.show_mode = mode;
+      renderPicker();
+      const result = await call('set_option', 'show_mode', mode);
+      if (!result?.ok && lastState) render(lastState);
+    };
+    $('mode-grid').append(card);
+  }
+  $('mode-grid').onmouseleave = () => { previewMode = null; renderPicker(); };
+  renderPicker();
+}
+
+function renderPicker() {
+  const shown = previewMode ?? showMode();
+  document.querySelectorAll('.mode').forEach(card => card.setAttribute('aria-checked', String(Number(card.dataset.mode) === showMode())));
+  $('studio-eyebrow').textContent = shown === showMode() ? 'Selected' : 'Preview · click to select';
+  $('studio-name').textContent = LightShow.name(shown);
+  $('studio-blurb').textContent = LightShow.BLURBS[shown];
+}
+
+function animate() {
+  if (animate.running) return;
+  animate.running = true;
+  const tick = now => {
+    const t = now / 1000;
+    const picker = !$('show-picker').hidden;
+    if (!picker && $('options').hidden) { animate.running = false; return; }
+    if (picker) {
+      LightShow.draw($('show-big'), previewMode ?? showMode(), t, photo);
+      document.querySelectorAll('.mode canvas').forEach(canvas => LightShow.draw(canvas, Number(canvas.parentNode.dataset.mode), t));
+    } else {
+      LightShow.draw($('show-thumb'), showMode(), t, photo);
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+function closeMenu() {
+  $('mapping-menu').hidden = true;
+  $('mapping-menu-button').setAttribute('aria-expanded', 'false');
 }
 
 async function call(name, ...args) {
@@ -61,88 +118,106 @@ async function call(name, ...args) {
   }
 }
 
+/* One headline: the next thing the user has to do. */
+function status(state) {
+  const hardware = state.hardware || {};
+  const bridge = state.bridge || {};
+  const selected = state.connection_mode === 'midi' ? 'midi' : 'native';
+  const label = selected === 'midi' ? 'MIDI' : 'Native';
+  if (!hardware.connected) {
+    return hardware.error
+      ? ['action', 'Device monitor needs attention', hardware.error]
+      : ['offline', 'Connect your MX2', 'Plug it in by USB and turn it on.'];
+  }
+  if (hardware.mode !== selected && hardware.mode !== 'unknown' && !hardware.stale) {
+    return ['action', 'Switch the MX2 to ' + label, 'Press both SHIFT buttons together once.'];
+  }
+  if (hardware.mode === 'unknown' || hardware.stale) {
+    const last = hardware.last_observed_mode;
+    return ['action', 'Move any control', last
+      ? 'Last seen in ' + (last === 'native' ? 'Native' : 'MIDI') + ' mode. Touching a knob confirms the current mode.'
+      : 'Touching a knob confirms the controller mode. Companion never changes it.'];
+  }
+  if (!bridge.running) return ['ready', 'Ready to start', label + ' mode confirmed. Start the connection to djay.'];
+  if (stopRequested) return ['ready', 'Stopping…', 'Closing the connection to djay.'];
+  if (!bridge.ready) return ['ready', 'Starting…', 'Opening the MX2 for djay port.'];
+  if (!state.mapping?.installed) {
+    return ['action', 'Install the djay mapping', state.mapping_opened
+      ? 'Finish the import in djay, then quit and reopen djay once.'
+      : 'One click below. Then quit and reopen djay once.'];
+  }
+  return ['live', 'Live in djay', 'In djay, select MX2 for djay with the Traktor MX2 mapping.'];
+}
+
 function render(state) {
   lastState = state;
   const hardware = state.hardware || {};
   const bridge = state.bridge || {};
-  const selectedMode = state.connection_mode === 'midi' ? 'midi' : 'native';
+  const selected = state.connection_mode === 'midi' ? 'midi' : 'native';
   const connected = Boolean(hardware.connected);
-  let kind = 'offline';
-  let title = 'MX2 not connected';
-  let mode = 'USB disconnected';
-  let instruction = 'Connect your controller';
-  let detail = 'Plug in your MX2 and turn it on.';
-
-  if (connected) {
-    kind = hardware.mode === 'native' ? 'native' : hardware.mode === 'midi' ? 'midi' : 'unknown';
-    title = 'MX2 connected';
-    mode = hardware.mode === 'native' ? 'Native mode' : hardware.mode === 'midi' ? 'MIDI mode' : 'Mode not confirmed';
-    instruction = hardware.mode === selectedMode ? (mode + ' confirmed') : hardware.mode === 'unknown' || hardware.stale ? 'Move a control to confirm mode' : 'Switch the MX2 to ' + selectedMode.toUpperCase();
-    detail = hardware.mode === selectedMode ? 'The controller matches the selected bridge mode.' : hardware.mode === 'unknown' || hardware.stale ? 'Waiting for live input. No mode change is sent by this app.' : 'Press both SHIFT buttons together once.';
-    if (hardware.stale && hardware.last_observed_mode) {
-      detail = 'Last confirmed: ' + (hardware.last_observed_mode === 'native' ? 'Native' : 'MIDI') + '. Move a control to confirm the current mode.';
-    }
-  }
-  if (hardware.error && !connected) {
-    instruction = 'Device monitor needs attention';
-    detail = hardware.error;
-  }
-
-  $('connection-title').textContent = title;
-  $('mode').textContent = mode;
-  $('device-instruction').textContent = instruction;
-  $('device-detail').textContent = detail;
-  $('photo-state').textContent = connected ? mode : 'Waiting for USB';
-  for (const id of ['connection-dot', 'inline-dot', 'photo-dot']) {
-    $(id).className = 'status-dot ' + kind;
-  }
-
+  const [kind, title, detail] = status(state);
+  const dot = connected ? (hardware.mode === 'native' || hardware.mode === 'midi' ? hardware.mode : 'unknown') : 'offline';
+  const modeText = hardware.mode === 'native' ? 'Native mode' : hardware.mode === 'midi' ? 'MIDI mode' : 'Mode not confirmed';
   if (!bridge.running) stopRequested = false;
-  $('bridge-status').textContent = bridge.running
-    ? (stopRequested ? 'Stopping bridge…' : bridge.ready ? 'Bridge running' : 'Starting bridge…')
-    : 'Bridge stopped';
-  $('bridge-status').classList.toggle('on', bridge.running && bridge.ready);
-  $('start').disabled = bridge.running;
-  $('stop').disabled = !bridge.running;
+
+  $('status-card').dataset.kind = kind;
+  $('status-title').textContent = title;
+  $('status-detail').textContent = detail;
+  document.querySelector('.stage').dataset.kind = dot;
+  $('photo-dot').className = 'status-dot ' + dot;
+  $('photo-state').textContent = connected ? 'MX2 · ' + modeText : 'Waiting for USB';
+
   document.querySelectorAll('input[name="connection-mode"]').forEach(input => {
-    input.checked = input.value === selectedMode;
+    input.checked = input.value === selected;
     input.disabled = bridge.running || (input.value === 'midi' && !state.midi_available);
   });
-  $('import').textContent = state.mapping?.installed ? 'Mapping installed' : 'Install djay mapping';
+  $('mode-hint').textContent = bridge.running ? 'Stop the connection to change mode.'
+    : state.platform === 'win32' ? 'Windows uses Native mode with loopMIDI.' : 'Same mode on the MX2: both SHIFT buttons once.';
+
+  const power = $('power');
+  power.classList.toggle('running', bridge.running);
+  power.classList.toggle('busy', bridge.running && (!bridge.ready || stopRequested));
+  $('power-label').textContent = bridge.running ? (stopRequested ? 'Stopping…' : bridge.ready ? 'Stop connection' : 'Starting…') : 'Start connection';
+  power.disabled = stopRequested;
+
+  const installed = Boolean(state.mapping?.installed);
+  const chip = $('mapping-chip');
+  chip.textContent = installed ? 'Installed' : state.mapping_opened ? 'Opened' : 'Not installed';
+  chip.className = 'chip ' + (installed ? 'ok' : 'warn');
+  $('import').textContent = installed ? 'Reinstall' : 'Install';
+  const name = state.platform === 'win32' ? 'Windows RGB' : selected === 'midi' ? 'Visual Complete' : 'Native RGB';
+  $('mapping-hint').textContent = installed
+    ? 'Traktor MX2 – ' + name + ' on MX2 for djay. Keep the direct Traktor MX2 device off.'
+    : 'Traktor MX2 – ' + name + '. Install once, then quit and reopen djay.';
+
+  $('check-device').classList.toggle('done', connected && hardware.mode === selected && !hardware.stale);
+  $('check-bridge').classList.toggle('done', bridge.running && bridge.ready);
+  $('check-mapping').classList.toggle('done', installed);
   $('footer-status').textContent = bridge.running
-    ? (bridge.fresh ? 'Live status · bridge connected' : 'Waiting for bridge status')
-    : 'Device monitor active · bridge stopped';
-  $('monitor-note').textContent = state.platform === 'win32'
-    ? 'Windows preview: create the loopMIDI port “MX2 for djay” before starting.'
-    : 'Device monitoring stays on, even when the bridge is stopped.';
+    ? (bridge.fresh ? 'Connected to djay' : 'Waiting for bridge status')
+    : state.platform === 'win32' ? 'Create the loopMIDI port “MX2 for djay” before starting' : 'Watching for your MX2';
   $('version').textContent = 'Version ' + state.version;
-  document.querySelector('[data-step="0"]').classList.toggle('done', connected && hardware.mode === selectedMode);
-  document.querySelector('[data-step="1"]').classList.toggle('done', state.mapping_opened && bridge.running);
-  const mapping = '<b>Traktor MX2 – ' + (state.platform === 'win32' ? 'Windows RGB' : selectedMode === 'midi' ? 'Visual Complete' : 'Native RGB') + '</b>';
-  const hint = state.mapping?.installed
-    ? 'Mapping installed. In djay, select <b>MX2 for djay</b> and ' + mapping + '. Keep the direct <b>Traktor MX2</b> connection disabled.'
-    : state.mapping_opened
-      ? 'Mapping opened. Finish importing, then <b>quit and reopen djay</b> once. Select ' + mapping + ' for <b>MX2 for djay</b>.'
-      : 'After the first import, quit and reopen djay. Then choose <b>MX2 for djay</b> and ' + mapping + '. Disable the direct Traktor MX2 MIDI connection.';
-  // Polled every 650 ms: only touch the DOM when the hint changes, so a text selection survives.
-  if (hint !== render.lastHint) {
-    $('mapping-hint').innerHTML = hint;
-    render.lastHint = hint;
-  }
+
   document.querySelectorAll('input[data-option]').forEach(input => {
     const value = state.options?.[input.name];
-    if (value === undefined) return;
-    input.checked = String(value) === input.dataset.on;
+    if (value !== undefined) input.checked = String(value) === input.dataset.on;
   });
-  document.querySelectorAll('select[data-option-select]').forEach(select => {
-    const value = state.options?.[select.name];
-    if (value !== undefined && document.activeElement !== select) select.value = String(value);
-  });
-  if (state.error && state.error !== render.lastError) {
-    toast(state.error);
-    render.lastError = state.error;
-  }
+  $('show-name').textContent = LightShow.name(showMode());
+  $('show-blurb').textContent = LightShow.BLURBS[showMode()];
+  if (!$('show-picker').hidden) renderPicker();
+  sendOptions();
+  if (state.error && state.error !== render.lastError) toast(state.error);
+  render.lastError = state.error;
 }
+
+/* The control reference shows what each control does with the current options. */
+function sendOptions(force = false) {
+  const options = JSON.stringify(lastState?.options || {});
+  if (!force && options === sendOptions.last) return;
+  sendOptions.last = options;
+  $('cheat-frame').contentWindow?.postMessage({type: 'mx2-options', options: JSON.parse(options)}, '*');
+}
+$('cheat-frame').addEventListener('load', () => sendOptions(true));
 
 async function poll() {
   if (quitting || polling || !api()) return;
@@ -178,7 +253,6 @@ function resetQuit() {
   quitPollTimer = null;
   $('quit-overlay').hidden = true;
   $('quit-app').disabled = false;
-  $('quit-app').textContent = 'Stop & quit';
 }
 
 async function quitApp() {
@@ -187,10 +261,10 @@ async function quitApp() {
     toast('Open MX2 Companion to stop the bridge and quit.');
     return;
   }
+  closeLayer();
   quitting = true;
   $('quit-overlay').hidden = false;
   $('quit-app').disabled = true;
-  $('quit-app').textContent = 'Quitting…';
   try {
     const result = await api().quit_app();
     if (result?.ok) {
@@ -206,12 +280,17 @@ async function quitApp() {
   }
 }
 
-document.querySelectorAll('[data-view]').forEach(el => el.addEventListener('click', () => view(el.dataset.view)));
-document.querySelectorAll('[data-step]').forEach(el => el.addEventListener('click', () => step(Number(el.dataset.step))));
-document.querySelectorAll('[data-next]').forEach(el => el.addEventListener('click', () => step(Number(el.dataset.next))));
-$('quick-reference').onclick = () => view('reference');
-$('finish').onclick = () => view('reference');
-$('sound-confirmed').onchange = event => document.querySelector('[data-step="2"]').classList.toggle('done', event.target.checked);
+$('open-controls').onclick = () => openLayer('controls');
+$('open-options').onclick = () => openLayer('options');
+$('open-help').onclick = () => openLayer('help');
+$('open-show-picker').onclick = () => openLayer('show-picker');
+document.querySelectorAll('[data-open]').forEach(el => { el.onclick = () => openLayer(el.dataset.open); });
+document.querySelectorAll('[data-close]').forEach(el => { el.onclick = () => closeLayer(); });
+$('scrim').onclick = () => closeLayer();
+document.querySelectorAll('.dialog-wrap').forEach(wrap => {
+  wrap.addEventListener('click', event => { if (event.target === wrap && wrap.id !== 'quit-overlay') closeLayer(); });
+});
+
 document.querySelectorAll('input[name="connection-mode"]').forEach(input => {
   input.onchange = async () => {
     if (!input.checked) return;
@@ -226,52 +305,55 @@ document.querySelectorAll('input[data-option]').forEach(input => {
     if (!result?.ok && lastState) render(lastState);
   };
 });
-document.querySelectorAll('select[data-option-select]').forEach(select => {
-  select.onchange = async () => {
-    const result = await call('set_option', select.name, Number(select.value));
-    if (!result?.ok && lastState) render(lastState);
-  };
-});
-$('start').onclick = () => { stopRequested = false; call('start_bridge'); };
-$('stop').onclick = () => { stopRequested = true; call('stop_bridge'); };
-$('import').onclick = () => call('import_mapping');
-$('open-target').onclick = () => call('open_target');
-$('remove-mappings').onclick = () => {  // Second click within 4 s confirms.
-  const button = $('remove-mappings');
-  clearTimeout(button.timer);
-  if (button.dataset.armed) {
-    delete button.dataset.armed; button.textContent = 'Remove djay mappings';
-    call('remove_mappings');
-    return;
-  }
-  button.dataset.armed = '1'; button.textContent = 'Click again to remove';
-  button.timer = setTimeout(() => { delete button.dataset.armed; button.textContent = 'Remove djay mappings'; }, 4000);
+
+$('power').onclick = () => {
+  if (lastState?.bridge?.running) { stopRequested = true; call('stop_bridge'); }
+  else { stopRequested = false; call('start_bridge'); }
 };
+$('import').onclick = () => call('import_mapping');
+$('mapping-menu-button').onclick = event => {
+  event.stopPropagation();
+  const open = $('mapping-menu').hidden;
+  $('mapping-menu').hidden = !open;
+  $('mapping-menu-button').setAttribute('aria-expanded', String(open));
+  if (open) $('mapping-menu').querySelector('button').focus();
+};
+document.addEventListener('click', event => { if (!$('mapping-menu').contains(event.target)) closeMenu(); });
+$('open-target').onclick = () => { closeMenu(); call('open_target'); };
+$('remove-mappings').onclick = () => { closeMenu(); openLayer('confirm-remove'); };
+$('confirm-remove-button').onclick = () => { closeLayer(); call('remove_mappings'); };
+
 $('open-reference-browser').onclick = () => call('open_cheat_sheet');
 $('reference-fullscreen').onclick = async () => {
   const result = await call('toggle_controls_fullscreen');
   if (!result?.ok) return;
   const button = $('reference-fullscreen');
   button.setAttribute('aria-pressed', String(result.fullscreen));
-  button.innerHTML = result.fullscreen
-    ? 'Exit full screen <span aria-hidden="true">⤡</span>'
-    : 'Full screen <span aria-hidden="true">⤢</span>';
+  button.querySelector('span').textContent = result.fullscreen ? 'Exit full screen' : 'Full screen';
 };
 $('quit-app').onclick = quitApp;
+
 document.addEventListener('keydown', event => {
-  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+  const mod = event.metaKey || event.ctrlKey;
+  if (event.key === 'Escape') {
+    if (!$('mapping-menu').hidden) { closeMenu(); $('mapping-menu-button').focus(); }
+    else if (!quitting) closeLayer();
+  } else if (mod && event.key.toLowerCase() === 'k') {
     event.preventDefault();
-    view(currentView === 'reference' ? 'setup' : 'reference');
+    if ($('controls').hidden) openLayer('controls'); else closeLayer();
+  } else if (mod && event.key === ',') {
+    event.preventDefault();
+    openLayer('options');
   }
 });
+
+$('show-blurb').textContent = LightShow.BLURBS[0];
 window.addEventListener('pywebviewready', poll);
 setInterval(poll, 650);
 poll();
 setTimeout(() => {
   if (!api()) {
-    $('connection-title').textContent = 'Visual preview';
-    $('mode').textContent = 'Open the app for live status';
-    $('device-instruction').textContent = 'Live detection runs inside the app';
-    $('device-detail').textContent = 'The guide and control reference work here without a device.';
+    $('status-eyebrow').textContent = 'Visual preview';
+    $('status-detail').textContent = 'Live detection runs inside the app. Controls and options can be browsed here.';
   }
 }, 1500);

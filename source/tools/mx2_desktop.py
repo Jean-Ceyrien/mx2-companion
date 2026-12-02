@@ -76,7 +76,7 @@ def self_check():
         mapping = plistlib.loads((root / 'mappings' / (name + '.djayMidiMapping')).read_bytes())
         assert len(mapping['controls']) == rows
     for filename in ['index.html', 'app.js', 'app-icon.png', 'style.css',
-                     'cheatsheet.html', 'cheatsheet.js', 'cheat.css',
+                     'cheatsheet.html', 'cheatsheet.js', 'cheat.css', 'light-show.js',
                      'mx2.png', 'mx2-wordmark.svg']:
         if not (root / 'distribution/ui' / filename).is_file():
             raise RuntimeError('Missing UI resource: ' + filename)

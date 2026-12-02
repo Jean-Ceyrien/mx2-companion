@@ -42,7 +42,7 @@ def position(name):
 
 
 def layout(buttons):
-    """led id -> (x, y): buttons, jog-ring strips (74-85) and deck meters (87-104)."""
+    """led id -> (x, y): buttons, side light strips (74-85, along the left and right edges) and deck meters (87-104)."""
     spots = {led_id: position(name) for led_id, _, _, name in buttons}
     for deck in (0, 1):
         for i in range(6):

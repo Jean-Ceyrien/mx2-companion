@@ -36,8 +36,29 @@ const CONTROL_DATA = {"version":1,"image":{"file":"mx2.png","width":1280,"height
     if (bank === 'pattern') return `${shift ? 'Stop' : 'Trigger'} sample ${pad} in deck ${control.deck}’s sampler bank`;
     return shift ? `Toggle a persistent ${length}-beat autoloop` : `Hold for a ${length}-beat bounce loop; release to exit`;
   }
+  /* Companion options change some assignments; the app sends them with postMessage (none when opened on its own). */
+  let options = {};
+  const STEMS = ['Drums', 'Bass', 'Melody', 'Vocals'];
+  function optionAction(control, shift) {
+    const id = control.id, n = Number(id.split('.').pop()), stems = options.layout === 'stems';
+    if (stems && /\.fx\.buttons\.\d$/.test(id)) return shift ? (n === 1 ? null : `Toggle FX${n - 1}`) : `Toggle the ${STEMS[n - 1]} stem on or off`;
+    if (stems && /\.fx\.knobs\.\d$/.test(id) && !shift) return `Set the ${STEMS[n - 1]} stem volume`;
+    if (options.shift_knobs === 'wetdry' && /\.fx\.knobs\.[234]$/.test(id) && shift) return `Set FX${n - 1} wet/dry`;
+    if (stems && id.endsWith('.channel_fx.amount') && shift) return 'Hold a deck SHIFT. FX1–3: move the selected effect’s parameter slider. FILTER and FX4: same as without SHIFT';
+    if (options.library_buttons === 'swapped') {
+      if (id.endsWith('.browse.encoder.push')) return 'Switch between library sources and tracks';
+      if (id.endsWith('.browse.preview')) return shift ? 'Load selected track without instant double' : 'Load selected track onto this deck';
+      if (id.endsWith('.browse.view')) return shift ? 'Show / hide the library' : 'Toggle library preview';
+    }
+    if (id === 'mixer.mic' && shift) return options.idle_show === 'on'
+      ? 'Hold either deck SHIFT: start the light show. The mic stays as it is'
+      : 'Nothing. With the Idle light show option on, it starts the light show';
+    return null;
+  }
+  const OPTION_LABELS = {layout: ['stems', 'Stems layout'], shift_knobs: ['wetdry', 'SHIFT + FX knobs: dry/wet'],
+    library_buttons: ['swapped', 'Club library buttons'], idle_show: ['on', 'Idle light show']};
   function action(control, shift) {
-    return control.id.includes('.pads.') ? padAction(control, shift, state.bank) : control[shift ? 'shift' : 'normal'];
+    return optionAction(control, shift) ?? (control.id.includes('.pads.') ? padAction(control, shift, state.bank) : control[shift ? 'shift' : 'normal']);
   }
   function searchable(group) {
     return group.controls.map(c => [c.id,c.label,c.deck,c.category,c.gesture,c.normal,c.shift,c.notes,...['hotcues','stems','pattern','loops'].filter(() => c.id.includes('.pads.')).map(bank => padAction(c,false,bank))].join(' ')).join(' ').toLowerCase();
@@ -76,8 +97,8 @@ const CONTROL_DATA = {"version":1,"image":{"file":"mx2.png","width":1280,"height
     $('detail-category').textContent = `${where(first).toUpperCase()} / ${group.category.toUpperCase()}`;
     $('detail-title').textContent = group.label;
     $('detail-location').textContent = group.controls.map(c => c.gesture).join(' + ');
-    $('actions').innerHTML = group.controls.map(control => `<div class="action"><span class="gesture">${esc(control.gesture.toUpperCase())}${state.shift ? ' + SHIFT' : ''}</span><p>${esc(action(control,state.shift))}</p><p class="alternate">${state.shift ? 'Without SHIFT' : 'With SHIFT'}: ${esc(action(control,!state.shift))}</p></div>`).join('');
-    $('detail-note').textContent = [...new Set(group.controls.map(c => c.notes).filter(Boolean))].join(' ');
+    $('actions').innerHTML = group.controls.map(control => `<div class="action"><span class="gesture">${esc(control.gesture.toUpperCase())}${state.shift ? ' + SHIFT' : ''}${optionAction(control,state.shift)!==null||optionAction(control,!state.shift)!==null?'<b class="option-badge">Option</b>':''}</span><p>${esc(action(control,state.shift))}</p><p class="alternate">${state.shift ? 'Without SHIFT' : 'With SHIFT'}: ${esc(action(control,!state.shift))}</p></div>`).join('');
+    $('detail-note').textContent = [...new Set(group.controls.filter(c => optionAction(c,false) === null).map(c => c.notes).filter(Boolean))].join(' ');
     const list = visible();
     $('detail-index').textContent = `${String(list.indexOf(group)+1).padStart(2,'0')} / ${list.length} locations`;
     if (moveFocus) document.querySelector(`.spot[data-id="${group.id}"]`)?.focus({preventScroll: true});
@@ -147,16 +168,25 @@ const CONTROL_DATA = {"version":1,"image":{"file":"mx2.png","width":1280,"height
     }
     $('previous').disabled=$('next').disabled=!list.length;
   }
-  const tableRows=controls.map(control=>{
-    let normal=control.normal;let shifted=control.shift;
-    if(control.id.includes('.pads.')){
+  const tableRows=()=>controls.map(control=>{
+    let normal=action(control,false);let shifted=action(control,true);
+    if(control.id.includes('.pads.')&&optionAction(control,false)===null){
       const labels={hotcues:'HOTCUES',stems:'STEMS',pattern:'PATTERN',loops:'FLUX LOOP'};
       normal=Object.entries(labels).map(([bank,label])=>`${label}: ${padAction(control,false,bank)}`).join('\n');
       shifted=Object.entries(labels).map(([bank,label])=>`${label}: ${padAction(control,true,bank)}`).join('\n');
     }
     return `<tr><td><strong>${esc(where(control))} · ${esc(control.label)}</strong><small>${esc(control.gesture)}</small></td><td>${esc(normal).replace(/\n/g,'<br>')}${control.notes?`<small>${esc(control.notes)}</small>`:''}</td><td>${esc(shifted).replace(/\n/g,'<br>')}</td></tr>`;
   });
-  $('reference-rows').innerHTML=tableRows.join('');
+  $('reference-rows').innerHTML=tableRows().join('');
+  window.addEventListener('message',event=>{
+    if(event.source!==window.parent||event.data?.type!=='mx2-options')return;
+    options=event.data.options||{};
+    const active=Object.entries(OPTION_LABELS).filter(([key,[on]])=>options[key]===on).map(([,[,label]])=>label);
+    $('option-chips').hidden=!active.length;
+    $('option-chips').innerHTML=active.length?'<span>Options on</span>'+active.map(label=>`<b>${esc(label)}</b>`).join(''):'';
+    $('reference-rows').innerHTML=tableRows().join('');
+    select(groups.find(g=>g.id===state.selected));
+  });
   $('search').addEventListener('input',event=>{state.query=event.target.value.trim().toLowerCase();render();});
   $('bank').addEventListener('change',event=>{
     state.bank=event.target.value;

@@ -164,3 +164,27 @@ class DimmedPadTests(unittest.TestCase):
             self.assertEqual(data[pad2], 18 * 4)  # empty cue: neutral white, idle level
         leds.apply_options({'led_brightness': 2, 'led_colors': 'classic'})
         self.assertEqual(leds.render(router, 0)[pad2], 11 * 4)  # normal brightness unchanged
+
+
+class JogRingTests(unittest.TestCase):
+    def setUp(self):
+        profile = json.loads((ROOT / 'evidence/midi-profile.json').read_text())
+        self.leds = NativeLEDs(profile, json.loads((ROOT / 'evidence/native-protocol-map.json').read_text()))
+        self.router = Router(profile)
+
+    def test_status_ring_is_default(self):
+        self.leds.feedback(0xbe, [0, 127])
+        self.assertEqual(self.leds.render(self.router, 0)[74:86], [11 * 4 + 2] * 12)
+
+    def test_meter_ring_levels_and_corner_status(self):
+        self.leds.apply_options({'led_brightness': 2, 'jog_ring': 'meter'})
+        self.assertEqual([self.leds.ring_count(v) for v in (0, 1, 32, 64, 96, 127)], [0, 1, 2, 3, 4, 4])
+        self.leds.feedback(0xbe, [0, 64])  # deck 1 at half level, deck 2 silent
+        data = self.leds.render(self.router, 0)
+        blue, green, yellow = (c * 4 + 2 for c in (11, 7, 5))
+        self.assertEqual(data[74:80], [blue, 0, yellow, green, blue, blue])  # corner, meter (high..low), corner
+        self.assertEqual(data[80:86], [blue, 0, 0, 0, 0, blue])
+        self.router.feedback_cache[(1, 32)] = 127  # deck 2 looping: corners green, meter untouched
+        data = self.leds.render(self.router, 0)
+        self.assertEqual((data[80], data[85]), (green, green))
+        self.assertEqual(data[81:85], [0] * 4)

@@ -88,7 +88,7 @@ if __name__ == '__main__':
 
 
 class OptionTests(unittest.TestCase):
-    def test_dimmed_lowers_lit_level_and_keeps_idle_pads(self):
+    def test_dimmed_lowers_lit_level_and_keeps_off_leds_off(self):
         profile = json.loads((ROOT / 'evidence/midi-profile.json').read_text())
         leds = NativeLEDs(profile, json.loads((ROOT / 'evidence/native-protocol-map.json').read_text()))
         router = Router(profile)
@@ -98,7 +98,7 @@ class OptionTests(unittest.TestCase):
         dimmed = leds.render(router, 0)
         self.assertEqual([dimmed[i] for i in range(4, 8)], [45] * 4)  # browse blue: 11*4+1
         self.assertEqual(dimmed[87:96], [125] * 9)
-        self.assertEqual([x for x in normal if x % 4 == 0], [x for x in dimmed if x % 4 == 0])  # off/idle unchanged
+        self.assertEqual([i for i, x in enumerate(normal) if x == 0], [i for i, x in enumerate(dimmed) if x == 0])  # off stays off
         leds.apply_options({'led_brightness': 2})
         self.assertEqual(leds.render(router, 0), normal)
 
@@ -106,13 +106,61 @@ class OptionTests(unittest.TestCase):
         import tempfile, mx2_options
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'options.json'
-            self.assertEqual(mx2_options.load(path), {'led_brightness': 2})
+            self.assertEqual(mx2_options.load(path)['led_brightness'], 2)
             path.write_text('{"led_brightness": true, "other": 1}')
-            self.assertEqual(mx2_options.load(path), {'led_brightness': 2})
+            self.assertEqual(mx2_options.load(path)['led_brightness'], 2)
             path.write_text('[1, 2]')
-            self.assertEqual(mx2_options.load(path), {'led_brightness': 2})
+            self.assertEqual(mx2_options.load(path)['led_brightness'], 2)
             mx2_options.save(path, 'led_brightness', 1)
-            self.assertEqual(mx2_options.load(path), {'led_brightness': 1})
+            self.assertEqual(mx2_options.load(path)['led_brightness'], 1)
             for bad in (3, '1', True):
                 with self.assertRaises(ValueError):
                     mx2_options.save(path, 'led_brightness', bad)
+
+
+class ColorTests(unittest.TestCase):
+    def setUp(self):
+        profile = json.loads((ROOT / 'evidence/midi-profile.json').read_text())
+        self.leds = NativeLEDs(profile, json.loads((ROOT / 'evidence/native-protocol-map.json').read_text()))
+        self.router = Router(profile)
+        self.ids = {name: (led_id, channel, number) for led_id, channel, number, name in self.leds.buttons}
+
+    def test_classic_is_default_and_unchanged(self):
+        before = self.leds.render(self.router, 0)
+        self.leds.apply_options({'led_brightness': 2, 'led_colors': 'classic'})
+        self.assertEqual(self.leds.render(self.router, 0), before)
+
+    def test_colorful_hotcues_buttons_and_glow(self):
+        self.leds.apply_options({'led_brightness': 2, 'led_colors': 'colorful'})
+        pad1, ch, n = self.ids['left.pads.1']
+        data = self.leds.render(self.router, 0)
+        self.assertEqual(data[pad1], 1 * 4)  # empty hot cue: dim red
+        self.router.last_led[(ch, n)] = 127
+        self.assertEqual(self.leds.render(self.router, 0)[pad1], 1 * 4 + 2)
+        self.assertEqual(data[self.ids['right.pads.3'][0]], 11 * 4)  # pad 3 blue on both decks
+        self.assertEqual(data[self.ids['left.sync'][0]], 2 * 4)  # off but glowing
+        self.assertEqual(data[self.ids['left.browse.view'][0]], 4 * 4 + 2)  # always lit, amber
+        self.assertEqual(data[self.ids['left.fx.buttons.1'][0]], 0)  # off stays off
+        led, ch, n = self.ids['left.fx.buttons.1']
+        self.router.last_led[(ch, n)] = 127
+        self.assertEqual(self.leds.render(self.router, 0)[led], 15 * 4 + 2)
+        self.router.pad_mode[0] = 1  # other banks keep their classic colors
+        self.assertEqual(self.leds.render(self.router, 0)[pad1], 14 * 4 + 2)
+
+
+class DimmedPadTests(unittest.TestCase):
+    def test_dimmed_idle_pads_are_neutral_and_set_pads_keep_color(self):
+        profile = json.loads((ROOT / 'evidence/midi-profile.json').read_text())
+        leds = NativeLEDs(profile, json.loads((ROOT / 'evidence/native-protocol-map.json').read_text()))
+        router = Router(profile)
+        ids = {name: (led_id, ch, n) for led_id, ch, n, name in leds.buttons}
+        pad1, ch, n = ids['left.pads.1']
+        pad2 = ids['left.pads.2'][0]
+        router.last_led[(ch, n)] = 127
+        for colors, set_color in (('classic', 11), ('colorful', 1)):
+            leds.apply_options({'led_brightness': 1, 'led_colors': colors})
+            data = leds.render(router, 0)
+            self.assertEqual(data[pad1], set_color * 4 + 1)  # set cue: its color, dimmed
+            self.assertEqual(data[pad2], 18 * 4)  # empty cue: neutral white, idle level
+        leds.apply_options({'led_brightness': 2, 'led_colors': 'classic'})
+        self.assertEqual(leds.render(router, 0)[pad2], 11 * 4)  # normal brightness unchanged

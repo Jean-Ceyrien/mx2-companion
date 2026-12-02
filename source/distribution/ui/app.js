@@ -217,7 +217,8 @@ document.querySelectorAll('input[name="connection-mode"]').forEach(input => {
 });
 document.querySelectorAll('input[data-option]').forEach(input => {
   input.onchange = async () => {
-    const result = await call('set_option', input.name, Number(input.checked ? input.dataset.on : input.dataset.off));
+    const raw = input.checked ? input.dataset.on : input.dataset.off;
+    const result = await call('set_option', input.name, /^\d+$/.test(raw) ? Number(raw) : raw);
     if (!result?.ok && lastState) render(lastState);
   };
 });

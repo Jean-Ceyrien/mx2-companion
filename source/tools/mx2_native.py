@@ -6,6 +6,16 @@ from decode_mx2 import Decoder
 
 PALETTE = {'red': 1, 'orange': 3, 'yellow': 5, 'green': 7, 'cyan': 9,
            'blue': 11, 'purple': 14, 'magenta': 15, 'white': 18}
+# Colorful option (scheme by cslacks, GitHub issue 3). Hues 2, 4 and 13 sit between named ones.
+HOTCUE_COLORS = (1, 2, 11, 4, 7, 15, 9, 13)
+COLORFUL = {'fx.buttons.1': 15, 'fx.buttons.2': 9, 'fx.buttons.3': 7, 'fx.buttons.4': 1,
+            'flux': 1, 'reverse': 1, 'mode.turntable': 2, 'mode.jogwheel': 2, 'sync': 2,
+            'master': 7, 'key_lock': 11, 'shift': 18, 'browse.favorite': 4, 'browse.add_to_list': 4,
+            'browse.preview': 4, 'browse.view': 4, 'mixer.channel_fx.fx1': 2,
+            'mixer.channel_fx.fx2': 2, 'mixer.channel_fx.fx3': 2, 'mixer.channel_fx.fx4': 2,
+            'mixer.channel_fx.filter': 15, 'mixer.channels.1.channel_fx.on': 4,
+            'mixer.channels.2.channel_fx.on': 4}
+GLOW_WHEN_OFF = ('sync', 'key_lock')  # Colorful: dim glow so they are easy to find.
 
 
 class NativeInput:
@@ -63,9 +73,11 @@ class NativeLEDs:
         self.meters = [0, 0]
         self.end_warning = [False, False]
         self.level = 2  # Lit brightness (low two bits); idle pads stay at 0.
+        self.colorful = False
 
     def apply_options(self, options):
         self.level = options.get('led_brightness', 2)
+        self.colorful = options.get('led_colors') == 'colorful'
 
     def feedback(self, status, data):
         if len(data) != 2 or status & 15 != 14:
@@ -103,7 +115,12 @@ class NativeLEDs:
                 bank = router.pad_mode[deck]
                 color = (PALETTE['blue'], (PALETTE['purple'], PALETTE['cyan'], PALETTE['green'], PALETTE['red'])[pad % 4],
                          PALETTE['orange'], PALETTE['green'])[bank]
-                # Preserve assignment color dimly when idle; press/state brightens it.
+                if self.colorful and bank == 0:
+                    color = HOTCUE_COLORS[pad]
+                # Preserve assignment color dimly when idle; press/state brightens it. When dimmed,
+                # lit level 1 looks like idle level 0, so idle pads switch to neutral white instead.
+                if not lit and self.level == 1:
+                    color = PALETTE['white']
                 payload[led_id] = self.color(color, lit, self.level)
                 continue
             elif name.endswith('.stems'):
@@ -112,6 +129,12 @@ class NativeLEDs:
                 color = PALETTE['orange']
             elif name.endswith('.flux_loop'):
                 color = PALETTE['green']
+            key = name if name.startswith('mixer.') else name.split('.', 1)[1]
+            if self.colorful and key in COLORFUL:
+                color = COLORFUL[key]
+                if not lit and key in GLOW_WHEN_OFF:
+                    payload[led_id] = self.color(color, False)
+                    continue
             payload[led_id] = self.color(color, True, self.level) if lit else 0
         for deck in (0, 1):
             looping = router.feedback_cache.get((deck, 32), 0) > 0

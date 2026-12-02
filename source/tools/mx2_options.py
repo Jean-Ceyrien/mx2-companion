@@ -1,0 +1,41 @@
+"""Controller options shared by Companion (writer) and the bridges (readers).
+
+Defaults keep the validated behavior; every option is opt-in.
+"""
+import json
+
+CHOICES = {
+    # Native mode only (MIDI LEDs are on/off). Lit level 1 low, 2 normal; level 3 looks
+    # identical to 2 on the hardware (checked 2026-12-02), so it is not offered.
+    'led_brightness': (2, 1),
+}
+DEFAULTS = {name: values[0] for name, values in CHOICES.items()}
+
+
+def load(path):
+    """Return valid options; unknown keys or values fall back to defaults."""
+    try:
+        stored = json.loads(path.read_text())
+    except (OSError, ValueError):
+        stored = {}
+    if not isinstance(stored, dict):
+        stored = {}
+    return {name: stored.get(name) if valid(name, stored.get(name)) else DEFAULTS[name]
+            for name, values in CHOICES.items()}
+
+
+def valid(name, value):
+    values = CHOICES.get(name, ())
+    # Exact type match: JSON true would otherwise equal 1.
+    return any(type(value) is type(v) and value == v for v in values)
+
+
+def save(path, name, value):
+    if not valid(name, value):
+        raise ValueError('Unknown option value.')
+    options = dict(load(path), **{name: value})
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix('.json.tmp')
+    temporary.write_text(json.dumps(options, indent=2) + '\n')
+    temporary.replace(path)
+    return options

@@ -15,6 +15,7 @@ import threading
 import time
 
 from mx2_desktop import command, open_item, resources, user_state, VERSION
+import mx2_options
 
 
 class DesktopAPI:
@@ -67,7 +68,17 @@ class DesktopAPI:
                     'hardware': hardware, 'bridge': {'running': alive, 'ready': bool(bridge.get('ready')),
                     'fresh': bool(bridge.get('fresh')), 'feedback_messages': bridge.get('feedback_messages', 0),
                     'decode_errors': bridge.get('decode_errors', 0)}, 'mapping_opened': self._mapping_opened,
-                    'mapping': self.mapping_status(), 'error': self._error}
+                    'mapping': self.mapping_status(), 'error': self._error,
+                    'options': mx2_options.load(user_state() / 'options.json')}
+
+    def set_option(self, name, value):
+        """Store one validated controller option; the running bridge picks it up live."""
+        with self._lock:
+            try:
+                mx2_options.save(user_state() / 'options.json', name, value)
+            except (OSError, ValueError) as error:
+                return {'ok': False, 'message': 'Could not save this option: ' + str(error)}
+            return {'ok': True}
 
     @staticmethod
     def _load_connection_mode():

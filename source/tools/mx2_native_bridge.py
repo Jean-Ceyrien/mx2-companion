@@ -12,6 +12,7 @@ import time
 
 from mx2_bridge import ROOT, Router
 from mx2_native import NativeInput, NativeLEDs
+import mx2_options
 from summarize_midi import Stream
 
 
@@ -52,6 +53,8 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
     started = time.monotonic()
     log = (state_dir / 'native-bridge-live.jsonl').open('a')
     status_path = state_dir / 'bridge-status.json'
+    options_path = state_dir / 'options.json'
+    leds.apply_options(mx2_options.load(options_path))
 
     def record(row):
         with log_lock:
@@ -82,7 +85,7 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
         temporary.write_text(json.dumps(state, indent=2) + '\n'); temporary.replace(status_path)
 
     def lights_and_health():
-        previous = None; last_sent = 0; last_status = 0; warned = False
+        previous = None; last_sent = 0; last_status = 0; warned = False; options_stamp = None
         while not stopping.wait(0.05):
             request = state_dir / 'stop.request'
             try:
@@ -101,6 +104,15 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
                 if can_send and (image != previous or now - last_sent > 1):
                     send([('hid-leds', image)])
                     previous = image; last_sent = now
+                try:
+                    stamp = options_path.stat().st_mtime_ns
+                except OSError:
+                    stamp = None
+                if stamp != options_stamp:  # Companion changes apply on the next frame.
+                    options_stamp = stamp
+                    options = mx2_options.load(options_path)
+                    with state_lock:
+                        leds.apply_options(options)
                 if now - last_status > 1:
                     publish(True); last_status = now
                     if silent and not warned:

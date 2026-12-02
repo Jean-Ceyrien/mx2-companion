@@ -85,3 +85,34 @@ class NativeTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class OptionTests(unittest.TestCase):
+    def test_dimmed_lowers_lit_level_and_keeps_idle_pads(self):
+        profile = json.loads((ROOT / 'evidence/midi-profile.json').read_text())
+        leds = NativeLEDs(profile, json.loads((ROOT / 'evidence/native-protocol-map.json').read_text()))
+        router = Router(profile)
+        leds.feedback(0xbe, [0, 127])
+        normal = leds.render(router, 0)
+        leds.apply_options({'led_brightness': 1})
+        dimmed = leds.render(router, 0)
+        self.assertEqual([dimmed[i] for i in range(4, 8)], [45] * 4)  # browse blue: 11*4+1
+        self.assertEqual(dimmed[87:96], [125] * 9)
+        self.assertEqual([x for x in normal if x % 4 == 0], [x for x in dimmed if x % 4 == 0])  # off/idle unchanged
+        leds.apply_options({'led_brightness': 2})
+        self.assertEqual(leds.render(router, 0), normal)
+
+    def test_options_file_validated_and_saved(self):
+        import tempfile, mx2_options
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'options.json'
+            self.assertEqual(mx2_options.load(path), {'led_brightness': 2})
+            path.write_text('{"led_brightness": true, "other": 1}')
+            self.assertEqual(mx2_options.load(path), {'led_brightness': 2})
+            path.write_text('[1, 2]')
+            self.assertEqual(mx2_options.load(path), {'led_brightness': 2})
+            mx2_options.save(path, 'led_brightness', 1)
+            self.assertEqual(mx2_options.load(path), {'led_brightness': 1})
+            for bad in (3, '1', True):
+                with self.assertRaises(ValueError):
+                    mx2_options.save(path, 'led_brightness', bad)

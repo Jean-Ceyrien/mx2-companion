@@ -234,6 +234,21 @@ class StemsLayoutTests(unittest.TestCase):
         rows = {(r['midiMessageType'], r['midiChannel'], r['midiData']): r['keyPath'] for r in build_djay_mapping.build()['controls']}
         self.assertEqual([rows[(3, 2, 48 + n)] for n in (1, 2, 3)], [f'turntable1.fx{n}WetDryValue' for n in (1, 2, 3)])
 
+    def test_swapped_library_buttons(self):
+        router = Router(json.loads((ROOT / 'evidence/midi-profile.json').read_text()))
+        options = dict(layout='standard', shift_knobs='parameters', library_buttons='swapped')
+        router.apply_options(options)
+        for physical, routed in ((30, 52), (6, 53), (7, 54)):
+            self.assertEqual(router.input(0x90, [physical, 127])[0], ('virtual', [0x90, routed, 127]))
+            router.input(0x80, [physical, 0])
+        router.apply_options(dict(options, library_buttons='standard'))
+        self.assertEqual(router.input(0x91, [30, 127])[0], ('virtual', [0x91, 30, 127]))
+        import build_djay_mapping
+        rows = {(r['midiMessageType'], r['midiChannel'], r['midiData']): r['keyPath'] for r in build_djay_mapping.build()['controls']}
+        self.assertEqual([rows[(1, 0, n)] for n in (52, 53, 54)],
+                         ['musicLibrary.toggleLibrarySource', 'musicLibrary.load1', 'musicLibrary.togglePreview'])
+        self.assertEqual(rows[(1, 3, 54)], 'musicLibrary.toggleLibraryVisible')
+
     def test_stems_shift_amount_moves_selected_fx_slider(self):
         router = Router(json.loads((ROOT / 'evidence/midi-profile.json').read_text()))
         router.apply_options(dict(layout='stems', shift_knobs='parameters'))

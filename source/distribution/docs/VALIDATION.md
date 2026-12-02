@@ -54,6 +54,10 @@ Colorful LEDs (Native mode only, scheme by cslacks) gives each hot cue pad its o
 
 Checked on hardware on 2026-12-02 in Native mode: Colorful, Dimmed with neutral idle pads, and both together.
 
+Level meter under the jogs (Native mode only, idea by cslacks): the four middle jog-ring LEDs show the deck level from djay's deck meter (blue, green, yellow, red, low to high; off when silent). The two corner LEDs keep the loop (green) and blinking end-of-track (red) warnings, blue otherwise. Off by default. The contributed version also lit the master clip LED from a deck level; that is not included, because the bridge does not invent a master clip.
+
+Checked on hardware on 2026-12-02 in Native mode: the meter follows the level in the right direction, and corner warnings still show.
+
 ## Known limits
 
 - Windows has not been physically tested. Supplying Windows source/build support does not establish working djay routing, HID permissions, RGB feedback, audio drivers, or installation.

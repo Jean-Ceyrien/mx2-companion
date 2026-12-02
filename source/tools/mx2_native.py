@@ -16,6 +16,7 @@ COLORFUL = {'fx.buttons.1': 15, 'fx.buttons.2': 9, 'fx.buttons.3': 7, 'fx.button
             'mixer.channel_fx.filter': 15, 'mixer.channels.1.channel_fx.on': 4,
             'mixer.channels.2.channel_fx.on': 4}
 GLOW_WHEN_OFF = ('sync', 'key_lock')  # Colorful: dim glow so they are easy to find.
+RING_METER = (PALETTE['blue'], PALETTE['green'], PALETTE['yellow'], PALETTE['red'])  # Low to high.
 
 
 class NativeInput:
@@ -74,10 +75,12 @@ class NativeLEDs:
         self.end_warning = [False, False]
         self.level = 2  # Lit brightness (low two bits); idle pads stay at 0.
         self.colorful = False
+        self.ring_meter = False
 
     def apply_options(self, options):
         self.level = options.get('led_brightness', 2)
         self.colorful = options.get('led_colors') == 'colorful'
+        self.ring_meter = options.get('jog_ring') == 'meter'
 
     def feedback(self, status, data):
         if len(data) != 2 or status & 15 != 14:
@@ -91,6 +94,11 @@ class NativeLEDs:
     @staticmethod
     def color(enum, lit=True, level=2):
         return enum * 4 + (level if lit else 0)
+
+    @staticmethod
+    def ring_count(value):
+        value = max(0, min(127, value))
+        return 0 if value == 0 else 1 + sum(value / 127 >= i / 4 for i in range(1, 4))
 
     @staticmethod
     def meter_count(value):
@@ -141,8 +149,14 @@ class NativeLEDs:
             # Design priority: active loop green; app end-warning red blinking; else blue.
             color = PALETTE['green'] if looping else PALETTE['red'] if self.end_warning[deck] else PALETTE['blue']
             visible = looping or not self.end_warning[deck] or int(now * 4) % 2 == 0
-            for led_id in range(74 + deck * 6, 80 + deck * 6):
+            base = 74 + deck * 6
+            # Meter option: only the two corner LEDs carry the status; the middle four show the level.
+            for led_id in (base, base + 5) if self.ring_meter else range(base, base + 6):
                 payload[led_id] = self.color(color, True, self.level) if visible else 0
+            if self.ring_meter:
+                lit = self.ring_count(self.meters[deck])
+                for step in range(4):
+                    payload[base + 4 - step] = self.color(RING_METER[step], True, self.level) if step < lit else 0
             count = self.meter_count(self.meters[deck])
             for segment in range(9):
                 payload[87 + deck * 9 + segment] = 124 + self.level if segment < count else 0

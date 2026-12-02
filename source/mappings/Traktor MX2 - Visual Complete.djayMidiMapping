@@ -273,6 +273,22 @@
 		</dict>
 		<dict>
 			<key>keyPath</key>
+			<string>turntable1.pitchBendMove</string>
+			<key>midiChannel</key>
+			<integer>0</integer>
+			<key>midiData</key>
+			<integer>20</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+			<key>controlType</key>
+			<string>rotary-64</string>
+			<key>rotarySensitivity</key>
+			<real>25.0</real>
+			<key>rotaryAcceleration</key>
+			<integer>0</integer>
+		</dict>
+		<dict>
+			<key>keyPath</key>
 			<string>turntable1.speed</string>
 			<key>midiChannel</key>
 			<integer>0</integer>
@@ -2417,6 +2433,22 @@
 			<integer>1</integer>
 			<key>midiData</key>
 			<integer>19</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+			<key>controlType</key>
+			<string>rotary-64</string>
+			<key>rotarySensitivity</key>
+			<real>25.0</real>
+			<key>rotaryAcceleration</key>
+			<integer>0</integer>
+		</dict>
+		<dict>
+			<key>keyPath</key>
+			<string>turntable2.pitchBendMove</string>
+			<key>midiChannel</key>
+			<integer>1</integer>
+			<key>midiData</key>
+			<integer>20</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
 			<key>controlType</key>

@@ -7,7 +7,7 @@ This document records the scope of the integration, rather than a claim that eve
 - macOS, with a Native Instruments Traktor MX2 connected by USB.
 - djay Pro 5.6.9.
 - Native HID bridge, virtual MIDI endpoint `MX2 for djay`, mapping `Traktor MX2 - Native RGB`.
-- 293 control action rows preserved from the calibrated mapping, plus two deck-meter and two end-warning outputs.
+- 293 control action rows preserved from the calibrated mapping, two jog-nudge rows (untouched jog turns), plus two deck-meter and two end-warning outputs.
 - The visual calibration recorded 116 distinct controls, with no duplicate physical MIDI addresses.
 
 The following checks were confirmed by the operator on both decks unless a narrower scope is stated:
@@ -36,7 +36,11 @@ The original development suite had 38 passing software checks for mapping contra
 
 ## MIDI mode in Companion 0.5.0
 
-The previously validated CoreMIDI bridge and 293-row Visual Complete mapping are selectable in the Mac app. The packaged MIDI transport self-test and bridge lifecycle have automated checks. Physical controller and djay routing in this new packaged version still need a manual recheck; the historical MIDI mapping validation does not prove the packaged app on every Mac. Native mode remains available.
+The previously validated CoreMIDI bridge and 295-row Visual Complete mapping are selectable in the Mac app. The packaged MIDI transport self-test and bridge lifecycle have automated checks. Physical controller and djay routing in this new packaged version still need a manual recheck; the historical MIDI mapping validation does not prove the packaged app on every Mac. Native mode remains available.
+
+## Jog nudge route (0.6.0)
+
+In TT mode, jog turns without a scratch touch, and every turn in JOG mode, now go to CC 20 → `pitchBendMove` instead of `scratchingMove`. This avoids djay freezing when switching from scratch to jog (fix proposed by cslacks in GitHub issue 3). Turns while the jog is touched still scratch, and SHIFT turns still seek. Automated routing tests cover this. Checked on hardware on 2026-12-02 in Native mode, using the Native RGB mapping (295 rows) and djay Pro on macOS. On both decks: untouched turns nudge, touched TT turns scratch and release back to playback, no freeze when turning right after a scratch, JOG mode nudges, and SHIFT + jog seeks. MIDI mode uses the same router but was not rechecked on hardware.
 
 ## Known limits
 

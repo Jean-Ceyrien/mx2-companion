@@ -204,7 +204,7 @@ class DesktopAPI:
                 return {'ok': False, 'message': 'The companion window is unavailable.'}
             self._quitting = True
             self._quit_progress = {'stage': 'bridge', 'percent': 5,
-                                   'message': 'Arrêt de la connexion avec djay…'}
+                                   'message': 'Stopping the djay connection…'}
             self._quit_thread = threading.Thread(target=self._quit_worker,
                                                  name='MX2 shutdown', daemon=False)
             self._quit_thread.start()
@@ -222,9 +222,9 @@ class DesktopAPI:
         try:
             self._shutdown()
         except Exception as error:
-            self._set_quit_progress('error', 100, 'Erreur pendant l’arrêt : ' + str(error))
+            self._set_quit_progress('error', 100, 'Shutdown error: ' + str(error))
         else:
-            self._set_quit_progress('done', 100, 'Tout est arrêté. Fermeture de la fenêtre…')
+            self._set_quit_progress('done', 100, 'Everything is stopped. Closing the window…')
         # Let the completed state render before the native window closes.
         time.sleep(0.45)
         if self._window is not None:
@@ -247,12 +247,12 @@ class DesktopAPI:
                 return
             self._closed = True
             process = self._process
-        self._set_quit_progress('bridge', 10, 'Envoi de la demande d’arrêt à la connexion…')
+        self._set_quit_progress('bridge', 10, 'Asking the djay connection to stop…')
         self.stop_bridge()
         self._set_quit_progress('bridge', 30, 'Attente de la fin de la connexion…')
         try:
             if not self._wait_for_bridge_exit() and process:
-                self._set_quit_progress('bridge', 45, 'La connexion tarde : arrêt forcé du processus…')
+                self._set_quit_progress('bridge', 45, 'The connection is slow to stop: forcing it…')
                 if sys.platform == 'win32':
                     taskkill = Path(os.environ.get('SystemRoot', r'C:\Windows')) / 'System32/taskkill.exe'
                     subprocess.run([str(taskkill), '/PID', str(process.pid), '/T', '/F'],
@@ -267,12 +267,12 @@ class DesktopAPI:
                     except ProcessLookupError:
                         pass
         finally:
-            self._set_quit_progress('monitor', 70, 'Arrêt du moniteur du contrôleur…')
+            self._set_quit_progress('monitor', 70, 'Stopping the controller monitor…')
             try:
                 if self._monitor:
                     self._monitor.stop()
             finally:
-                self._set_quit_progress('final', 95, 'Fermeture des journaux…')
+                self._set_quit_progress('final', 95, 'Closing logs…')
                 if self._log:
                     self._log.close(); self._log = None
 

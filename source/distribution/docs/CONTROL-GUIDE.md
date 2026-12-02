@@ -2,7 +2,7 @@
 
 Choose Native with the supplied Native RGB mapping or MIDI with the original Visual Complete mapping in Companion. Left controls operate deck A; right controls operate deck B. SHIFT means **hold only the SHIFT button on that side**. Do not press both SHIFT buttons together during a session: that switches the hardware between native and MIDI mode.
 
-These tables describe implemented assignments. They do not imply that every secondary combination has been physically tested. The mapping has 293 action rows; [Validation](VALIDATION.md) distinguishes tested behavior from remaining checks.
+These tables describe implemented assignments. They do not imply that every secondary combination has been physically tested. The mapping has 295 action rows; [Validation](VALIDATION.md) distinguishes tested behavior from remaining checks.
 
 ## Playback, jogs, and library
 

@@ -9,7 +9,7 @@ import subprocess
 import sys
 import time
 
-VERSION = '0.5.0'
+VERSION = '0.6.0'
 
 
 def resources():
@@ -74,9 +74,9 @@ def self_check():
     for name in ['Traktor MX2 - Native RGB', 'Traktor MX2 - Windows RGB',
                  'Traktor MX2 - Visual Complete']:
         mapping = plistlib.loads((root / 'mappings' / (name + '.djayMidiMapping')).read_bytes())
-        assert len(mapping['controls']) == 293
-    for filename in ['index.html', 'app.js', 'app-icon.png', 'style.css', 'style-modern.css',
-                     'cheatsheet.html', 'cheatsheet.js', 'cheat.css', 'cheat-modern.css',
+        assert len(mapping['controls']) == 295
+    for filename in ['index.html', 'app.js', 'app-icon.png', 'style.css',
+                     'cheatsheet.html', 'cheatsheet.js', 'cheat.css',
                      'mx2.png', 'mx2-wordmark.svg']:
         if not (root / 'distribution/ui' / filename).is_file():
             raise RuntimeError('Missing UI resource: ' + filename)

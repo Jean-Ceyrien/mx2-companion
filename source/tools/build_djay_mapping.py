@@ -69,6 +69,9 @@ def build():
             add(channel, 18, deck+('.skipDurationRotary' if shift else '.autoLoopDurationRotary'), cc=True, rotary=True)
             add(channel, 19, deck+('.jogSeekMove' if shift else '.scratchingMove'), cc=True, rotary=True,
                 rotarySensitivity=25.0, rotaryAcceleration=0)
+            if not shift:  # Bridge sends untouched jog turns here (nudge, no scratch freeze).
+                add(channel, 20, deck+'.pitchBendMove', cc=True, rotary=True,
+                    rotarySensitivity=25.0, rotaryAcceleration=0)
             add(channel, 40, deck+'.speed', cc=True)
             for slot in range(1, 4):
                 add(channel, slot, deck+f'.fx{slot}SelectNext' if shift else deck+f'.fx{slot}Enabled', feedback=not shift)

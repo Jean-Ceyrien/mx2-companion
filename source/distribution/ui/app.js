@@ -118,14 +118,17 @@ function render(state) {
   $('version').textContent = 'Version ' + state.version;
   document.querySelector('[data-step="0"]').classList.toggle('done', connected && hardware.mode === selectedMode);
   document.querySelector('[data-step="1"]').classList.toggle('done', state.mapping_opened && bridge.running);
-  if (state.mapping?.installed) {
-    $('mapping-hint').innerHTML = 'Mapping installed. In djay, select <b>MX2 for djay</b> and <b id="mapping-name"></b>. Keep the direct <b>Traktor MX2</b> connection disabled.';
-  } else if (state.mapping_opened) {
-    $('mapping-hint').innerHTML = 'Mapping opened. Finish importing, then <b>quit and reopen djay</b> once. Select <b id="mapping-name"></b> for <b>MX2 for djay</b>.';
-  } else {
-    $('mapping-hint').innerHTML = 'After the first import, quit and reopen djay. Then choose <b>MX2 for djay</b> and <b id="mapping-name"></b>. Disable the direct Traktor MX2 MIDI connection.';
+  const mapping = '<b>Traktor MX2 – ' + (state.platform === 'win32' ? 'Windows RGB' : selectedMode === 'midi' ? 'Visual Complete' : 'Native RGB') + '</b>';
+  const hint = state.mapping?.installed
+    ? 'Mapping installed. In djay, select <b>MX2 for djay</b> and ' + mapping + '. Keep the direct <b>Traktor MX2</b> connection disabled.'
+    : state.mapping_opened
+      ? 'Mapping opened. Finish importing, then <b>quit and reopen djay</b> once. Select ' + mapping + ' for <b>MX2 for djay</b>.'
+      : 'After the first import, quit and reopen djay. Then choose <b>MX2 for djay</b> and ' + mapping + '. Disable the direct Traktor MX2 MIDI connection.';
+  // Polled every 650 ms: only touch the DOM when the hint changes, so a text selection survives.
+  if (hint !== render.lastHint) {
+    $('mapping-hint').innerHTML = hint;
+    render.lastHint = hint;
   }
-  $('mapping-name').textContent = state.platform === 'win32' ? 'Traktor MX2 – Windows RGB' : selectedMode === 'midi' ? 'Traktor MX2 – Visual Complete' : 'Traktor MX2 – Native RGB';
   if (state.error && state.error !== render.lastError) {
     toast(state.error);
     render.lastError = state.error;
@@ -142,7 +145,7 @@ async function poll() {
 
 function renderQuitProgress(state) {
   const percent = Math.max(0, Math.min(100, Number(state.percent) || 0));
-  $('quit-message').textContent = state.message || 'Fermeture en cours…';
+  $('quit-message').textContent = state.message || 'Shutting down…';
   $('quit-progress').setAttribute('aria-valuenow', String(percent));
   $('quit-progress-fill').style.width = percent + '%';
   const current = {bridge: 0, monitor: 1, final: 2, done: 3, error: 3}[state.stage] ?? 0;
@@ -157,7 +160,7 @@ function renderQuitProgress(state) {
 async function pollQuitProgress() {
   if (!quitting || !api()) return;
   try { renderQuitProgress(await api().get_quit_progress()); }
-  catch (error) { $('quit-message').textContent = 'Attente du service de fermeture…'; }
+  catch (error) { $('quit-message').textContent = 'Waiting for the shutdown service…'; }
 }
 
 function resetQuit() {
@@ -178,7 +181,7 @@ async function quitApp() {
   quitting = true;
   $('quit-overlay').hidden = false;
   $('quit-app').disabled = true;
-  $('quit-app').textContent = 'Fermeture…';
+  $('quit-app').textContent = 'Quitting…';
   try {
     const result = await api().quit_app();
     if (result?.ok) {

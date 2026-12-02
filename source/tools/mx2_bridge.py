@@ -104,6 +104,10 @@ class Router:
                 dest_channel = d  # Scratch touch must always release to this same route.
                 if pressed and (not self.vinyl[d] or self.shift[d]):
                     return []
+            if not note and number == 19 and not self.shift[d] and (d, 0x90, 33) not in self.held:
+                # Untouched (or CDJ-mode) turns nudge via pitchBendMove on CC 20; sending them to
+                # scratchingMove made djay freeze when switching from scratch to jog.
+                dest_number = 20
         elif channel in (2, 3):
             dest_channel, dest_number = channel + 2, number
             if not note and number == 36:

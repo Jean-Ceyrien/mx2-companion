@@ -1,8 +1,8 @@
 # MX2 Companion
 
-Use a Traktor MX2 with djay Pro on Mac. Companion offers Native and MIDI modes, a guided setup, a searchable control reference and 293 mapping actions. The original Classic MIDI package runs the validated pre-app bridge from Terminal.
+Use a Traktor MX2 with djay Pro on Mac. Companion offers Native and MIDI modes, a guided setup, a searchable control reference and 295 mapping actions. The original Classic MIDI package runs the validated pre-app bridge from Terminal.
 
-**[View the website](https://jean-ceyrien.github.io/mx2-companion/)** · **[Download the Mac installer](https://jean-ceyrien.github.io/mx2-companion/downloads/MX2-Companion-0.5.0-macOS-arm64.dmg)** · **[Download Classic MIDI](https://jean-ceyrien.github.io/mx2-companion/downloads/MX2-Classic-MIDI-0.5.0.zip)**
+**[View the website](https://jean-ceyrien.github.io/mx2-companion/)** · **[Download the Mac installer](https://jean-ceyrien.github.io/mx2-companion/downloads/MX2-Companion-0.6.0-macOS-arm64.dmg)** · **[Download Classic MIDI](https://jean-ceyrien.github.io/mx2-companion/downloads/MX2-Classic-MIDI-0.5.0.zip)**
 
 ## Install Companion
 
@@ -31,6 +31,6 @@ The static site is in `docs/`. The included GitHub Pages workflow publishes it f
 
 Copyright (C) 2026 Jean-Ceyrien and contributors. Original project code is licensed under GNU GPL version 3 only (GPL-3.0-only). You may modify and redistribute it under that license; there is no warranty. See [LICENSE](LICENSE), [licensing scope](LICENSING.md) and the third-party notices.
 
-This source kit includes the Python and Swift sources, mappings, interface resources and build scripts for Companion 0.5.0 and Classic MIDI 0.5.0. The public release sources are the archived runtime sources; licensing and packaging were updated on 22 October 2026. Build on the target operating system. No controller, proprietary DJ application, credentials or personal session logs are included.
+This source kit includes the Python and Swift sources, mappings, interface resources and build scripts for Companion 0.6.0 and Classic MIDI 0.5.0. The public release sources are the archived runtime sources; licensing and packaging were updated on 22 October 2026. Build on the target operating system. No controller, proprietary DJ application, credentials or personal session logs are included.
 
 For exact macOS build dependency versions and upstream source locations, see [dependency versions](distribution/requirements-macos-lock.txt) and [upstream sources](distribution/UPSTREAM-SOURCES.md). [Release source checks](SOURCE-MANIFEST.json) record the correspondence checks.

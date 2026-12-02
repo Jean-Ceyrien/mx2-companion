@@ -15,8 +15,10 @@ import threading
 
 from summarize_midi import Stream
 from mx2_runtime_lock import acquire_lock
+import mx2_options
 
 ROOT = Path(__file__).resolve().parent.parent
+STEMS = 48  # Deck-channel notes/CCs 48-51: stems 1-4 rows of the mapping (Stems layout).
 
 
 class Router:
@@ -27,6 +29,7 @@ class Router:
         self.pad_mode = [0, 0]
         self.vinyl = [True, True]
         self.fx_mode = 4  # Filter
+        self.stems = False  # Stems layout: deck FX buttons/knobs 1-4 drive djay's stems instead.
         self.held = {}  # physical address -> virtual address at press (release cannot drift)
         self.feedback_cache = {}
         self.last_led = {}
@@ -57,6 +60,16 @@ class Router:
             out += self.led(4, mode, self.fx_mode == mode)
         for d in range(2):
             out += self.led(d + 2, 2, self.feedback_cache.get((d + 4, 40 + (0 if self.fx_mode == 4 else self.fx_mode + 1)), 0))
+        return out
+
+    def set_stems(self, on):
+        """Switch the deck FX unit between FX and stems; relight its buttons from djay's last state."""
+        self.stems = on
+        out = []
+        for d in range(2):
+            for button in range(4):
+                number = STEMS + button if on else button
+                out += self.led(d, button, self.feedback_cache.get((d, number), 0))
         return out
 
     def reset_jogs(self):
@@ -108,6 +121,13 @@ class Router:
                 # Untouched (or CDJ-mode) turns nudge via pitchBendMove on CC 20; sending them to
                 # scratchingMove made djay freeze when switching from scratch to jog.
                 dest_number = 20
+            if self.stems and not self.shift[d]:
+                if note and number < 4:
+                    dest_number = STEMS + number
+                elif not note and 32 <= number <= 35:
+                    dest_number = STEMS + number - 32
+            elif self.stems and note and 1 <= number <= 3:
+                dest_channel = d  # SHIFT + 2-4 turn FX 1-3 on/off (stems took the normal layer).
         elif channel in (2, 3):
             dest_channel, dest_number = channel + 2, number
             if not note and number == 36:
@@ -145,6 +165,10 @@ class Router:
         self.feedback_count += 1
         self.feedback_cache[(ch, number)] = value
         if ch in (0, 1):
+            if number < 4 or STEMS <= number < STEMS + 4:  # FX unit buttons show the active layout.
+                if (number >= STEMS) != self.stems:
+                    return []
+                number %= STEMS
             return self.led(ch, number, value)
         if ch in (6, 7):
             d = ch - 6
@@ -261,8 +285,24 @@ def main(resource_root=None, state_root=None, transport_command=None, argv=None)
         temporary.write_text(json.dumps(state, indent=2) + '\n')
         temporary.replace(status_path)
 
+    options_path = state_dir / 'options.json'
+
     def heartbeat():
+        options_stamp = None
         while not heartbeat_stop.is_set():
+            try:
+                stamp = options_path.stat().st_mtime_ns
+            except OSError:
+                stamp = None
+            if stamp != options_stamp:  # Companion's layout switch applies without a restart.
+                options_stamp = stamp
+                stems = mx2_options.load(options_path)['layout'] == 'stems'
+                with router_lock:
+                    messages = router.set_stems(stems)
+                try:
+                    send(messages)
+                except (OSError, ValueError):
+                    pass
             request = state_dir / 'stop.request'
             try:
                 if request.exists() and request.read_text().strip() == str(os.getpid()):

@@ -191,22 +191,31 @@ class JogRingTests(unittest.TestCase):
 
 
 class StemsLayoutTests(unittest.TestCase):
-    def test_stems_variants_remap_only_the_fx_unit(self):
-        import build_djay_mapping, build_djay_stems_mapping as stems
-        base = build_djay_mapping.build()
-        layout = stems.stems(base, 'test')
+    def test_mapping_has_stems_rows_in_screen_order(self):
+        import build_djay_mapping
         address = lambda r: (r['midiMessageType'], r['midiChannel'], r['midiData'])
-        rows = {address(r): r['keyPath'] for r in layout['controls']}
-        self.assertNotEqual(layout['uuid'], base['uuid'])
+        rows = {address(r): r['keyPath'] for r in build_djay_mapping.build()['controls']}
         for side in (0, 1):
             deck = f'turntable{side + 1}'
             for stem in range(4):
-                self.assertEqual(rows[(1, side, stem)], f'{deck}.unmixerFourTrackChannel{4 - stem}Active')
-                self.assertEqual(rows[(3, side, 32 + stem)], f'{deck}.unmixerFourTrackChannel{4 - stem}Volume')
-            self.assertEqual([rows[(1, side + 2, n)] for n in (1, 2, 3)], [f'{deck}.fx{n}Enabled' for n in (1, 2, 3)])
-        fx_unit = {(k, ch, n) for ch in (0, 1) for k, ns in ((1, range(4)), (3, range(32, 36))) for n in ns}
-        fx_shift = {(1, ch, n) for ch in (2, 3) for n in (1, 2, 3)}
-        unchanged = lambda m: sorted((address(r), r['keyPath']) for r in m['controls']
-                                     if address(r) not in fx_unit | fx_shift)
-        self.assertEqual(unchanged(layout), unchanged(base))
-        self.assertEqual(len(layout['controls']), 287)
+                self.assertEqual(rows[(1, side, 48 + stem)], f'{deck}.unmixerFourTrackChannel{4 - stem}Active')
+                self.assertEqual(rows[(3, side, 48 + stem)], f'{deck}.unmixerFourTrackChannel{4 - stem}Volume')
+
+    def test_router_switches_fx_unit_live(self):
+        router = Router(json.loads((ROOT / 'evidence/midi-profile.json').read_text()))
+        self.assertEqual(router.input(0x90, [1, 127])[0], ('virtual', [0x90, 1, 127]))  # FX 1 on
+        router.input(0x80, [1, 0])
+        router.feedback(0x90, [1, 127])  # djay: FX 1 enabled
+        router.set_stems(True)
+        self.assertEqual(router.last_led[(0, 1)], 0)  # Button now shows stem state, not FX.
+        self.assertEqual(router.input(0x90, [0, 127])[0], ('virtual', [0x90, 48, 127]))  # drums
+        router.input(0x80, [0, 0])
+        self.assertEqual(router.input(0xb1, [33, 64]), [('virtual', [0xb1, 49, 64])])  # bass volume
+        router.feedback(0x91, [48, 127])  # djay: deck 2 drums active
+        self.assertEqual(router.last_led[(1, 0)], 127)
+        router.input(0x90, [12, 127])  # SHIFT: buttons 2-4 toggle FX 1-3
+        self.assertEqual(router.input(0x90, [2, 127])[0], ('virtual', [0x90, 2, 127]))
+        router.input(0x80, [2, 0]); router.input(0x80, [12, 0])
+        router.set_stems(False)
+        self.assertEqual(router.input(0xb0, [32, 64]), [('virtual', [0xb0, 32, 64])])  # wet/dry again
+        self.assertEqual(router.last_led[(0, 1)], 127)

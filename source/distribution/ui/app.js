@@ -118,7 +118,7 @@ function render(state) {
   $('version').textContent = 'Version ' + state.version;
   document.querySelector('[data-step="0"]').classList.toggle('done', connected && hardware.mode === selectedMode);
   document.querySelector('[data-step="1"]').classList.toggle('done', state.mapping_opened && bridge.running);
-  const mapping = '<b>Traktor MX2 – ' + (state.platform === 'win32' ? 'Windows RGB' : selectedMode === 'midi' ? 'Visual Complete' : 'Native RGB') + (state.platform !== 'win32' && state.options?.layout === 'stems' ? ' Stems' : '') + '</b>';
+  const mapping = '<b>Traktor MX2 – ' + (state.platform === 'win32' ? 'Windows RGB' : selectedMode === 'midi' ? 'Visual Complete' : 'Native RGB') + '</b>';
   const hint = state.mapping?.installed
     ? 'Mapping installed. In djay, select <b>MX2 for djay</b> and ' + mapping + '. Keep the direct <b>Traktor MX2</b> connection disabled.'
     : state.mapping_opened

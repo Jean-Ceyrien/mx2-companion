@@ -220,9 +220,7 @@ class DesktopAPI:
     def _mapping_name(self):
         if sys.platform == 'win32':
             return 'Traktor MX2 - Windows RGB'
-        name = 'Traktor MX2 - Visual Complete' if self._connection_mode == 'midi' else 'Traktor MX2 - Native RGB'
-        stems = mx2_options.load(user_state() / 'options.json')['layout'] == 'stems'
-        return name + ' Stems' if stems else name
+        return 'Traktor MX2 - Visual Complete' if self._connection_mode == 'midi' else 'Traktor MX2 - Native RGB'
 
     def open_cheat_sheet(self):
         open_item(resources() / 'distribution/ui/cheatsheet.html')

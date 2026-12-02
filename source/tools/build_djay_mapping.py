@@ -96,6 +96,11 @@ def build():
             add(strip, 40 + slot, deck+f'.fx{slot}Enabled')
             add(strip, 36 + slot, deck+f'.fx{slot}WetDryValue', cc=True)
         add(strip, 44, deck+'.instantFx4', hold=True)
+        # Stems layout (idea by cslacks, issue 3): the bridge sends FX buttons/knobs 1-4 here instead.
+        # Left to right = djay's on-screen order (drums, bass, melody, vocals = channels 4..1).
+        for stem in range(4):
+            add(normal, 48 + stem, deck+f'.unmixerFourTrackChannel{4 - stem}Active')
+            add(normal, 48 + stem, deck+f'.unmixerFourTrackChannel{4 - stem}Volume', cc=True)
         for shifted_pad in (False, True):
             pad_channel = side + (8 if shifted_pad else 6)
             for pad in range(8):

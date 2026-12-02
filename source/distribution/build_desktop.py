@@ -60,8 +60,7 @@ def main():
     for name in ['midi-profile.json', 'native-protocol-map.json']:
         shutil.copy2(ROOT / 'evidence' / name, stage / 'evidence' / name)
     for name in ['Traktor MX2 - Native RGB', 'Traktor MX2 - Windows RGB',
-                 'Traktor MX2 - Visual Complete', 'Traktor MX2 - Native RGB Stems',
-                 'Traktor MX2 - Visual Complete Stems']:
+                 'Traktor MX2 - Visual Complete']:
         shutil.copy2(ROOT / 'mappings' / (name + '.djayMidiMapping'), stage / 'mappings')
     shutil.copytree(licenses, stage / 'distribution/licenses', dirs_exist_ok=True)
     shutil.copytree(ROOT / 'distribution/ui', stage / 'distribution/ui', dirs_exist_ok=True)

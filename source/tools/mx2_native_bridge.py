@@ -113,6 +113,7 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
                     options = mx2_options.load(options_path)
                     with state_lock:
                         leds.apply_options(options)
+                        router.set_stems(options['layout'] == 'stems')  # Native LEDs read last_led.
                 if now - last_status > 1:
                     publish(True); last_status = now
                     if silent and not warned:

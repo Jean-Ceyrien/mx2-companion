@@ -182,6 +182,22 @@ class WebAppTests(unittest.TestCase):
             self.assertTrue(self.api.import_mapping()['ok'])
             opening.assert_not_called()
 
+    def test_remove_mappings_moves_only_mx2_files_to_backup(self):
+        installed = self.root / 'Music/djay/MIDI Mappings'
+        installed.mkdir(parents=True)
+        for name, endpoint in (('Traktor MX2 - Native RGB', 'MX2 for djay'),
+                               ('Traktor MX2 - Native RGB Stems', 'MX2 for djay'),
+                               ('Traktor MX2 - Other', 'Traktor MX2'), ('My mapping', 'MX2 for djay')):
+            (installed / (name + '.djayMidiMapping')).write_bytes(plistlib.dumps(dict(endpointName=endpoint)))
+        with patch('mx2_webapp.Path.home', return_value=self.root):
+            self.assertTrue(self.api.remove_mappings()['ok'])
+            self.assertFalse(self.api.mapping_status()['installed'])
+            self.assertIn('No MX2 mapping', self.api.remove_mappings()['message'])
+        left = sorted(path.name for path in installed.iterdir())
+        self.assertEqual(left, ['My mapping.djayMidiMapping', 'Traktor MX2 - Other.djayMidiMapping'])
+        backups = list((self.state / 'Removed mappings').glob('*/*.djayMidiMapping'))
+        self.assertEqual(len(backups), 2)
+
     def test_midi_selection_persists_uses_visual_mapping_and_worker(self):
         title = 'Traktor MX2 - Visual Complete.djayMidiMapping'
         source = self.root / 'mappings' / title

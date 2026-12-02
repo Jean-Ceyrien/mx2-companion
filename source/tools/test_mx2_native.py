@@ -188,3 +188,61 @@ class JogRingTests(unittest.TestCase):
         data = self.leds.render(self.router, 0)
         self.assertEqual((data[80], data[85]), (green, green))
         self.assertEqual(data[81:85], [0] * 4)
+
+
+class StemsLayoutTests(unittest.TestCase):
+    def test_mapping_has_stems_rows_in_screen_order(self):
+        import build_djay_mapping
+        address = lambda r: (r['midiMessageType'], r['midiChannel'], r['midiData'])
+        rows = {address(r): r['keyPath'] for r in build_djay_mapping.build()['controls']}
+        for side in (0, 1):
+            deck = f'turntable{side + 1}'
+            for stem in range(4):
+                self.assertEqual(rows[(1, side, 48 + stem)], f'{deck}.unmixerFourTrackChannel{4 - stem}Active')
+                self.assertEqual(rows[(3, side, 48 + stem)], f'{deck}.unmixerFourTrackChannel{4 - stem}Volume')
+
+    def test_router_switches_fx_unit_live(self):
+        router = Router(json.loads((ROOT / 'evidence/midi-profile.json').read_text()))
+        self.assertEqual(router.input(0x90, [1, 127])[0], ('virtual', [0x90, 1, 127]))  # FX 1 on
+        router.input(0x80, [1, 0])
+        router.feedback(0x90, [1, 127])  # djay: FX 1 enabled
+        router.set_stems(True)
+        self.assertEqual(router.last_led[(0, 1)], 0)  # Button now shows stem state, not FX.
+        self.assertEqual(router.input(0x90, [0, 127])[0], ('virtual', [0x90, 48, 127]))  # drums
+        router.input(0x80, [0, 0])
+        self.assertEqual(router.input(0xb1, [33, 64]), [('virtual', [0xb1, 49, 64])])  # bass volume
+        router.feedback(0x91, [48, 127])  # djay: deck 2 drums active
+        self.assertEqual(router.last_led[(1, 0)], 127)
+        router.input(0x90, [12, 127])  # SHIFT: buttons 2-4 toggle FX 1-3
+        self.assertEqual(router.input(0x90, [2, 127])[0], ('virtual', [0x90, 2, 127]))
+        router.input(0x80, [2, 0]); router.input(0x80, [12, 0])
+        router.set_stems(False)
+        self.assertEqual(router.input(0xb0, [32, 64]), [('virtual', [0xb0, 32, 64])])  # wet/dry again
+        self.assertEqual(router.last_led[(0, 1)], 127)
+
+    def test_shift_knobs_option_sets_each_fx_wet_dry(self):
+        router = Router(json.loads((ROOT / 'evidence/midi-profile.json').read_text()))
+        options = dict(layout='standard', shift_knobs='wetdry')
+        router.apply_options(options)
+        self.assertEqual(router.input(0xb0, [34, 64]), [('virtual', [0xb0, 34, 64])])  # no SHIFT: FX 2 slider
+        router.input(0x90, [12, 127])
+        self.assertEqual(router.input(0xb0, [34, 64]), [('virtual', [0xb2, 50, 64])])  # SHIFT: FX 2 wet/dry
+        self.assertEqual(router.input(0xb0, [32, 64]), [('virtual', [0xb2, 32, 64])])  # knob 1 unchanged
+        router.apply_options(dict(options, shift_knobs='parameters'))
+        self.assertEqual(router.input(0xb0, [34, 64]), [('virtual', [0xb2, 34, 64])])
+        import build_djay_mapping
+        rows = {(r['midiMessageType'], r['midiChannel'], r['midiData']): r['keyPath'] for r in build_djay_mapping.build()['controls']}
+        self.assertEqual([rows[(3, 2, 48 + n)] for n in (1, 2, 3)], [f'turntable1.fx{n}WetDryValue' for n in (1, 2, 3)])
+
+    def test_stems_shift_amount_moves_selected_fx_slider(self):
+        router = Router(json.loads((ROOT / 'evidence/midi-profile.json').read_text()))
+        router.apply_options(dict(layout='stems', shift_knobs='parameters'))
+        router.input(0x94, [1, 127]); router.input(0x84, [1, 0])  # channel FX mode: FX2
+        self.assertEqual(router.input(0xb2, [36, 64]), [('virtual', [0xb4, 38, 64])])  # FX2 wet/dry
+        router.input(0x90, [12, 127])  # left SHIFT
+        self.assertEqual(router.input(0xb2, [36, 64]), [('virtual', [0xb4, 50, 64])])  # FX2 slider
+        router.apply_options(dict(layout='standard', shift_knobs='parameters'))
+        self.assertEqual(router.input(0xb2, [36, 64]), [('virtual', [0xb4, 38, 64])])
+        import build_djay_mapping
+        rows = {(r['midiMessageType'], r['midiChannel'], r['midiData']): r['keyPath'] for r in build_djay_mapping.build()['controls']}
+        self.assertEqual(rows[(3, 4, 50)], 'turntable1.fx2ParameterValue')

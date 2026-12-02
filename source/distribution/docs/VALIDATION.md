@@ -58,6 +58,16 @@ Level meter under the jogs (Native mode only, idea by cslacks): the four middle 
 
 Checked on hardware on 2026-12-02 in Native mode: the meter follows the level in the right direction, and corner warnings still show.
 
+## Stems layout option (next release)
+
+Stems layout (idea by cslacks) is a live switch handled by the bridge, like the light options. The standard mappings gained 16 rows (311 each): on each deck channel, notes 48–51 → `unmixerFourTrackChannel4…1Active` (lit while active) and CCs 48–51 → `unmixerFourTrackChannel4…1Volume`, so left to right matches djay's on-screen order (drums, bass, melody, vocals). The `…VolumeEQ` target did not move djay's stem slider, so the plain volume target is used. With the option on, the bridge sends FX buttons 1–4 and FX knobs 1–4 to those rows and lights the buttons from stem state; with SHIFT held, button 1 turns the deck's FX on and off, buttons 2–4 toggle FX 1–3, and the knobs keep wet/dry and FX 1–3 parameters. Only "select next FX" is unavailable in this layout. With the option off, the FX unit is unchanged. The contributed version moved FX to the mixer FX section; this version keeps them on SHIFT.
+
+Checked on hardware on 2026-12-02 in Native mode with an earlier build that used a separate Stems mapping with the same targets: leftmost button toggles drums, and the knobs move djay's stem sliders. The live switch is covered by automated routing tests and was checked on hardware the same day in Native mode with the 311-row Native RGB mapping: switching the option while the bridge runs swaps the FX unit between FX and stems without restarting djay. MIDI mode was not rechecked on hardware.
+
+## Remove djay mappings
+
+Connection → Remove djay mappings (two clicks within 4 seconds) moves every `Traktor MX2 - *.djayMidiMapping` file whose endpoint is MX2 for djay out of djay's MIDI Mappings folder into `Removed mappings/<date time>/` in the app state folder. Nothing is deleted; other mappings are left alone. djay needs a quit and reopen afterwards. Covered by an automated test.
+
 ## Known limits
 
 - Windows has not been physically tested. Supplying Windows source/build support does not establish working djay routing, HID permissions, RGB feedback, audio drivers, or installation.
@@ -102,3 +112,9 @@ A user reported crossfader movement during touched jog rotation after mapping im
 ## GAIN and MAIN follow-up, 18 October 2026
 
 The physical MAIN knob was swept from minimum to midpoint. Native ADC values 3–1999 decoded to virtual channel 16 CC 32 values 0–62. The Main Volume slider in djay 5.6.9 reached 0.488188982 (62/127), confirming that the physical control reaches the software master. The user subsequently reported that everything was fine; the exact listening output was not specified. Headphone CUE preview is a separate route.
+
+## SHIFT + FX knobs option (next release)
+
+Option "SHIFT + FX knobs set dry/wet" (off by default). The mappings gained 6 rows (317 each): on each deck's SHIFT channel, CCs 49–51 → `fx1…3WetDryValue`. With the option on, the bridge sends SHIFT + FX knobs 2–4 there, so each effect's dry/wet can be set on its own. Without SHIFT, knobs 2–4 still set FX 1–3 parameters (the effect slider), and knob 1 sets the dry/wet of all three. Off: SHIFT leaves the knobs unchanged. Works in both layouts and applies live. Covered by automated routing tests and checked on hardware on 2026-12-02 in Native mode: SHIFT + knobs 2–4 move each effect's dry/wet.
+
+Stems layout, mixer: the mappings gained 6 more rows (323 each): on each strip channel, CCs 49–51 → `fx1…3ParameterValue`. In Stems mode, with the channel FX mode set to FX1–FX3, SHIFT + CHANNEL FX AMOUNT moves that effect's slider instead of its dry/wet, since the deck knobs then set stem volumes. FILTER and FX4 modes, and the standard layout, are unchanged. Covered by automated routing tests and checked on hardware on 2026-12-02 in Native mode.

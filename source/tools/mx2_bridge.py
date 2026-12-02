@@ -37,6 +37,8 @@ class Router:
         self.feedback_cache = {}
         self.last_led = {}
         self.input_count = self.feedback_count = self.unknown_count = 0
+        self.activity = 0  # Presses and moves only (releases don't count): ends the idle light show.
+        self.show_requested = False  # SHIFT + MIC asks the LED renderer to start the light show.
 
     def led(self, channel, number, value, force=False):
         value = 127 if value else 0
@@ -100,6 +102,8 @@ class Router:
             return []
         self.input_count += 1
         pressed = family == 0x90 and value > 0
+        if pressed or not note:
+            self.activity += 1
         if channel < 2:
             d = channel
             if note and number == 12:
@@ -153,6 +157,9 @@ class Router:
                 if pressed:
                     self.fx_mode = number
                 return self.refresh_modes()
+            if note and number == 5 and any(self.shift):  # SHIFT + MIC: light show, mic untouched.
+                self.show_requested = self.show_requested or pressed
+                return []
             dest_channel, dest_number = 15, number
         if note:
             if not pressed:

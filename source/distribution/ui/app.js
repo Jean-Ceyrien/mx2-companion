@@ -134,6 +134,10 @@ function render(state) {
     if (value === undefined) return;
     input.checked = String(value) === input.dataset.on;
   });
+  document.querySelectorAll('select[data-option-select]').forEach(select => {
+    const value = state.options?.[select.name];
+    if (value !== undefined && document.activeElement !== select) select.value = String(value);
+  });
   if (state.error && state.error !== render.lastError) {
     toast(state.error);
     render.lastError = state.error;
@@ -219,6 +223,12 @@ document.querySelectorAll('input[data-option]').forEach(input => {
   input.onchange = async () => {
     const raw = input.checked ? input.dataset.on : input.dataset.off;
     const result = await call('set_option', input.name, /^\d+$/.test(raw) ? Number(raw) : raw);
+    if (!result?.ok && lastState) render(lastState);
+  };
+});
+document.querySelectorAll('select[data-option-select]').forEach(select => {
+  select.onchange = async () => {
+    const result = await call('set_option', select.name, Number(select.value));
     if (!result?.ok && lastState) render(lastState);
   };
 });

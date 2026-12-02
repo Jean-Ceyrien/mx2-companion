@@ -72,3 +72,7 @@ footer{padding:170px 28px 28px;display:grid;grid-template-columns:1fr 1fr;gap:30
 }
 
 .hotcue-table{min-width:0}.hotcue-table code,.hotcue-table small{white-space:nowrap}.cue-swatch{display:inline-block;width:16px;height:16px;margin-right:6px;vertical-align:-2px;background:var(--swatch);border:1px solid #ffffff50;border-radius:3px}
+
+.action-tile .download-details{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-top:16px}
+.action-tile .releases-link{padding:7px 12px;border:1px solid #ffffff80;border-radius:4px;font-family:inherit;font-size:13px;font-weight:650;letter-spacing:0;line-height:1.35}
+.action-tile .releases-link:hover{background:#ffffff1a;opacity:1}

@@ -1,27 +1,29 @@
 {
-  "version": "0.6.0",
+  "version": "0.7.0",
   "license": "GPL-3.0-only",
   "licensing_update": "2026-10-22",
-  "runtime_source_origin": "Archived MX2-Companion-0.5.0-source with the 0.6.0 interface redesign and the jog nudge route (issue 3); later workspace runtime changes excluded",
+  "runtime_source_origin": "Archived MX2-Companion-0.5.0-source with the 0.6.0 interface redesign and jog nudge route, and the 0.7.0 options from GitHub issue 3 (LED options, Stems layout, SHIFT dry/wet, Club library buttons, idle light show) and Remove djay mappings; later workspace runtime changes excluded",
   "python_module_correspondence": "Application built from these sources on 2026-12-02 with distribution/build_desktop.py in the archived build environment",
   "resources_correspondence": "All app interface assets in the built application match distribution/ui byte-for-byte",
-  "classic_correspondence": "Classic MIDI 0.5.0 archive is unchanged; its tools/mx2_bridge.py and Visual Complete mapping predate the 0.6.0 jog nudge route, all other payload files match byte-for-byte",
+  "classic_correspondence": "Classic MIDI 0.5.0 archive is unchanged; its tools/mx2_bridge.py and Visual Complete mapping predate the 0.6.0 jog nudge route and the 0.7.0 options, all other payload files match byte-for-byte",
   "software_tests": {
-    "count": 68,
+    "count": 84,
     "result": "passed",
-    "hardware_test": "Jog nudge route checked in Native mode on 2026-12-02"
+    "hardware_test": "Every 0.7.0 option checked in Native mode on 2026-12-02; MIDI mode not rechecked"
   },
-  "application_executable_sha256": "f36c8a7b6186d230af2cc314bef479805449cdf17b3d51fa5714fb7d9fa67ce6",
+  "application_executable_sha256": "3de262557ebbba74a0c0491786db462c0d903749d0c92159cde4a8d840b17ee9",
   "module_source_sha256": {
     "decode_mx2": "a3b2bf05d43fb525a4091db35a0d2c66f9d2518e199cc93b43d121b3c49c155d",
-    "mx2_bridge": "39eac2df41adf5b6cf7be272c207953a4a02befd98fce2d657f6e8f08d52ee7b",
-    "mx2_desktop": "becd59fedea24c4fd8259fc13f7e8960aaefc1e8f0e70d5877f72d963ea5432e",
+    "mx2_bridge": "4f11b651660d18d6da3ef3f2234fa5407b4633b51c87950ae8aff9a19030dac3",
+    "mx2_desktop": "fcaf630e33f69f68fdc0872555dce2fcd6bf58bbc2c1fb6b23a8a84bd8689e2e",
     "mx2_device_monitor": "bc3a8a6d1edefa9fc093b05cb742eec65d849d9f4afac6e10c1bf1d0fe593105",
-    "mx2_native": "2ea61147eed1cabf1ff1df5cc2ccacae14299bf927a7a8694d17ff3cac574393",
-    "mx2_native_bridge": "aed6849f7ce5cac7f4acbb60393094299cd974b36ee44d663a58527113feb083",
+    "mx2_light_show": "fc60c6f89b51b7c1d8132233b4eae2df89e61bf42c6b8fd900da472394f72547",
+    "mx2_native": "5a09cfffa94a2c92fc97744a48b42ffb4736a8da8e0b0c0dc1d66e62c09cef5f",
+    "mx2_native_bridge": "f92d8b8fc007806b6eecea8231e17897e9386889b6b6ff1837b962e724f52ffa",
+    "mx2_options": "5e1b8d996b77a5c3064c202f2240df5f329c53e541173bdf85e8b116b41db5c4",
     "mx2_portable_transport": "9d16cf89b4413a113dde916aa4a24fc136aaabbc1c995005130732526f0c07ca",
     "mx2_runtime_lock": "edc6ceb63b11bb840e6ceaaed705193d563353a0ab410532fccd9c920409e7cc",
-    "mx2_webapp": "fb95477d250a589e8e08ef49761fa5ed9d4dafb1293a189fd9c8518c7f2f46cb",
+    "mx2_webapp": "1616b0ba43fbb7a0464eeeb6a5f0fdb458235e5239094e1082627fe01307e96a",
     "mx2_windows_feedback": "e39f366e11a74b0e95ad0cabbc785a6f4141894e506a4507453cf33c9a953efb",
     "summarize_midi": "49001ff020af6f8a659e435e988a1ccc8ca21d316a6903e6c67f73df33dd14d1"
   }

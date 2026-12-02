@@ -42,7 +42,7 @@ The previously validated CoreMIDI bridge and 295-row Visual Complete mapping are
 
 In TT mode, jog turns without a scratch touch, and every turn in JOG mode, now go to CC 20 → `pitchBendMove` instead of `scratchingMove`. This avoids djay freezing when switching from scratch to jog (fix proposed by cslacks in GitHub issue 3). Turns while the jog is touched still scratch, and SHIFT turns still seek. Automated routing tests cover this. Checked on hardware on 2026-12-02 in Native mode, using the Native RGB mapping (295 rows) and djay Pro on macOS. On both decks: untouched turns nudge, touched TT turns scratch and release back to playback, no freeze when turning right after a scratch, JOG mode nudges, and SHIFT + jog seeks. MIDI mode uses the same router but was not rechecked on hardware.
 
-## LED brightness option (next release)
+## LED brightness option (0.7.0)
 
 Companion has an Options tab. Dimmed LEDs (Native mode only) is a switch: off keeps the normal brightness (default, unchanged); on lowers lit LEDs by one hardware level for dark rooms. Idle pads keep their dim assignment color. The bridge reads `options.json` from the app state folder and applies a change on the next light frame, without a restart. The idea of dimmer club lighting comes from cslacks in GitHub issue 3.
 
@@ -58,7 +58,7 @@ Level meter under the jogs (Native mode only, idea by cslacks): the four middle 
 
 Checked on hardware on 2026-12-02 in Native mode: the meter follows the level in the right direction, and corner warnings still show.
 
-## Stems layout option (next release)
+## Stems layout option (0.7.0)
 
 Stems layout (idea by cslacks) is a live switch handled by the bridge, like the light options. The standard mappings gained 16 rows (311 each): on each deck channel, notes 48–51 → `unmixerFourTrackChannel4…1Active` (lit while active) and CCs 48–51 → `unmixerFourTrackChannel4…1Volume`, so left to right matches djay's on-screen order (drums, bass, melody, vocals). The `…VolumeEQ` target did not move djay's stem slider, so the plain volume target is used. With the option on, the bridge sends FX buttons 1–4 and FX knobs 1–4 to those rows and lights the buttons from stem state; with SHIFT held, button 1 turns the deck's FX on and off, buttons 2–4 toggle FX 1–3, and the knobs keep wet/dry and FX 1–3 parameters. Only "select next FX" is unavailable in this layout. With the option off, the FX unit is unchanged. The contributed version moved FX to the mixer FX section; this version keeps them on SHIFT.
 
@@ -113,16 +113,16 @@ A user reported crossfader movement during touched jog rotation after mapping im
 
 The physical MAIN knob was swept from minimum to midpoint. Native ADC values 3–1999 decoded to virtual channel 16 CC 32 values 0–62. The Main Volume slider in djay 5.6.9 reached 0.488188982 (62/127), confirming that the physical control reaches the software master. The user subsequently reported that everything was fine; the exact listening output was not specified. Headphone CUE preview is a separate route.
 
-## SHIFT + FX knobs option (next release)
+## SHIFT + FX knobs option (0.7.0)
 
 Option "SHIFT + FX knobs set dry/wet" (off by default). The mappings gained 6 rows (317 each): on each deck's SHIFT channel, CCs 49–51 → `fx1…3WetDryValue`. With the option on, the bridge sends SHIFT + FX knobs 2–4 there, so each effect's dry/wet can be set on its own. Without SHIFT, knobs 2–4 still set FX 1–3 parameters (the effect slider), and knob 1 sets the dry/wet of all three. Off: SHIFT leaves the knobs unchanged. Works in both layouts and applies live. Covered by automated routing tests and checked on hardware on 2026-12-02 in Native mode: SHIFT + knobs 2–4 move each effect's dry/wet.
 
 Stems layout, mixer: the mappings gained 6 more rows (323 each): on each strip channel, CCs 49–51 → `fx1…3ParameterValue`. In Stems mode, with the channel FX mode set to FX1–FX3, SHIFT + CHANNEL FX AMOUNT moves that effect's slider instead of its dry/wet, since the deck knobs then set stem volumes. FILTER and FX4 modes, and the standard layout, are unchanged. Covered by automated routing tests and checked on hardware on 2026-12-02 in Native mode.
 
-## Club library buttons option (next release)
+## Club library buttons option (0.7.0)
 
 Option "Club library buttons" (idea by cslacks, off by default). The mappings gained 12 rows (335 each): on each deck channel, normal and SHIFT, notes 52–54. With the option on, the bridge sends the library knob push to `musicLibrary.toggleLibrarySource`, the ▶ (preview) button to `musicLibrary.loadN` (SHIFT: `loadNNoInstantDouble`), and VIEW to `musicLibrary.togglePreview` (SHIFT: `toggleLibraryVisible`). Off: buttons unchanged. Applies live. Covered by automated routing tests and checked on hardware on 2026-12-02 in Native mode.
 
-## Idle light show option (next release)
+## Idle light show option (0.7.0)
 
 Option "Idle light show" (Native mode only, idea by cslacks, off by default). After 10 minutes without a press or a knob move, or with SHIFT + MIC (which then doesn't toggle the mic in djay), the LEDs play the mode chosen in Options: one of the 16 animations from the contributed version, a 17th (Plasma prism: drifting four-wave plasma with shimmer, a white Lissajous comet with an opposite-hue halo, counter-spinning jog rings), an 18th (Standby woosh: dim drifting blue/cyan/purple/magenta buttons, a slow eased wave across both jog strips, breathing meters) and a 19th (Red scanner: a red bar sweeping back and forth across both jog strips as one 12-LED strip, echoed on the pads, with a fading trail) (`tools/mx2_light_show.py`, on a rough position map of all 104 LEDs), or Shuffle, which changes mode every 8 seconds (default). Brightness follows the Dimmed option. Any press or knob move ends it and is still sent to djay, unlike the contributed version, where the first press was swallowed; releases don't end it. Modes are picked in Companion; the contributed version's live controls on the pads and knobs (mode, speed, smoothness, palette) are not included. Checked on hardware on 2026-12-02 in Native mode with the single-animation version: SHIFT + MIC starts it; the 16 modes then checked the same day. Every mode is covered by automated tests (each lights, animates and differs); Plasma prism checked on hardware the same day; Standby woosh checked on hardware the same day; Red scanner checked on hardware the same day.

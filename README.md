@@ -146,6 +146,6 @@ The original integration was tested on macOS with djay Pro 5.6.9. Hot Cue color 
 
 Copyright (C) 2026 Jean-Ceyrien and contributors. Original project code is licensed under **GNU GPL version 3 only (GPL-3.0-only)**, without warranty. See [LICENSE](LICENSE) and [licensing scope](LICENSING.md). Third-party components and assets retain their own terms.
 
-**[Browse the 0.8.1 source](source/)** · **[Download the corresponding source](https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.8.1/MX2-Companion-0.8.1-source.zip)**
+**[Browse the 0.8.2 source](source/)** · **[Download the corresponding source](https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.8.2/MX2-Companion-0.8.2-source.zip)**
 
 The source kit includes the application, Classic MIDI bridge, Swift transports, mappings, interface resources, tests and build instructions. See [source README](source/README.md). Runtime sources match the archived release; packaging and licensing were updated on 22 October 2026.

@@ -3,7 +3,7 @@ const routes = {
     number: '335', foot: 'Mapping actions with Companion', heading: 'Full MX2 integration.',
     copy: 'Companion translates the MX2’s controls for djay, manages deck and pad modes, and provides native RGB feedback. Choose Native or MIDI in the app, then use the matching mode on the controller.',
     points: ['Virtual device: MX2 for djay', 'Mapping: Native RGB, Hot Cue Sync or Visual Complete', 'SHIFT layers, four pad banks and guided setup'],
-    download: 'https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.8.1/MX2-Companion-0.8.1-macOS-arm64.dmg', label: 'Download the Mac app'
+    download: 'https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.8.2/MX2-Companion-0.8.2-macOS-arm64.dmg', label: 'Download the Mac app'
   },
   classic: {
     number: '293', foot: 'Actions with the Terminal bridge running', heading: 'The pre-app MIDI setup.',

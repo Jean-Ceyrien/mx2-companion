@@ -82,7 +82,7 @@ If the crossfader follows a jog, check MIDI &gt; Options &gt; Crossfader Cutting
 
 Choose Native with the supplied Native RGB mapping or MIDI with the original Visual Complete mapping in Companion. Left controls operate deck A; right controls operate deck B. SHIFT means **hold only the SHIFT button on that side**. Do not press both SHIFT buttons together during a session: that switches the hardware between native and MIDI mode.
 
-These tables describe implemented assignments. They do not imply that every secondary combination has been physically tested. The mapping has 295 action rows; [Validation](VALIDATION.md) distinguishes tested behavior from remaining checks.
+These tables describe the default assignments. Companion options can change the controls listed below. They do not imply that every secondary combination has been physically tested. Companion mappings have 335 action rows. The standalone Classic MIDI package has 293. See [Validation](VALIDATION.md) distinguishes tested behavior from remaining checks.
 
 ## Playback, jogs, and library
 
@@ -159,7 +159,7 @@ PATTERN is an adaptation to djay&#x27;s sampler, not a recreation of Traktor&#x2
 | Headphone button | Toggle preview of that deck |
 | CUE MIX / CUE VOL | Headphone main/preview blend and headphone level |
 | Channel FX assignment buttons 1/2 | Toggle that deck&#x27;s FX1/FX2 slots |
-| MIC | Toggle microphone activation in djay; audio input setup is separate |
+| MIC | Toggle microphone activation in djay. Either deck SHIFT + MIC starts the light show when enabled and leaves the mic state as it is. |
 
 The global **FILTER / FX1 / FX2 / FX3 / FX4** selector determines what each channel&#x27;s large effect knob and round FX ON button control. These round ON buttons are above the channel headphone buttons.
 
@@ -193,6 +193,20 @@ Colors are choices made by this bridge. Meter segments reproduce djay&#x27;s rep
 GAIN changes the level of its own deck. djay can keep hardware gain independent of the on-screen gain knob, so a stationary on-screen knob does not by itself mean the mapping failed. Check the audible level and channel meter. Algoriddim documents this behavior: https://community.algoriddim.com/t/gain-via-midi-doesn-t-move-on-screen/34747
 
 MAIN controls the main mix output, not a deck selected for headphone CUE preview. Open the speaker icon in djay’s top toolbar to see Main Volume. Use CUE VOL for headphone level. MAIN was physically checked from minimum to midpoint; djay’s Main Volume slider followed to about 49%.
+
+## Companion options
+
+| Companion option | Effect on the controller |
+| --- | --- |
+| Stems layout | Deck FX buttons 1–4 toggle drums, bass, melody and vocals. Their knobs set stem volume. With same-side SHIFT the buttons toggle deck FX or FX1–3 and the knobs return to FX duties. SHIFT + channel FX amount adjusts the selected FX1–3 parameter. |
+| SHIFT + FX knobs set dry/wet | With same-side SHIFT, knobs 2–4 set the individual FX1–3 wet/dry levels. This also applies with Stems layout enabled. |
+| Club library buttons | BROWSE push switches library sources and tracks. Preview loads the track onto its deck (SHIFT loads without instant double). VIEW toggles preview (SHIFT shows or hides the library). |
+| Idle light show | In Native mode it starts after 10 minutes of inactivity or with either deck&#x27;s SHIFT + MIC. The next controller input ends it. |
+| Colorful LEDs and Dimmed LEDs | In Native mode, Colorful LEDs sets fixed pad and button colors. Dimmed LEDs lowers the brightness. |
+| Side-light level meter | In Native mode, the inner side lights show the deck level. The corner lights keep the loop and end-of-track indications. |
+| Sync Hot Cue colors with djay | In Native mode on macOS, the Hot Cue Sync mapping uses the djay cue colors on the pads. Colorful LEDs still applies to other buttons. |
+
+[See the Hot Cue Sync setup](HOT-CUE-SYNC.md) and the [djay to MX2 color correspondence](HOT-CUE-COLORS.md).
 </pre></details><details><summary>Tested features and limitations</summary><pre># Validation and limitations
 
 This document records the scope of the integration, rather than a claim that every machine or combination is supported.
@@ -325,9 +339,13 @@ Option &quot;Idle light show&quot; (Native mode only, idea by cslacks, off by de
 ## Redesigned window (0.8.0)
 
 One screen replaces the four pages: a status card naming the next step, one Start / Stop connection button, the mapping row (Install, plus a menu to open djay or remove mappings after a confirmation) and a three-step checklist. Options open as a side sheet, Help and Controls as dialogs. The light show mode is picked in a dialog with a live preview of each mode on the controller photo; `distribution/ui/light-show.js` ports `tools/mx2_light_show.py` and `tools/test_light_show_port.py` compares both frame by frame. LEDs 74–85, named jog strips in earlier notes, are the side lights along the left and right edges of each deck. The control reference shows the assignments of the active options (Stems layout, SHIFT + FX knobs dry/wet, Club library buttons, SHIFT + MIC). No bridge, LED or mapping change. Checked in the built Mac app on 2026-12-02 with the MX2 connected in Native mode: status card, Options sheet, light show dialog and Controls with options. Not checked: the light theme, Start / Stop from the new button, Windows.
+
+## Hot Cue color sync (0.8.1)
+
+Hot Cue color sync was confirmed on the MX2 with djay Pro 6.0.1 on macOS and the Companion 0.8.1 test build. The stable release uses the same LED translation. This check covers the color-sync feature. Earlier sections record the djay Pro versions and scope of their own hardware tests.
 </pre></details><details><summary>Optional Hot Cue color sync</summary><pre># Hot Cue color sync in MX2 Companion 0.8.1
 
-This macOS Apple silicon build includes optional Hot Cue color sync for djay Pro in Native mode. It is off by default.
+This macOS Apple silicon build includes optional Hot Cue color sync for djay Pro in Native mode. It is off by default. Hot Cue color sync was confirmed on the MX2 with djay Pro 6.0.1 and the Companion 0.8.1 test build.
 
 1. Close any other MX2 bridge. Open **MX2 Companion**.
 2. Select **Native**, then turn on **Sync Hot Cue colors with djay** in Options.
@@ -337,4 +355,6 @@ This macOS Apple silicon build includes optional Hot Cue color sync for djay Pro
 Color sync takes priority on Hot Cue pads. **Colorful LEDs** still applies to the other buttons, and empty cues use the existing pad colors. **Dimmed LEDs** lowers the brightness of synced cues. The idle light show temporarily takes over the LEDs and ends on the next controller action. The side-light meter and other pad modes keep their own colors. Stems layout, SHIFT FX controls, and library button settings retain their existing MIDI assignments.
 
 Turn off the switch to return to the original LED behavior. Select the regular **Traktor MX2 - Native RGB** mapping in djay to restore the usual configuration. Run one MX2 bridge at a time.
+
+See the [djay and MX2 color correspondence](HOT-CUE-COLORS.md) for all 16 swatches and white.
 </pre></details></html>

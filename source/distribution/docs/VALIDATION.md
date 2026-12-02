@@ -130,3 +130,7 @@ Option "Idle light show" (Native mode only, idea by cslacks, off by default). Af
 ## Redesigned window (0.8.0)
 
 One screen replaces the four pages: a status card naming the next step, one Start / Stop connection button, the mapping row (Install, plus a menu to open djay or remove mappings after a confirmation) and a three-step checklist. Options open as a side sheet, Help and Controls as dialogs. The light show mode is picked in a dialog with a live preview of each mode on the controller photo; `distribution/ui/light-show.js` ports `tools/mx2_light_show.py` and `tools/test_light_show_port.py` compares both frame by frame. LEDs 74–85, named jog strips in earlier notes, are the side lights along the left and right edges of each deck. The control reference shows the assignments of the active options (Stems layout, SHIFT + FX knobs dry/wet, Club library buttons, SHIFT + MIC). No bridge, LED or mapping change. Checked in the built Mac app on 2026-12-02 with the MX2 connected in Native mode: status card, Options sheet, light show dialog and Controls with options. Not checked: the light theme, Start / Stop from the new button, Windows.
+
+## Hot Cue color sync (0.8.1)
+
+Hot Cue color sync was confirmed on the MX2 with djay Pro 6.0.1 on macOS and the Companion 0.8.1 test build. The stable release uses the same LED translation. This check covers the color-sync feature. Earlier sections record the djay Pro versions and scope of their own hardware tests.

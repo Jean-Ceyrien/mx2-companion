@@ -1,6 +1,6 @@
 # Hot Cue color sync in MX2 Companion 0.8.1
 
-This macOS Apple silicon build includes optional Hot Cue color sync for djay Pro in Native mode. It is off by default.
+This macOS Apple silicon build includes optional Hot Cue color sync for djay Pro in Native mode. It is off by default. Hot Cue color sync was confirmed on the MX2 with djay Pro 6.0.1 and the Companion 0.8.1 test build.
 
 1. Close any other MX2 bridge. Open **MX2 Companion**.
 2. Select **Native**, then turn on **Sync Hot Cue colors with djay** in Options.

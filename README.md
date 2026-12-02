@@ -122,7 +122,7 @@ The centre FILTER / FX1–4 selector routes the large channel knobs and round FX
 
 For audio, select MX2 channels 1–2 for the main mix and 3–4 for headphones in djay. MAIN is separate from CUE VOL. Hardware gain can change the audible level without moving djay’s on-screen gain knob.
 
-The core integration was physically tested on the development Mac with djay Pro 5.6.9. Not every secondary gesture has been physically checked; Windows and Intel Mac builds remain unvalidated. See the [full control guide](source/distribution/docs/CONTROL-GUIDE.md) and [validation scope](source/distribution/docs/VALIDATION.md).
+The original integration was tested on macOS with djay Pro 5.6.9. Hot Cue color sync was confirmed on the MX2 with djay Pro 6.0.1 and the Companion 0.8.1 test build. Not every secondary gesture has been physically checked; Windows and Intel Mac builds remain unvalidated. See the [full control guide](source/distribution/docs/CONTROL-GUIDE.md) and [validation scope](source/distribution/docs/VALIDATION.md).
 
 ### Companion options
 

@@ -188,3 +188,25 @@ class JogRingTests(unittest.TestCase):
         data = self.leds.render(self.router, 0)
         self.assertEqual((data[80], data[85]), (green, green))
         self.assertEqual(data[81:85], [0] * 4)
+
+
+class StemsLayoutTests(unittest.TestCase):
+    def test_stems_variants_remap_only_the_fx_unit(self):
+        import build_djay_mapping, build_djay_stems_mapping as stems
+        base = build_djay_mapping.build()
+        layout = stems.stems(base, 'test')
+        address = lambda r: (r['midiMessageType'], r['midiChannel'], r['midiData'])
+        rows = {address(r): r['keyPath'] for r in layout['controls']}
+        self.assertNotEqual(layout['uuid'], base['uuid'])
+        for side in (0, 1):
+            deck = f'turntable{side + 1}'
+            for stem in range(4):
+                self.assertEqual(rows[(1, side, stem)], f'{deck}.unmixerFourTrackChannel{4 - stem}Active')
+                self.assertEqual(rows[(3, side, 32 + stem)], f'{deck}.unmixerFourTrackChannel{4 - stem}Volume')
+            self.assertEqual([rows[(1, side + 2, n)] for n in (1, 2, 3)], [f'{deck}.fx{n}Enabled' for n in (1, 2, 3)])
+        fx_unit = {(k, ch, n) for ch in (0, 1) for k, ns in ((1, range(4)), (3, range(32, 36))) for n in ns}
+        fx_shift = {(1, ch, n) for ch in (2, 3) for n in (1, 2, 3)}
+        unchanged = lambda m: sorted((address(r), r['keyPath']) for r in m['controls']
+                                     if address(r) not in fx_unit | fx_shift)
+        self.assertEqual(unchanged(layout), unchanged(base))
+        self.assertEqual(len(layout['controls']), 287)

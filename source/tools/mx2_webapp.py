@@ -154,9 +154,7 @@ class DesktopAPI:
         """Detect a matching installed mapping without altering djay's files."""
         name = self._mapping_name()
         source = resources() / 'mappings' / (name + '.djayMidiMapping')
-        folders = [Path.home() / 'Music/djay/MIDI Mappings']
-        if sys.platform == 'darwin':
-            folders.append(Path.home() / 'Library/Containers/com.algoriddim.djay-iphone-free/Data/Music/djay/MIDI Mappings')
+        folders = self._mapping_folders()
         try:
             expected = plistlib.loads(source.read_bytes())
             for folder in folders:
@@ -185,10 +183,46 @@ class DesktopAPI:
         except OSError as error:
             return {'ok': False, 'message': str(error)}
 
+    @staticmethod
+    def _mapping_folders():
+        folders = [Path.home() / 'Music/djay/MIDI Mappings']
+        if sys.platform == 'darwin':
+            folders.append(Path.home() / 'Library/Containers/com.algoriddim.djay-iphone-free/Data/Music/djay/MIDI Mappings')
+        return folders
+
+    def remove_mappings(self):
+        """Move every installed MX2 mapping out of djay into a dated backup folder (never deletes)."""
+        backup = user_state() / 'Removed mappings' / time.strftime('%Y-%m-%d %H-%M-%S')
+        moved, seen = [], set()
+        try:
+            for folder in self._mapping_folders():
+                for candidate in folder.glob('Traktor MX2 - *.djayMidiMapping'):
+                    real = candidate.resolve()
+                    if real in seen:  # The djay container folder can link to the same files.
+                        continue
+                    seen.add(real)
+                    try:
+                        if plistlib.loads(real.read_bytes()).get('endpointName') != 'MX2 for djay':
+                            continue
+                    except (OSError, ValueError, plistlib.InvalidFileException):
+                        continue
+                    backup.mkdir(parents=True, exist_ok=True)
+                    shutil.move(str(real), str(backup / real.name))
+                    moved.append(real.name)
+        except OSError as error:
+            return {'ok': False, 'message': 'Could not remove the mappings: ' + str(error)}
+        self._mapping_opened = False
+        if not moved:
+            return {'ok': True, 'message': 'No MX2 mapping is installed in djay.'}
+        return {'ok': True, 'message': f'Removed {len(moved)} MX2 mapping(s) from djay (a copy is kept in Companion’s '
+                                       'Removed mappings folder). Quit and reopen djay, then install the mapping again.'}
+
     def _mapping_name(self):
         if sys.platform == 'win32':
             return 'Traktor MX2 - Windows RGB'
-        return 'Traktor MX2 - Visual Complete' if self._connection_mode == 'midi' else 'Traktor MX2 - Native RGB'
+        name = 'Traktor MX2 - Visual Complete' if self._connection_mode == 'midi' else 'Traktor MX2 - Native RGB'
+        stems = mx2_options.load(user_state() / 'options.json')['layout'] == 'stems'
+        return name + ' Stems' if stems else name
 
     def open_cheat_sheet(self):
         open_item(resources() / 'distribution/ui/cheatsheet.html')

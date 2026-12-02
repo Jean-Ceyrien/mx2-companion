@@ -58,6 +58,16 @@ Level meter under the jogs (Native mode only, idea by cslacks): the four middle 
 
 Checked on hardware on 2026-12-02 in Native mode: the meter follows the level in the right direction, and corner warnings still show.
 
+## Stems layout option (next release)
+
+Stems layout (Mac, idea by cslacks) uses its own mappings, `Traktor MX2 - Native RGB Stems` and `Traktor MX2 - Visual Complete Stems` (287 rows each, built by `tools/build_djay_stems_mapping.py`). Companion installs the Stems mapping when the option is on. On each deck, FX buttons 1–4 toggle djay's four stems in their on-screen order (drums, bass, melody, vocals → `unmixerFourTrackChannel4…1Active`, lit while active), and FX knobs 1–4 set the matching stem volume (`unmixerFourTrackChannelNVolume`). The `…VolumeEQ` target changed the sound path but did not move djay's stem slider, so the plain volume target is used. With SHIFT held, button 1 turns the deck's FX on and off, buttons 2–4 toggle FX 1–3, and the knobs keep wet/dry and FX 1–3 parameters. Only "select next FX" is unavailable in this layout. The contributed version moved FX to the mixer FX section; this version keeps them on SHIFT.
+
+Checked on hardware on 2026-12-02 in Native mode with the Native RGB Stems mapping: leftmost button toggles drums, and the knobs move djay's stem sliders. The Visual Complete Stems mapping (MIDI mode) was not checked on hardware.
+
+## Remove djay mappings
+
+Connection → Remove djay mappings (two clicks within 4 seconds) moves every `Traktor MX2 - *.djayMidiMapping` file whose endpoint is MX2 for djay out of djay's MIDI Mappings folder into `Removed mappings/<date time>/` in the app state folder. Nothing is deleted; other mappings are left alone. djay needs a quit and reopen afterwards. Covered by an automated test.
+
 ## Known limits
 
 - Windows has not been physically tested. Supplying Windows source/build support does not establish working djay routing, HID permissions, RGB feedback, audio drivers, or installation.

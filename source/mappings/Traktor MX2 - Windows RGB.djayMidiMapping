@@ -757,6 +757,16 @@
 		</dict>
 		<dict>
 			<key>keyPath</key>
+			<string>turntable1.fx1WetDryValue</string>
+			<key>midiChannel</key>
+			<integer>2</integer>
+			<key>midiData</key>
+			<integer>49</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>keyPath</key>
 			<string>turntable1.fx2SelectNext</string>
 			<key>midiChannel</key>
 			<integer>2</integer>
@@ -787,6 +797,16 @@
 		</dict>
 		<dict>
 			<key>keyPath</key>
+			<string>turntable1.fx2WetDryValue</string>
+			<key>midiChannel</key>
+			<integer>2</integer>
+			<key>midiData</key>
+			<integer>50</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>keyPath</key>
 			<string>turntable1.fx3SelectNext</string>
 			<key>midiChannel</key>
 			<integer>2</integer>
@@ -812,6 +832,16 @@
 			<integer>2</integer>
 			<key>midiData</key>
 			<integer>32</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>keyPath</key>
+			<string>turntable1.fx3WetDryValue</string>
+			<key>midiChannel</key>
+			<integer>2</integer>
+			<key>midiData</key>
+			<integer>51</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
 		</dict>
@@ -1048,6 +1078,16 @@
 		</dict>
 		<dict>
 			<key>keyPath</key>
+			<string>turntable1.fx1ParameterValue</string>
+			<key>midiChannel</key>
+			<integer>4</integer>
+			<key>midiData</key>
+			<integer>49</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>keyPath</key>
 			<string>turntable1.fx2Enabled</string>
 			<key>midiChannel</key>
 			<integer>4</integer>
@@ -1081,6 +1121,16 @@
 		</dict>
 		<dict>
 			<key>keyPath</key>
+			<string>turntable1.fx2ParameterValue</string>
+			<key>midiChannel</key>
+			<integer>4</integer>
+			<key>midiData</key>
+			<integer>50</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>keyPath</key>
 			<string>turntable1.fx3Enabled</string>
 			<key>midiChannel</key>
 			<integer>4</integer>
@@ -1109,6 +1159,16 @@
 			<integer>4</integer>
 			<key>midiData</key>
 			<integer>39</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>keyPath</key>
+			<string>turntable1.fx3ParameterValue</string>
+			<key>midiChannel</key>
+			<integer>4</integer>
+			<key>midiData</key>
+			<integer>51</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
 		</dict>
@@ -3084,6 +3144,16 @@
 		</dict>
 		<dict>
 			<key>keyPath</key>
+			<string>turntable2.fx1WetDryValue</string>
+			<key>midiChannel</key>
+			<integer>3</integer>
+			<key>midiData</key>
+			<integer>49</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>keyPath</key>
 			<string>turntable2.fx2SelectNext</string>
 			<key>midiChannel</key>
 			<integer>3</integer>
@@ -3114,6 +3184,16 @@
 		</dict>
 		<dict>
 			<key>keyPath</key>
+			<string>turntable2.fx2WetDryValue</string>
+			<key>midiChannel</key>
+			<integer>3</integer>
+			<key>midiData</key>
+			<integer>50</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>keyPath</key>
 			<string>turntable2.fx3SelectNext</string>
 			<key>midiChannel</key>
 			<integer>3</integer>
@@ -3139,6 +3219,16 @@
 			<integer>3</integer>
 			<key>midiData</key>
 			<integer>32</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>keyPath</key>
+			<string>turntable2.fx3WetDryValue</string>
+			<key>midiChannel</key>
+			<integer>3</integer>
+			<key>midiData</key>
+			<integer>51</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
 		</dict>
@@ -3375,6 +3465,16 @@
 		</dict>
 		<dict>
 			<key>keyPath</key>
+			<string>turntable2.fx1ParameterValue</string>
+			<key>midiChannel</key>
+			<integer>5</integer>
+			<key>midiData</key>
+			<integer>49</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>keyPath</key>
 			<string>turntable2.fx2Enabled</string>
 			<key>midiChannel</key>
 			<integer>5</integer>
@@ -3408,6 +3508,16 @@
 		</dict>
 		<dict>
 			<key>keyPath</key>
+			<string>turntable2.fx2ParameterValue</string>
+			<key>midiChannel</key>
+			<integer>5</integer>
+			<key>midiData</key>
+			<integer>50</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>keyPath</key>
 			<string>turntable2.fx3Enabled</string>
 			<key>midiChannel</key>
 			<integer>5</integer>
@@ -3436,6 +3546,16 @@
 			<integer>5</integer>
 			<key>midiData</key>
 			<integer>39</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>keyPath</key>
+			<string>turntable2.fx3ParameterValue</string>
+			<key>midiChannel</key>
+			<integer>5</integer>
+			<key>midiData</key>
+			<integer>51</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
 		</dict>

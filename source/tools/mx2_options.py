@@ -15,6 +15,7 @@ CHOICES = {
     'jog_ring': ('status', 'meter'),
     # Mac. Stems: deck FX buttons/knobs drive stems; FX move to SHIFT (idea by cslacks, issue 3).
     'layout': ('standard', 'stems'),
+    'shift_knobs': ('parameters', 'wetdry'),
 }
 DEFAULTS = {name: values[0] for name, values in CHOICES.items()}
 

@@ -112,3 +112,9 @@ A user reported crossfader movement during touched jog rotation after mapping im
 ## GAIN and MAIN follow-up, 18 October 2026
 
 The physical MAIN knob was swept from minimum to midpoint. Native ADC values 3–1999 decoded to virtual channel 16 CC 32 values 0–62. The Main Volume slider in djay 5.6.9 reached 0.488188982 (62/127), confirming that the physical control reaches the software master. The user subsequently reported that everything was fine; the exact listening output was not specified. Headphone CUE preview is a separate route.
+
+## SHIFT + FX knobs option (next release)
+
+Option "SHIFT + FX knobs set dry/wet" (off by default). The mappings gained 6 rows (317 each): on each deck's SHIFT channel, CCs 49–51 → `fx1…3WetDryValue`. With the option on, the bridge sends SHIFT + FX knobs 2–4 there, so each effect's dry/wet can be set on its own. Without SHIFT, knobs 2–4 still set FX 1–3 parameters (the effect slider), and knob 1 sets the dry/wet of all three. Off: SHIFT leaves the knobs unchanged. Works in both layouts and applies live. Covered by automated routing tests and checked on hardware on 2026-12-02 in Native mode: SHIFT + knobs 2–4 move each effect's dry/wet.
+
+Stems layout, mixer: the mappings gained 6 more rows (323 each): on each strip channel, CCs 49–51 → `fx1…3ParameterValue`. In Stems mode, with the channel FX mode set to FX1–FX3, SHIFT + CHANNEL FX AMOUNT moves that effect's slider instead of its dry/wet, since the deck knobs then set stem volumes. FILTER and FX4 modes, and the standard layout, are unchanged. Covered by automated routing tests and checked on hardware on 2026-12-02 in Native mode.

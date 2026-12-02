@@ -219,3 +219,30 @@ class StemsLayoutTests(unittest.TestCase):
         router.set_stems(False)
         self.assertEqual(router.input(0xb0, [32, 64]), [('virtual', [0xb0, 32, 64])])  # wet/dry again
         self.assertEqual(router.last_led[(0, 1)], 127)
+
+    def test_shift_knobs_option_sets_each_fx_wet_dry(self):
+        router = Router(json.loads((ROOT / 'evidence/midi-profile.json').read_text()))
+        options = dict(layout='standard', shift_knobs='wetdry')
+        router.apply_options(options)
+        self.assertEqual(router.input(0xb0, [34, 64]), [('virtual', [0xb0, 34, 64])])  # no SHIFT: FX 2 slider
+        router.input(0x90, [12, 127])
+        self.assertEqual(router.input(0xb0, [34, 64]), [('virtual', [0xb2, 50, 64])])  # SHIFT: FX 2 wet/dry
+        self.assertEqual(router.input(0xb0, [32, 64]), [('virtual', [0xb2, 32, 64])])  # knob 1 unchanged
+        router.apply_options(dict(options, shift_knobs='parameters'))
+        self.assertEqual(router.input(0xb0, [34, 64]), [('virtual', [0xb2, 34, 64])])
+        import build_djay_mapping
+        rows = {(r['midiMessageType'], r['midiChannel'], r['midiData']): r['keyPath'] for r in build_djay_mapping.build()['controls']}
+        self.assertEqual([rows[(3, 2, 48 + n)] for n in (1, 2, 3)], [f'turntable1.fx{n}WetDryValue' for n in (1, 2, 3)])
+
+    def test_stems_shift_amount_moves_selected_fx_slider(self):
+        router = Router(json.loads((ROOT / 'evidence/midi-profile.json').read_text()))
+        router.apply_options(dict(layout='stems', shift_knobs='parameters'))
+        router.input(0x94, [1, 127]); router.input(0x84, [1, 0])  # channel FX mode: FX2
+        self.assertEqual(router.input(0xb2, [36, 64]), [('virtual', [0xb4, 38, 64])])  # FX2 wet/dry
+        router.input(0x90, [12, 127])  # left SHIFT
+        self.assertEqual(router.input(0xb2, [36, 64]), [('virtual', [0xb4, 50, 64])])  # FX2 slider
+        router.apply_options(dict(layout='standard', shift_knobs='parameters'))
+        self.assertEqual(router.input(0xb2, [36, 64]), [('virtual', [0xb4, 38, 64])])
+        import build_djay_mapping
+        rows = {(r['midiMessageType'], r['midiChannel'], r['midiData']): r['keyPath'] for r in build_djay_mapping.build()['controls']}
+        self.assertEqual(rows[(3, 4, 50)], 'turntable1.fx2ParameterValue')

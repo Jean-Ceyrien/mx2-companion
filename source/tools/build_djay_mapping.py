@@ -79,6 +79,8 @@ def build():
                 add(channel, 32, deck+f'.fx{slot}WetDryValue', cc=True)
                 if not shift:
                     add(channel, 0, deck+f'.fx{slot}Enabled', feedback=slot==1)
+                else:  # Option: the bridge sends SHIFT + knobs 2-4 here for each FX's own wet/dry.
+                    add(channel, 48 + slot, deck+f'.fx{slot}WetDryValue', cc=True)
             if shift:
                 add(channel, 0, deck+'.fxActive')
         # Touch is always normal-channel; shift seek never acquires scratchingMode.
@@ -95,6 +97,7 @@ def build():
         for slot in range(1, 4):
             add(strip, 40 + slot, deck+f'.fx{slot}Enabled')
             add(strip, 36 + slot, deck+f'.fx{slot}WetDryValue', cc=True)
+            add(strip, 48 + slot, deck+f'.fx{slot}ParameterValue', cc=True)  # Stems: SHIFT + AMOUNT.
         add(strip, 44, deck+'.instantFx4', hold=True)
         # Stems layout (idea by cslacks, issue 3): the bridge sends FX buttons/knobs 1-4 here instead.
         # Left to right = djay's on-screen order (drums, bass, melody, vocals = channels 4..1).

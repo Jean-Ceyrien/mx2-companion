@@ -30,6 +30,7 @@ class Router:
         self.vinyl = [True, True]
         self.fx_mode = 4  # Filter
         self.stems = False  # Stems layout: deck FX buttons/knobs 1-4 drive djay's stems instead.
+        self.shift_wetdry = False  # Option: SHIFT + FX knobs 2-4 set each FX's own wet/dry.
         self.held = {}  # physical address -> virtual address at press (release cannot drift)
         self.feedback_cache = {}
         self.last_led = {}
@@ -61,6 +62,10 @@ class Router:
         for d in range(2):
             out += self.led(d + 2, 2, self.feedback_cache.get((d + 4, 40 + (0 if self.fx_mode == 4 else self.fx_mode + 1)), 0))
         return out
+
+    def apply_options(self, options):
+        self.shift_wetdry = options['shift_knobs'] == 'wetdry'
+        return self.set_stems(options['layout'] == 'stems')
 
     def set_stems(self, on):
         """Switch the deck FX unit between FX and stems; relight its buttons from djay's last state."""
@@ -126,12 +131,16 @@ class Router:
                     dest_number = STEMS + number
                 elif not note and 32 <= number <= 35:
                     dest_number = STEMS + number - 32
+            elif self.shift[d] and self.shift_wetdry and not note and 33 <= number <= 35:
+                dest_number = number + 16  # SHIFT CCs 49-51: FX 1-3 wet/dry rows.
             elif self.stems and note and 1 <= number <= 3:
                 dest_channel = d  # SHIFT + 2-4 turn FX 1-3 on/off (stems took the normal layer).
         elif channel in (2, 3):
             dest_channel, dest_number = channel + 2, number
             if not note and number == 36:
                 dest_number = {4: 36, 0: 37, 1: 38, 2: 39, 3: 36}[self.fx_mode]
+                if self.stems and self.shift[channel - 2] and self.fx_mode < 3:
+                    dest_number = 49 + self.fx_mode  # Stems: SHIFT + AMOUNT moves the FX slider (deck knobs are stems).
             if note and number == 2:
                 dest_number = 40 + (0 if self.fx_mode == 4 else self.fx_mode + 1)
         else:
@@ -296,9 +305,9 @@ def main(resource_root=None, state_root=None, transport_command=None, argv=None)
                 stamp = None
             if stamp != options_stamp:  # Companion's layout switch applies without a restart.
                 options_stamp = stamp
-                stems = mx2_options.load(options_path)['layout'] == 'stems'
+                options = mx2_options.load(options_path)
                 with router_lock:
-                    messages = router.set_stems(stems)
+                    messages = router.apply_options(options)
                 try:
                     send(messages)
                 except (OSError, ValueError):

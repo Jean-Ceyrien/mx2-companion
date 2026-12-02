@@ -42,6 +42,12 @@ The previously validated CoreMIDI bridge and 295-row Visual Complete mapping are
 
 In TT mode, jog turns without a scratch touch, and every turn in JOG mode, now go to CC 20 → `pitchBendMove` instead of `scratchingMove`. This avoids djay freezing when switching from scratch to jog (fix proposed by cslacks in GitHub issue 3). Turns while the jog is touched still scratch, and SHIFT turns still seek. Automated routing tests cover this. Checked on hardware on 2026-12-02 in Native mode, using the Native RGB mapping (295 rows) and djay Pro on macOS. On both decks: untouched turns nudge, touched TT turns scratch and release back to playback, no freeze when turning right after a scratch, JOG mode nudges, and SHIFT + jog seeks. MIDI mode uses the same router but was not rechecked on hardware.
 
+## LED brightness option (next release)
+
+Companion has an Options tab. Dimmed LEDs (Native mode only) is a switch: off keeps the normal brightness (default, unchanged); on lowers lit LEDs by one hardware level for dark rooms. Idle pads keep their dim assignment color. The bridge reads `options.json` from the app state folder and applies a change on the next light frame, without a restart. The idea of dimmer club lighting comes from cslacks in GitHub issue 3.
+
+Checked on hardware on 2026-12-02 in Native mode: Low is visibly dimmer. A third, brighter level was tried and looked identical to Normal, so it is not offered.
+
 ## Known limits
 
 - Windows has not been physically tested. Supplying Windows source/build support does not establish working djay routing, HID permissions, RGB feedback, audio drivers, or installation.

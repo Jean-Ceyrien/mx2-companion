@@ -62,6 +62,10 @@ class NativeLEDs:
                 self.buttons.append((item['ledId'], c['channel'], c['number'], item['name']))
         self.meters = [0, 0]
         self.end_warning = [False, False]
+        self.level = 2  # Lit brightness (low two bits); idle pads stay at 0.
+
+    def apply_options(self, options):
+        self.level = options.get('led_brightness', 2)
 
     def feedback(self, status, data):
         if len(data) != 2 or status & 15 != 14:
@@ -73,8 +77,8 @@ class NativeLEDs:
             self.end_warning[number - 2] = status & 240 == 0x90 and value > 0
 
     @staticmethod
-    def color(enum, lit=True):
-        return enum * 4 + (2 if lit else 0)
+    def color(enum, lit=True, level=2):
+        return enum * 4 + (level if lit else 0)
 
     @staticmethod
     def meter_count(value):
@@ -100,7 +104,7 @@ class NativeLEDs:
                 color = (PALETTE['blue'], (PALETTE['purple'], PALETTE['cyan'], PALETTE['green'], PALETTE['red'])[pad % 4],
                          PALETTE['orange'], PALETTE['green'])[bank]
                 # Preserve assignment color dimly when idle; press/state brightens it.
-                payload[led_id] = self.color(color, lit)
+                payload[led_id] = self.color(color, lit, self.level)
                 continue
             elif name.endswith('.stems'):
                 color = PALETTE['purple']
@@ -108,15 +112,15 @@ class NativeLEDs:
                 color = PALETTE['orange']
             elif name.endswith('.flux_loop'):
                 color = PALETTE['green']
-            payload[led_id] = self.color(color, True) if lit else 0
+            payload[led_id] = self.color(color, True, self.level) if lit else 0
         for deck in (0, 1):
             looping = router.feedback_cache.get((deck, 32), 0) > 0
             # Design priority: active loop green; app end-warning red blinking; else blue.
             color = PALETTE['green'] if looping else PALETTE['red'] if self.end_warning[deck] else PALETTE['blue']
             visible = looping or not self.end_warning[deck] or int(now * 4) % 2 == 0
             for led_id in range(74 + deck * 6, 80 + deck * 6):
-                payload[led_id] = self.color(color, True) if visible else 0
+                payload[led_id] = self.color(color, True, self.level) if visible else 0
             count = self.meter_count(self.meters[deck])
             for segment in range(9):
-                payload[87 + deck * 9 + segment] = 126 if segment < count else 0
+                payload[87 + deck * 9 + segment] = 124 + self.level if segment < count else 0
         return payload

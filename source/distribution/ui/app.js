@@ -18,7 +18,7 @@ function toast(message) {
 }
 
 function view(name) {
-  if (!['setup', 'reference', 'audio'].includes(name)) return;
+  if (!['setup', 'reference', 'audio', 'options'].includes(name)) return;
   currentView = name;
   document.querySelectorAll('.view').forEach(el => { el.hidden = el.id !== name; });
   document.querySelectorAll('.nav').forEach(el => {
@@ -129,6 +129,11 @@ function render(state) {
     $('mapping-hint').innerHTML = hint;
     render.lastHint = hint;
   }
+  document.querySelectorAll('input[data-option]').forEach(input => {
+    const value = state.options?.[input.name];
+    if (value === undefined) return;
+    input.checked = String(value) === input.dataset.on;
+  });
   if (state.error && state.error !== render.lastError) {
     toast(state.error);
     render.lastError = state.error;
@@ -207,6 +212,12 @@ document.querySelectorAll('input[name="connection-mode"]').forEach(input => {
   input.onchange = async () => {
     if (!input.checked) return;
     const result = await call('set_connection_mode', input.value);
+    if (!result?.ok && lastState) render(lastState);
+  };
+});
+document.querySelectorAll('input[data-option]').forEach(input => {
+  input.onchange = async () => {
+    const result = await call('set_option', input.name, Number(input.checked ? input.dataset.on : input.dataset.off));
     if (!result?.ok && lastState) render(lastState);
   };
 });

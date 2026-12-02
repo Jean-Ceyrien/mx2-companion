@@ -10,3 +10,5 @@ This macOS Apple silicon build includes optional Hot Cue color sync for djay Pro
 Color sync takes priority on Hot Cue pads. **Colorful LEDs** still applies to the other buttons, and empty cues use the existing pad colors. **Dimmed LEDs** lowers the brightness of synced cues. The idle light show temporarily takes over the LEDs and ends on the next controller action. The side-light meter and other pad modes keep their own colors. Stems layout, SHIFT FX controls, and library button settings retain their existing MIDI assignments.
 
 Turn off the switch to return to the original LED behavior. Select the regular **Traktor MX2 - Native RGB** mapping in djay to restore the usual configuration. Run one MX2 bridge at a time.
+
+See the [djay and MX2 color correspondence](HOT-CUE-COLORS.md) for all 16 swatches and white.

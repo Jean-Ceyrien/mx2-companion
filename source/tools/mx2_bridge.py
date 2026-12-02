@@ -19,6 +19,7 @@ import mx2_options
 
 ROOT = Path(__file__).resolve().parent.parent
 STEMS = 48  # Deck-channel notes/CCs 48-51: stems 1-4 rows of the mapping (Stems layout).
+LIBRARY = {30: 52, 6: 53, 7: 54}  # Swapped library buttons: knob push, preview, view -> notes 52-54.
 
 
 class Router:
@@ -31,6 +32,7 @@ class Router:
         self.fx_mode = 4  # Filter
         self.stems = False  # Stems layout: deck FX buttons/knobs 1-4 drive djay's stems instead.
         self.shift_wetdry = False  # Option: SHIFT + FX knobs 2-4 set each FX's own wet/dry.
+        self.library_swapped = False  # Option: knob push = panels, ▶ = load, VIEW = preview.
         self.held = {}  # physical address -> virtual address at press (release cannot drift)
         self.feedback_cache = {}
         self.last_led = {}
@@ -64,8 +66,9 @@ class Router:
         return out
 
     def apply_options(self, options):
-        self.shift_wetdry = options['shift_knobs'] == 'wetdry'
-        return self.set_stems(options['layout'] == 'stems')
+        self.shift_wetdry = options.get('shift_knobs') == 'wetdry'
+        self.library_swapped = options.get('library_buttons') == 'swapped'
+        return self.set_stems(options.get('layout') == 'stems')
 
     def set_stems(self, on):
         """Switch the deck FX unit between FX and stems; relight its buttons from djay's last state."""
@@ -126,6 +129,8 @@ class Router:
                 # Untouched (or CDJ-mode) turns nudge via pitchBendMove on CC 20; sending them to
                 # scratchingMove made djay freeze when switching from scratch to jog.
                 dest_number = 20
+            if self.library_swapped and note and number in LIBRARY:
+                dest_number = LIBRARY[number]
             if self.stems and not self.shift[d]:
                 if note and number < 4:
                     dest_number = STEMS + number

@@ -8,6 +8,8 @@ CHOICES = {
     # Native mode only (MIDI LEDs are on/off). Lit level 1 low, 2 normal; level 3 looks
     # identical to 2 on the hardware (checked 2026-12-02), so it is not offered.
     'led_brightness': (2, 1),
+    # Native mode only. Colorful: per-pad hot cue colors and colored buttons (idea by cslacks, issue 3).
+    'led_colors': ('classic', 'colorful'),
 }
 DEFAULTS = {name: values[0] for name, values in CHOICES.items()}
 

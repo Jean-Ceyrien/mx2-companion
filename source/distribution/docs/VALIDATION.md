@@ -48,6 +48,12 @@ Companion has an Options tab. Dimmed LEDs (Native mode only) is a switch: off ke
 
 Checked on hardware on 2026-12-02 in Native mode: Low is visibly dimmer. A third, brighter level was tried and looked identical to Normal, so it is not offered.
 
+When Dimmed is on, a lit pad and an idle pad have the same brightness, so idle (empty) pads switch to a neutral white while set pads keep their color.
+
+Colorful LEDs (Native mode only, scheme by cslacks) gives each hot cue pad its own color (red, orange-red, blue, amber, green, magenta, cyan, violet; dim when empty, bright when set) and colors the FX, FLUX, REVERSE, MASTER, SHIFT and browse buttons. SYNC and KEY LOCK keep a dim glow when off. Other pad banks keep their classic colors. djay does not send its own cue colors to generic MIDI mappings, so the hot cue colors are fixed.
+
+Checked on hardware on 2026-12-02 in Native mode: Colorful, Dimmed with neutral idle pads, and both together.
+
 ## Known limits
 
 - Windows has not been physically tested. Supplying Windows source/build support does not establish working djay routing, HID permissions, RGB feedback, audio drivers, or installation.

@@ -124,6 +124,10 @@ For audio, select MX2 channels 1–2 for the main mix and 3–4 for headphones i
 
 The core integration was physically tested on the development Mac with djay Pro 5.6.9. Not every secondary gesture has been physically checked; Windows and Intel Mac builds remain unvalidated. See the [full control guide](source/distribution/docs/CONTROL-GUIDE.md) and [validation scope](source/distribution/docs/VALIDATION.md).
 
+## Credits
+
+- [cslacks](https://github.com/cslacks) shared the jog wheel fix, dimmer club lighting and the Colorful LED scheme in [issue #3](https://github.com/Jean-Ceyrien/mx2-companion/issues/3). They were rewritten and tested here; cslacks is co-author of those commits.
+
 ## License and source code
 
 Copyright (C) 2026 Jean-Ceyrien and contributors. Original project code is licensed under **GNU GPL version 3 only (GPL-3.0-only)**, without warranty. See [LICENSE](LICENSE) and [licensing scope](LICENSING.md). Third-party components and assets retain their own terms.

@@ -35,7 +35,7 @@ Left controls operate deck A; right controls operate deck B. The middle section 
 
 ## Mapping description
 
-Use the matching djay mapping with Companion or the Classic MIDI bridge running. The 335 action rows (293 in Classic MIDI) include SHIFT layers and effect macros; they are not a count of physical controls. Hold only the SHIFT button on the side you are using. Pressing both SHIFT buttons together switches hardware mode.
+Use the matching djay mapping with Companion or the Classic MIDI bridge running. These tables show the default controls. The Companion options below change the listed assignments and lighting. The 335 action rows (293 in Classic MIDI) include SHIFT layers and effect macros; they are not a count of physical controls. Hold only the SHIFT button on the side you are using. Pressing both SHIFT buttons together switches hardware mode.
 
 ### Playback & jogs
 
@@ -106,7 +106,7 @@ Native RGB pads use bank colors and state brightness by default. In Native mode 
 
 ### Mixer & monitoring
 
-Channel strips stay assigned to their own decks; mixer controls do not use deck SHIFT.
+Channel strips stay assigned to their own decks. SHIFT exceptions for the mixer are listed below.
 
 | Control | Normal action | Hold same-side SHIFT |
 | --- | --- | --- |
@@ -116,13 +116,27 @@ Channel strips stay assigned to their own decks; mixer controls do not use deck 
 | Headphone buttons | Toggle preview for the corresponding deck. | Same preview selection. |
 | CUE MIX / CUE VOL | Blend preview with the main mix / adjust headphone level. | Same headphone controls. |
 | Channel FX assign 1 / 2 | Toggle that deck’s FX1 / FX2 slot. | Same slot toggle. |
-| MIC | Toggle microphone activation in djay. Configure the audio input separately. | Same microphone toggle. |
+| MIC | Toggle microphone activation in djay. Configure the audio input separately. | Start the light show when enabled. Leave the mic state as it is. |
 
 The centre FILTER / FX1–4 selector routes the large channel knobs and round FX ON buttons: FILTER controls the filter; FX1–3 control the selected slot’s Wet/Dry and on/off state. FX4 uses instant FX4 for the button and keeps the amount knob as a filter. Turn HOLD off inside djay for hold-to-apply, release-to-stop FX4.
 
 For audio, select MX2 channels 1–2 for the main mix and 3–4 for headphones in djay. MAIN is separate from CUE VOL. Hardware gain can change the audible level without moving djay’s on-screen gain knob.
 
 The core integration was physically tested on the development Mac with djay Pro 5.6.9. Not every secondary gesture has been physically checked; Windows and Intel Mac builds remain unvalidated. See the [full control guide](source/distribution/docs/CONTROL-GUIDE.md) and [validation scope](source/distribution/docs/VALIDATION.md).
+
+### Companion options
+
+| Companion option | Effect on the controller |
+| --- | --- |
+| Stems layout | Deck FX buttons 1–4 toggle drums, bass, melody and vocals. Their knobs set stem volume. With same-side SHIFT the buttons toggle deck FX or FX1–3 and the knobs return to FX duties. SHIFT + channel FX amount adjusts the selected FX1–3 parameter. |
+| SHIFT + FX knobs set dry/wet | With same-side SHIFT, knobs 2–4 set the individual FX1–3 wet/dry levels. This also applies with Stems layout enabled. |
+| Club library buttons | BROWSE push switches library sources and tracks. Preview loads the track onto its deck (SHIFT loads without instant double). VIEW toggles preview (SHIFT shows or hides the library). |
+| Idle light show | In Native mode it starts after 10 minutes of inactivity or with either deck's SHIFT + MIC. The next controller input ends it. |
+| Colorful LEDs and Dimmed LEDs | In Native mode, Colorful LEDs sets fixed pad and button colors. Dimmed LEDs lowers the brightness. |
+| Side-light level meter | In Native mode, the inner side lights show the deck level. The corner lights keep the loop and end-of-track indications. |
+| Sync Hot Cue colors with djay | In Native mode on macOS, the Hot Cue Sync mapping uses the djay cue colors on the pads. Colorful LEDs still applies to other buttons. |
+
+[Compare the djay and MX2 color swatches](https://jean-ceyrien.github.io/mx2-companion/#hot-cue-colors) or view the [0.8.1 color table](source/distribution/docs/HOT-CUE-COLORS.md).
 
 ## Credits
 

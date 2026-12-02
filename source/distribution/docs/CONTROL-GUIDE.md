@@ -2,7 +2,7 @@
 
 Choose Native with the supplied Native RGB mapping or MIDI with the original Visual Complete mapping in Companion. Left controls operate deck A; right controls operate deck B. SHIFT means **hold only the SHIFT button on that side**. Do not press both SHIFT buttons together during a session: that switches the hardware between native and MIDI mode.
 
-These tables describe implemented assignments. They do not imply that every secondary combination has been physically tested. The mapping has 295 action rows; [Validation](VALIDATION.md) distinguishes tested behavior from remaining checks.
+These tables describe the default assignments. Companion options can change the controls listed below. They do not imply that every secondary combination has been physically tested. Companion mappings have 335 action rows. The standalone Classic MIDI package has 293. See [Validation](VALIDATION.md) distinguishes tested behavior from remaining checks.
 
 ## Playback, jogs, and library
 
@@ -79,7 +79,7 @@ PATTERN is an adaptation to djay's sampler, not a recreation of Traktor's step s
 | Headphone button | Toggle preview of that deck |
 | CUE MIX / CUE VOL | Headphone main/preview blend and headphone level |
 | Channel FX assignment buttons 1/2 | Toggle that deck's FX1/FX2 slots |
-| MIC | Toggle microphone activation in djay; audio input setup is separate |
+| MIC | Toggle microphone activation in djay. Either deck SHIFT + MIC starts the light show when enabled and leaves the mic state as it is. |
 
 The global **FILTER / FX1 / FX2 / FX3 / FX4** selector determines what each channel's large effect knob and round FX ON button control. These round ON buttons are above the channel headphone buttons.
 
@@ -113,3 +113,17 @@ Colors are choices made by this bridge. Meter segments reproduce djay's reported
 GAIN changes the level of its own deck. djay can keep hardware gain independent of the on-screen gain knob, so a stationary on-screen knob does not by itself mean the mapping failed. Check the audible level and channel meter. Algoriddim documents this behavior: https://community.algoriddim.com/t/gain-via-midi-doesn-t-move-on-screen/34747
 
 MAIN controls the main mix output, not a deck selected for headphone CUE preview. Open the speaker icon in djay’s top toolbar to see Main Volume. Use CUE VOL for headphone level. MAIN was physically checked from minimum to midpoint; djay’s Main Volume slider followed to about 49%.
+
+## Companion options
+
+| Companion option | Effect on the controller |
+| --- | --- |
+| Stems layout | Deck FX buttons 1–4 toggle drums, bass, melody and vocals. Their knobs set stem volume. With same-side SHIFT the buttons toggle deck FX or FX1–3 and the knobs return to FX duties. SHIFT + channel FX amount adjusts the selected FX1–3 parameter. |
+| SHIFT + FX knobs set dry/wet | With same-side SHIFT, knobs 2–4 set the individual FX1–3 wet/dry levels. This also applies with Stems layout enabled. |
+| Club library buttons | BROWSE push switches library sources and tracks. Preview loads the track onto its deck (SHIFT loads without instant double). VIEW toggles preview (SHIFT shows or hides the library). |
+| Idle light show | In Native mode it starts after 10 minutes of inactivity or with either deck's SHIFT + MIC. The next controller input ends it. |
+| Colorful LEDs and Dimmed LEDs | In Native mode, Colorful LEDs sets fixed pad and button colors. Dimmed LEDs lowers the brightness. |
+| Side-light level meter | In Native mode, the inner side lights show the deck level. The corner lights keep the loop and end-of-track indications. |
+| Sync Hot Cue colors with djay | In Native mode on macOS, the Hot Cue Sync mapping uses the djay cue colors on the pads. Colorful LEDs still applies to other buttons. |
+
+[See the Hot Cue Sync setup](HOT-CUE-SYNC.md) and the [djay to MX2 color correspondence](HOT-CUE-COLORS.md).

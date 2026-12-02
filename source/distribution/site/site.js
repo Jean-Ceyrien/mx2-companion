@@ -33,7 +33,7 @@ function selectRoute(name) {
   }));
   const download = document.getElementById('route-download');
   download.setAttribute('href', route.download);
-  download.textContent = route.label + ' ↗';
+  download.textContent = route.label;
 }
 
 document.querySelectorAll('[data-route]').forEach(button => button.addEventListener('click', () => selectRoute(button.dataset.route)));

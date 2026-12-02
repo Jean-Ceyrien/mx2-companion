@@ -33,7 +33,7 @@ function selectRoute(name) {
   }));
   const download = document.getElementById('route-download');
   download.setAttribute('href', route.download);
-  download.textContent = route.label + ' ↗';
+  download.textContent = route.label;
 }
 
 document.querySelectorAll('[data-route]').forEach(button => button.addEventListener('click', () => selectRoute(button.dataset.route)));
@@ -96,7 +96,7 @@ function selectOverview(name) {
   }
   const link = document.getElementById('overview-read');
   link.href = '#mapping-' + name;
-  link.textContent = group.link + ' ↗';
+  link.textContent = group.link;
 }
 
 document.querySelectorAll('[data-overview]').forEach(button => {

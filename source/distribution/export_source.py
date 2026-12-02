@@ -6,14 +6,14 @@ import shutil
 import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION = '0.7.0'
+VERSION = '0.8.0'
 MODULES = ['mx2_desktop.py', 'mx2_webapp.py', 'mx2_device_monitor.py', 'mx2_native_bridge.py',
            'mx2_bridge.py', 'mx2_native.py', 'mx2_options.py', 'mx2_light_show.py', 'decode_mx2.py', 'summarize_midi.py',
            'mx2_runtime_lock.py', 'mx2_portable_transport.py', 'mx2_windows_feedback.py',
            'build_djay_mapping.py', 'build_djay_native_mapping.py', 'build_djay_windows_mapping.py',
            'mx2_native_transport.swift', 'mx2_midi_transport.swift', 'test_mx2_bridge.py', 'test_mx2_native.py',
            'test_decode_mx2.py', 'test_mx2_portable_transport.py', 'test_windows_mapping.py',
-           'test_desktop_runtime.py', 'test_webapp.py', 'test_cheat_sheet.py', 'test_mx2_device_monitor.py']
+           'test_desktop_runtime.py', 'test_webapp.py', 'test_cheat_sheet.py', 'test_mx2_device_monitor.py', 'test_light_show_port.py']
 
 
 def main():
@@ -60,7 +60,7 @@ def main():
 
 Use a Traktor MX2 with djay Pro on Mac. Companion offers Native and MIDI modes, a guided setup, a searchable control reference and 335 mapping actions. The original Classic MIDI package runs the validated pre-app bridge from Terminal.
 
-**[View the website](https://jean-ceyrien.github.io/mx2-companion/)** · **[Download the Mac installer](https://jean-ceyrien.github.io/mx2-companion/downloads/MX2-Companion-0.7.0-macOS-arm64.dmg)** · **[Download Classic MIDI](https://jean-ceyrien.github.io/mx2-companion/downloads/MX2-Classic-MIDI-0.5.0.zip)**
+**[View the website](https://jean-ceyrien.github.io/mx2-companion/)** · **[Download the Mac installer](https://jean-ceyrien.github.io/mx2-companion/downloads/MX2-Companion-0.8.0-macOS-arm64.dmg)** · **[Download Classic MIDI](https://jean-ceyrien.github.io/mx2-companion/downloads/MX2-Classic-MIDI-0.5.0.zip)**
 
 ## Install Companion
 
@@ -89,7 +89,7 @@ The static site is in `docs/`. The included GitHub Pages workflow publishes it f
 
 Copyright (C) 2026 Jean-Ceyrien and contributors. Original project code is licensed under GNU GPL version 3 only (GPL-3.0-only). You may modify and redistribute it under that license; there is no warranty. See [LICENSE](LICENSE), [licensing scope](LICENSING.md) and the third-party notices.
 
-This source kit includes the Python and Swift sources, mappings, interface resources and build scripts for Companion 0.7.0 and Classic MIDI 0.5.0. The public release sources are the archived runtime sources; licensing and packaging were updated on 22 October 2026. Build on the target operating system. No controller, proprietary DJ application, credentials or personal session logs are included.
+This source kit includes the Python and Swift sources, mappings, interface resources and build scripts for Companion 0.8.0 and Classic MIDI 0.5.0. The public release sources are the archived runtime sources; licensing and packaging were updated on 22 October 2026. Build on the target operating system. No controller, proprietary DJ application, credentials or personal session logs are included.
 ''')
     archive = Path(str(destination) + '.zip')
     with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED) as output:

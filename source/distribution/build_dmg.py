@@ -9,7 +9,7 @@ import tempfile
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION = '0.7.0'
+VERSION = '0.8.0'
 ARCHIVE = ROOT / 'release' / f'MX2-Companion-{VERSION}-macOS-arm64.zip'
 OUTPUT = ROOT / 'release' / f'MX2-Companion-{VERSION}-macOS-arm64.dmg'
 VOLUME = f'MX2 Companion {VERSION}'

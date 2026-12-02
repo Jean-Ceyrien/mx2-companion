@@ -3,6 +3,7 @@
 Wire identities/packing are recovered; visual color policy is this bridge's design.
 """
 from decode_mx2 import Decoder
+import mx2_light_show
 
 PALETTE = {'red': 1, 'orange': 3, 'yellow': 5, 'green': 7, 'cyan': 9,
            'blue': 11, 'purple': 14, 'magenta': 15, 'white': 18}
@@ -17,6 +18,7 @@ COLORFUL = {'fx.buttons.1': 15, 'fx.buttons.2': 9, 'fx.buttons.3': 7, 'fx.button
             'mixer.channels.2.channel_fx.on': 4}
 GLOW_WHEN_OFF = ('sync', 'key_lock')  # Colorful: dim glow so they are easy to find.
 RING_METER = (PALETTE['blue'], PALETTE['green'], PALETTE['yellow'], PALETTE['red'])  # Low to high.
+IDLE_SECONDS = 600
 
 
 class NativeInput:
@@ -76,11 +78,18 @@ class NativeLEDs:
         self.level = 2  # Lit brightness (low two bits); idle pads stay at 0.
         self.colorful = False
         self.ring_meter = False
+        self.idle_show = False
+        self.showing = False
+        self.last_activity = (None, 0.0)  # (router.activity, time it last changed)
+        self.show_mode = 0  # 0 = shuffle
+        self.spots = mx2_light_show.layout(self.buttons)
 
     def apply_options(self, options):
         self.level = options.get('led_brightness', 2)
         self.colorful = options.get('led_colors') == 'colorful'
         self.ring_meter = options.get('jog_ring') == 'meter'
+        self.idle_show = options.get('idle_show') == 'on'
+        self.show_mode = options.get('show_mode', 0)
 
     def feedback(self, status, data):
         if len(data) != 2 or status & 15 != 14:
@@ -105,7 +114,32 @@ class NativeLEDs:
         value = max(0, min(127, value))
         return 0 if value == 0 else 1 + sum(value / 127 >= i / 9 for i in range(1, 9))
 
+    def light_show(self, router, now):
+        """Idle light show: True while it plays. Any press or move ends it; the input still reaches djay."""
+        if router.activity != self.last_activity[0]:
+            self.last_activity = (router.activity, now)
+            self.showing = False
+        since = self.last_activity[1]
+        if router.show_requested:
+            router.show_requested = False
+            self.showing = self.idle_show
+        elif self.idle_show and now - since >= IDLE_SECONDS:
+            self.showing = True
+        self.showing = self.showing and self.idle_show
+        return self.showing
+
+    def show_frame(self, now):
+        payload = [0] * 105
+        for led, pixel in mx2_light_show.frame(self.show_mode, now, self.spots).items():
+            if pixel:
+                color, bright = pixel
+                level = self.level if bright else 0
+                payload[led] = 124 + level if led >= 87 else self.color(color, True, level)  # Meters are white.
+        return payload
+
     def render(self, router, now):
+        if self.light_show(router, now):
+            return self.show_frame(now)
         payload = [0] * 105
         for led_id, channel, number, name in self.buttons:
             lit = router.last_led.get((channel, number), 0) > 0

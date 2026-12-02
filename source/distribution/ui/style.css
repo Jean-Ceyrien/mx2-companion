@@ -219,6 +219,8 @@ kbd{font:11px inherit;padding:4px 7px;border:1px solid var(--line);border-radius
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .option-switch{display:flex;align-items:flex-start;gap:12px;margin:16px 0 6px;font-weight:700;cursor:pointer}
 .option-switch small{display:block;margin-top:4px;font-weight:400;font-size:12px;color:var(--muted)}
+.option-select{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 6px 54px;font-weight:700;font-size:13px}
+.option-select select{min-height:34px;padding:6px 10px;border:1px solid var(--line-strong);border-radius:7px;background:var(--panel);color:inherit;font:inherit;font-weight:500}
 .option-switch input{position:absolute;opacity:0;width:1px;height:1px}
 .switch-track{flex:none;position:relative;width:38px;height:22px;border-radius:11px;background:var(--line-strong);transition:background .18s}
 .switch-track::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .18s}

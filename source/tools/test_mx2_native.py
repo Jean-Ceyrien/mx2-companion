@@ -234,6 +234,43 @@ class StemsLayoutTests(unittest.TestCase):
         rows = {(r['midiMessageType'], r['midiChannel'], r['midiData']): r['keyPath'] for r in build_djay_mapping.build()['controls']}
         self.assertEqual([rows[(3, 2, 48 + n)] for n in (1, 2, 3)], [f'turntable1.fx{n}WetDryValue' for n in (1, 2, 3)])
 
+    def test_idle_light_show_starts_and_any_press_ends_it(self):
+        import mx2_native
+        profile = json.loads((ROOT / 'evidence/midi-profile.json').read_text())
+        leds = NativeLEDs(profile, json.loads((ROOT / 'evidence/native-protocol-map.json').read_text()))
+        router = Router(profile)
+        normal = leds.render(router, 0)
+        self.assertEqual(leds.render(router, mx2_native.IDLE_SECONDS + 1), normal)  # Option off: never starts.
+        leds.apply_options({'idle_show': 'on'})
+        self.assertFalse(leds.light_show(router, 10))
+        self.assertTrue(leds.light_show(router, 10 + mx2_native.IDLE_SECONDS))
+        self.assertEqual(router.input(0x90, [29, 127])[0][1], [0x90, 29, 127])  # PLAY still reaches djay...
+        self.assertFalse(leds.light_show(router, 1000))  # ...and ends the show.
+        router.input(0x80, [29, 0])
+        router.input(0x90, [12, 127])
+        self.assertEqual(router.input(0x94, [5, 127]), [])  # SHIFT + MIC: show, mic not toggled.
+        router.input(0x84, [5, 0]); router.input(0x80, [12, 0])
+        self.assertTrue(leds.light_show(router, 1001))  # Releases don't end it.
+        self.assertNotEqual(leds.render(router, 1001), normal)
+
+    def test_every_light_show_mode_draws_something_different(self):
+        import mx2_light_show
+        leds = NativeLEDs(json.loads((ROOT / 'evidence/midi-profile.json').read_text()),
+                          json.loads((ROOT / 'evidence/native-protocol-map.json').read_text()))
+        self.assertEqual(len(leds.spots), 74 + 12 + 18)
+        frames = []
+        for mode in range(1, len(mx2_light_show.MODES) + 1):
+            leds.show_mode = mode
+            frame = [tuple(leds.show_frame(t / 4)) for t in range(40)]
+            self.assertTrue(any(any(f) for f in frame), mx2_light_show.MODES[mode - 1])  # Lights something.
+            self.assertGreater(len(set(frame)), 1, mx2_light_show.MODES[mode - 1])  # Animates.
+            self.assertTrue(all(v in (0, 124, 125, 126) for f in frame for v in f[87:]))  # Meters stay white.
+            frames.append(frame)
+        self.assertEqual(len(set(map(tuple, frames))), len(mx2_light_show.MODES))  # All different.
+        leds.show_mode = 0
+        self.assertEqual(tuple(leds.show_frame(1)), frames[0][4])  # Shuffle starts on mode 1...
+        self.assertEqual(tuple(leds.show_frame(9)), frames[1][36])  # ...and moves on after 8 seconds.
+
     def test_swapped_library_buttons(self):
         router = Router(json.loads((ROOT / 'evidence/midi-profile.json').read_text()))
         options = dict(layout='standard', shift_knobs='parameters', library_buttons='swapped')

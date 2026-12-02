@@ -13,19 +13,22 @@ the Corresponding Source as required by GPLv3. Preserve notices and identify
 your modifications and their dates. The software is provided without warranty;
 see sections 15 and 16 of the license.
 
-## Source for version 0.5.0
+## Source for version 0.6.0
 
 The public repository provides the application and Classic MIDI sources in
 `source/`, including Python and Swift code, interface assets, mappings,
 reference data, dependency requirements and build/install scripts.
 The website offers the same source kit next to the application downloads:
 
-https://jean-ceyrien.github.io/mx2-companion/downloads/MX2-Companion-0.5.0-source.zip
+https://jean-ceyrien.github.io/mx2-companion/downloads/MX2-Companion-0.6.0-source.zip
 
 Use the source corresponding to the binary version you redistribute. This
-release's application sources were taken from the archived 0.5.0 source kit,
-rather than the later investigation workspace. Packaging and licensing
-updates dated 22 October 2026 do not change the application's runtime code.
+release is built from the archived 0.5.0 application sources, rather than
+the later investigation workspace, with a redesigned interface: new icon,
+light and dark themes, and English shutdown messages. The bridge now sends
+untouched jog turns to a pitch-bend (nudge) route and the djay mappings
+gain the matching two rows (proposed by cslacks, issue 3); the transport
+is unchanged from 0.5.0.
 
 ## Third-party material
 

@@ -1,7 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="MX2 Companion: connected decks">
- <rect x="4" y="4" width="120" height="120" rx="29" fill="#14243a"/>
- <g fill="none" stroke="#8fd7ec" stroke-width="7"><circle cx="40" cy="52" r="21"/><circle cx="88" cy="52" r="21"/></g>
- <g fill="#8fd7ec"><circle cx="40" cy="52" r="4"/><circle cx="88" cy="52" r="4"/></g>
- <path d="M36 91h56" stroke="#8fd7ec" stroke-width="5" stroke-linecap="round"/>
- <rect x="59" y="80" width="10" height="22" rx="3" fill="#f59783"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="MX2 Companion: two jog wheels joined by a link">
+ <defs>
+  <linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="0" y1="100" x2="0" y2="924"><stop offset="0" stop-color="#2b2e38"/><stop offset="1" stop-color="#0b0c0f"/></linearGradient>
+  <linearGradient id="link" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4353ff"/><stop offset="1" stop-color="#7d90ff"/></linearGradient>
+ </defs>
+ <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/>
+ <g fill="none" stroke="#f5f6f8" stroke-width="44"><circle cx="338" cy="432" r="138"/><circle cx="686" cy="432" r="138"/></g>
+ <g fill="#f5f6f8"><circle cx="338" cy="432" r="36"/><circle cx="686" cy="432" r="36"/></g>
+ <path d="M338 680Q512 780 686 680" fill="none" stroke="url(#link)" stroke-width="44" stroke-linecap="round"/>
 </svg>

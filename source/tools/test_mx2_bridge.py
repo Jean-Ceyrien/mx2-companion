@@ -41,8 +41,23 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(self.virtual(self.input(0, 33)), [])
 
     def test_relative_kept_absolute_sweep_reaches_zero(self):
-        self.assertEqual(self.virtual(self.input(0, 19, 63, 0xb0)), [[0xb0, 19, 63]])
+        self.assertEqual(self.virtual(self.input(0, 19, 63, 0xb0)), [[0xb0, 20, 63]])
         self.assertEqual(self.virtual(self.input(2, 40, 1, 0xb0)), [[0xb4, 40, 0]])
+
+    def test_jog_scratches_only_while_vinyl_touched(self):
+        turn = lambda d=0: self.virtual(self.input(d, 19, 65, 0xb0))
+        self.assertEqual(turn(), [[0xb0, 20, 65]])  # untouched: nudge
+        self.input(0, 33)
+        self.assertEqual(turn(), [[0xb0, 19, 65]])  # touched vinyl: scratch
+        self.assertEqual(turn(1), [[0xb1, 20, 65]])  # other deck unaffected
+        self.input(0, 33, 0, 0x80)
+        self.assertEqual(turn(), [[0xb0, 20, 65]])
+        self.input(0, 12)
+        self.assertEqual(turn(), [[0xb2, 19, 65]])  # shift: seek unchanged
+        self.input(0, 12, 0, 0x80)
+        self.input(0, 11)  # CDJ mode: touch ignored, turns nudge
+        self.input(0, 33)
+        self.assertEqual(turn(), [[0xb0, 20, 65]])
         self.assertEqual(self.virtual(self.input(2, 40, 127, 0xb0)), [[0xb4, 40, 127]])
 
     def test_fx_selector_routes_both_decks_and_holds_release(self):

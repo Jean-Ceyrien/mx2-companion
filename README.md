@@ -2,7 +2,7 @@
 
 A Mac companion for using the Traktor MX2 with djay Pro. Choose the app for its Native and MIDI modes, or run the original MIDI bridge from Terminal. This release does not include a complete standalone djay mapping for the physical MX2.
 
-**[Open the website](docs/index.html)** · **[Mac app](docs/downloads/MX2-Companion-0.6.0-macOS-arm64.dmg)** · **[Classic MIDI package](docs/downloads/MX2-Classic-MIDI-0.5.0.zip)**
+**[Open the website](docs/index.html)** · **[Mac app](docs/downloads/MX2-Companion-0.7.0-macOS-arm64.dmg)** · **[Classic MIDI package](docs/downloads/MX2-Classic-MIDI-0.5.0.zip)**
 
 ## Install the Mac app
 
@@ -35,7 +35,7 @@ Left controls operate deck A; right controls operate deck B. The middle section 
 
 ## Mapping description
 
-Use the matching djay mapping with Companion or the Classic MIDI bridge running. The 295 action rows (293 in Classic MIDI) include SHIFT layers and effect macros; they are not a count of physical controls. Hold only the SHIFT button on the side you are using. Pressing both SHIFT buttons together switches hardware mode.
+Use the matching djay mapping with Companion or the Classic MIDI bridge running. The 335 action rows (293 in Classic MIDI) include SHIFT layers and effect macros; they are not a count of physical controls. Hold only the SHIFT button on the side you are using. Pressing both SHIFT buttons together switches hardware mode.
 
 ### Playback & jogs
 
@@ -132,6 +132,6 @@ The core integration was physically tested on the development Mac with djay Pro 
 
 Copyright (C) 2026 Jean-Ceyrien and contributors. Original project code is licensed under **GNU GPL version 3 only (GPL-3.0-only)**, without warranty. See [LICENSE](LICENSE) and [licensing scope](LICENSING.md). Third-party components and assets retain their own terms.
 
-**[Browse the 0.6.0 source](source/)** · **[Download the corresponding source](docs/downloads/MX2-Companion-0.6.0-source.zip)**
+**[Browse the 0.7.0 source](source/)** · **[Download the corresponding source](docs/downloads/MX2-Companion-0.7.0-source.zip)**
 
 The source kit includes the application, Classic MIDI bridge, Swift transports, mappings, interface resources, tests and build instructions. See [source README](source/README.md). Runtime sources match the archived release; packaging and licensing were updated on 22 October 2026.

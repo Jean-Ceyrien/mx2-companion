@@ -10,6 +10,7 @@ CHOICES = {
     'led_brightness': (2, 1),
     # Native mode only. Colorful: per-pad hot cue colors and colored buttons (idea by cslacks, issue 3).
     'led_colors': ('classic', 'colorful'),
+    'hotcue_sync': ('off', 'on'),
     # Native mode only. Meter: middle jog-ring LEDs show the deck level, corners keep loop/end
     # warnings (idea by cslacks, issue 3).
     'jog_ring': ('status', 'meter'),

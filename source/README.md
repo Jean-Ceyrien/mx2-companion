@@ -31,6 +31,10 @@ The static site is in `docs/`. The included GitHub Pages workflow publishes it f
 
 Copyright (C) 2026 Jean-Ceyrien and contributors. Original project code is licensed under GNU GPL version 3 only (GPL-3.0-only). You may modify and redistribute it under that license; there is no warranty. See [LICENSE](LICENSE), [licensing scope](LICENSING.md) and the third-party notices.
 
-This source kit includes the Python and Swift sources, mappings, interface resources and build scripts for Companion 0.8.0 and Classic MIDI 0.5.0. The public release sources are the archived runtime sources; licensing and packaging were updated on 22 October 2026. Build on the target operating system. No controller, proprietary DJ application, credentials or personal session logs are included.
+This source kit includes the Python and Swift sources, mappings, interface resources and build scripts for Companion 0.8.1-test and Classic MIDI 0.5.0. The public release sources are the archived runtime sources; licensing and packaging were updated on 22 October 2026. Build on the target operating system. No controller, proprietary DJ application, credentials or personal session logs are included.
 
 For exact macOS build dependency versions and upstream source locations, see [dependency versions](distribution/requirements-macos-lock.txt) and [upstream sources](distribution/UPSTREAM-SOURCES.md). [Release source checks](SOURCE-MANIFEST.json) record the correspondence checks.
+
+## Hot Cue color sync preview
+
+See the [Hot Cue Sync guide](distribution/docs/HOT-CUE-SYNC.md) for setup and option interactions. This prerelease was built and tested on Apple silicon.

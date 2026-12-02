@@ -221,7 +221,7 @@ class Router:
                 'unmapped_messages': self.unknown_count}
 
 
-def main(resource_root=None, state_root=None, transport_command=None, argv=None):
+def main(resource_root=None, state_root=None, transport_command=None, argv=None, *, lock_path=None):
     resources = Path(resource_root) if resource_root else ROOT
     state_dir = Path(state_root) if state_root else ROOT / 'evidence'
     state_dir.mkdir(parents=True, exist_ok=True)
@@ -229,7 +229,7 @@ def main(resource_root=None, state_root=None, transport_command=None, argv=None)
     parser.add_argument('--profile', type=Path, default=resources / 'evidence/midi-profile.json')
     parser.add_argument('--log', type=Path, default=state_dir / 'bridge-live.jsonl')
     args = parser.parse_args(argv)
-    lock = (state_dir / 'bridge.lock').open('a+')
+    lock = (lock_path or state_dir / 'bridge.lock').open('a+')
     try:
         acquire_lock(lock)
     except BlockingIOError:

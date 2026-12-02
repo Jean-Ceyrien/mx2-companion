@@ -56,6 +56,25 @@ class WebAppTests(unittest.TestCase):
         status.update(overrides)
         (self.state / 'bridge-status.json').write_text(json.dumps(status))
 
+    def test_hotcue_checkbox_selects_mapping_only_in_native_on_mac(self):
+        original = 'Traktor MX2 - Native RGB'
+        sync = 'Traktor MX2 - Native RGB Hot Cue Sync'
+        with patch('mx2_webapp.sys.platform', 'darwin'):
+            self.assertEqual(self.api.get_state()['mapping']['name'], original)
+            self.api._mapping_opened = True
+            self.assertTrue(self.api.set_option('hotcue_sync', 'on')['ok'])
+            self.assertFalse(self.api.get_state()['mapping_opened'])
+            self.assertEqual(self.api.get_state()['mapping']['name'], sync)
+            self.assertTrue(self.api.set_connection_mode('midi')['ok'])
+            self.assertFalse(self.api.get_state()['hotcue_sync_available'])
+            self.assertFalse(self.api.set_option('hotcue_sync', 'off')['ok'])
+            self.assertEqual(self.api.get_state()['mapping']['name'], 'Traktor MX2 - Visual Complete')
+            self.assertTrue(self.api.set_connection_mode('native')['ok'])
+            self.assertEqual(self.api.get_state()['mapping']['name'], sync)
+        with patch('mx2_webapp.sys.platform', 'win32'):
+            self.assertFalse(self.api.get_state()['hotcue_sync_available'])
+            self.assertEqual(self.api.get_state()['mapping']['name'], 'Traktor MX2 - Windows RGB')
+
     def test_open_target_only_opens_djay(self):
         with patch('mx2_webapp.sys.platform', 'darwin'), \
                 patch('mx2_webapp.Path.exists', return_value=True), \
@@ -236,8 +255,10 @@ class WebAppTests(unittest.TestCase):
         webview = SimpleNamespace(create_window=Mock(), start=Mock(side_effect=render))
         with patch.dict(sys.modules, webview=webview), \
                 patch('mx2_device_monitor.DeviceMonitor', return_value=self.monitor) as factory, \
+                patch('mx2_webapp.seed_test_preferences') as seed, \
                 patch('mx2_webapp.subprocess.Popen') as spawning:
             mx2_webapp.run()
+        seed.assert_called_once_with()
         self.monitor.start.assert_called_once()
         self.monitor.stop.assert_called_once()
         self.assertEqual(factory.call_args.args[0][-1], '--observe')

@@ -9,19 +9,40 @@ import subprocess
 import sys
 import time
 
-VERSION = '0.8.0'
+VERSION = '0.8.1-test'
+HOTCUE_MAPPING = 'Traktor MX2 - Native RGB Hot Cue Sync'
 
 
 def resources():
     return Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent.parent))
 
 
-def user_state():
+def stable_user_state():
     if sys.platform == 'win32':
         base = Path(os.environ.get('LOCALAPPDATA', Path.home() / 'AppData/Local'))
     else:
         base = Path.home() / 'Library/Application Support'
     return base / 'MX2 for djay'
+
+def user_state():
+    return stable_user_state().with_name('MX2 Companion Test')
+
+
+def seed_test_preferences():
+    """Copy known preferences once to give the test app an independent setup."""
+    state = user_state()
+    state.mkdir(parents=True, exist_ok=True)
+    if sys.platform == 'darwin' and not (state / 'connection-mode.txt').exists():
+        try:
+            mode = (stable_user_state() / 'connection-mode.txt').read_text().strip()
+        except OSError:
+            mode = 'native'
+        (state / 'connection-mode.txt').write_text(('midi' if mode == 'midi' else 'native') + '\n')
+    if not (state / 'options.json').exists():
+        import mx2_options
+        options = mx2_options.load(stable_user_state() / 'options.json')
+        options['hotcue_sync'] = 'off'
+        (state / 'options.json').write_text(json.dumps(options, indent=2) + '\n')
 
 
 def command(mode):
@@ -41,6 +62,9 @@ def open_item(path):
 
 
 def worker(mode='native'):
+    shared = stable_user_state()
+    shared.mkdir(parents=True, exist_ok=True)
+    lock_path = shared / 'bridge.lock'
     if sys.stdout is None or sys.stderr is None:
         user_state().mkdir(parents=True, exist_ok=True)
         diagnostic = (user_state() / 'worker.log').open('a', encoding='utf-8', buffering=1)
@@ -50,14 +74,15 @@ def worker(mode='native'):
         if sys.platform != 'darwin':
             raise RuntimeError('MIDI bridge is available only on macOS.')
         from mx2_bridge import main
-        return main(resources(), user_state(), [str(resources() / 'tools/mx2-midi-transport')], argv=[])
+        return main(resources(), user_state(), [str(resources() / 'tools/mx2-midi-transport')],
+                    argv=[], lock_path=lock_path)
     from mx2_native_bridge import main
     transport = None
     decode = None
     if sys.platform == 'win32':
         from mx2_windows_feedback import decode_feedback
         transport, decode = command('--portable-transport'), decode_feedback
-    return main(resources(), user_state(), transport, decode)
+    return main(resources(), user_state(), transport, decode, lock_path=lock_path)
 
 
 def self_check():
@@ -72,7 +97,7 @@ def self_check():
     if any(lights[i] != 46 for i in (*range(4, 8), *range(34, 38))):
         raise RuntimeError('Both decks must keep FAV, star, Preview and View lit.')
     for name, rows in [('Traktor MX2 - Native RGB', 335), ('Traktor MX2 - Windows RGB', 335),
-                       ('Traktor MX2 - Visual Complete', 335)]:
+                       ('Traktor MX2 - Visual Complete', 335), (HOTCUE_MAPPING, 335)]:
         mapping = plistlib.loads((root / 'mappings' / (name + '.djayMidiMapping')).read_bytes())
         assert len(mapping['controls']) == rows
     for filename in ['index.html', 'app.js', 'app-icon.png', 'style.css',

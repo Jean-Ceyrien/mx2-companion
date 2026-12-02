@@ -16,11 +16,11 @@ import mx2_options
 from summarize_midi import Stream
 
 
-def main(resource_root=None, state_root=None, transport_command=None, feedback_decode=None):
+def main(resource_root=None, state_root=None, transport_command=None, feedback_decode=None, *, lock_path=None):
     resources = Path(resource_root) if resource_root else ROOT
     state_dir = Path(state_root) if state_root else ROOT / 'evidence'
     state_dir.mkdir(parents=True, exist_ok=True)
-    lock = (state_dir / 'bridge.lock').open('a+')
+    lock = (lock_path or state_dir / 'bridge.lock').open('a+')
     try:
         acquire_lock(lock)
     except BlockingIOError:

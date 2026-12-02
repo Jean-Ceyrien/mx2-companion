@@ -15,8 +15,8 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
-NAME = 'MX2 Companion'
-VERSION = '0.8.0'
+NAME = 'MX2 Companion Test'
+VERSION = '0.8.1-test'
 
 
 def run(args):
@@ -60,7 +60,7 @@ def main():
     for name in ['midi-profile.json', 'native-protocol-map.json']:
         shutil.copy2(ROOT / 'evidence' / name, stage / 'evidence' / name)
     for name in ['Traktor MX2 - Native RGB', 'Traktor MX2 - Windows RGB',
-                 'Traktor MX2 - Visual Complete']:
+                 'Traktor MX2 - Visual Complete', 'Traktor MX2 - Native RGB Hot Cue Sync']:
         shutil.copy2(ROOT / 'mappings' / (name + '.djayMidiMapping'), stage / 'mappings')
     shutil.copytree(licenses, stage / 'distribution/licenses', dirs_exist_ok=True)
     shutil.copytree(ROOT / 'distribution/ui', stage / 'distribution/ui', dirs_exist_ok=True)
@@ -78,7 +78,7 @@ def main():
             run(['swiftc', '-target', platform.machine() + '-apple-macosx11.0', '-module-cache-path', ROOT / 'build/swift-cache', ROOT / 'tools' / source, '-o', binary])
             run([binary, '--self-test'])
             args += ['--add-binary', str(binary) + ':tools']
-        args += ['--osx-bundle-identifier', 'community.mx2fordjay.bridge']
+        args += ['--osx-bundle-identifier', 'community.mx2fordjay.bridge.test']
     else:
         args += ['--hidden-import', 'mido.backends.rtmidi', '--collect-all', 'hid', '--collect-all', 'rtmidi']
     args += [str(ROOT / 'tools/mx2_desktop.py')]

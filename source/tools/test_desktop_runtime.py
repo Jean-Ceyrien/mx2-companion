@@ -51,14 +51,18 @@ class DesktopRuntimeTests(unittest.TestCase):
         with patch.object(sys, '_MEIPASS', '/frozen/resources', create=True):
             self.assertEqual(desktop.resources(), Path('/frozen/resources'))
         with patch.object(sys, 'platform', 'win32'), patch.dict(os.environ, LOCALAPPDATA='/user/local'):
-            self.assertEqual(desktop.user_state(), Path('/user/local/MX2 for djay'))
+            self.assertEqual(desktop.user_state(), Path('/user/local/MX2 Companion Test'))
+            self.assertEqual(desktop.stable_user_state(), Path('/user/local/MX2 for djay'))
 
     def test_windows_worker_uses_transport_and_feedback_decoder(self):
-        with patch.object(sys, 'platform', 'win32'), patch('mx2_native_bridge.main', return_value=7) as main:
+        with tempfile.TemporaryDirectory() as state, patch.object(sys, 'platform', 'win32'), \
+                patch.object(desktop, 'stable_user_state', return_value=Path(state)), \
+                patch('mx2_native_bridge.main', return_value=7) as main:
             self.assertEqual(desktop.worker(), 7)
             args = main.call_args.args
             self.assertEqual(args[2], desktop.command('--portable-transport'))
             self.assertIs(args[3], decode_feedback)
+            self.assertEqual(main.call_args.kwargs['lock_path'], Path(state) / 'bridge.lock')
 
     def test_mac_midi_worker_uses_original_transport_and_separate_state(self):
         with patch.object(sys, 'platform', 'darwin'), patch('mx2_bridge.main', return_value=0) as main:
@@ -66,6 +70,37 @@ class DesktopRuntimeTests(unittest.TestCase):
             self.assertEqual(main.call_args.args[0:2], (desktop.resources(), desktop.user_state()))
             self.assertEqual(main.call_args.args[2], [str(desktop.resources() / 'tools/mx2-midi-transport')])
             self.assertEqual(main.call_args.kwargs['argv'], [])
+            self.assertEqual(main.call_args.kwargs['lock_path'], desktop.stable_user_state() / 'bridge.lock')
+
+    def test_test_preferences_are_copied_once_and_isolated(self):
+        with tempfile.TemporaryDirectory() as directory:
+            stable = Path(directory) / 'MX2 for djay'
+            stable.mkdir()
+            options = stable / 'options.json'
+            options.write_text('{"led_colors": "colorful", "layout": "stems"}')
+            (stable / 'connection-mode.txt').write_text('midi')
+            with patch.object(desktop, 'stable_user_state', return_value=stable), patch.object(sys, 'platform', 'darwin'):
+                desktop.seed_test_preferences()
+                state = desktop.user_state()
+                config = state / 'options.json'
+                self.assertEqual((state / 'connection-mode.txt').read_text().strip(), 'midi')
+                self.assertEqual(json.loads(config.read_text())['hotcue_sync'], 'off')
+                self.assertEqual(json.loads(config.read_text())['layout'], 'stems')
+                config.write_text('{"hotcue_sync": "on"}')
+                desktop.seed_test_preferences()
+                self.assertEqual(json.loads(config.read_text()), {'hotcue_sync': 'on'})
+                self.assertEqual(json.loads(options.read_text()), {'led_colors': 'colorful', 'layout': 'stems'})
+
+    def test_hotcue_mapping_changes_only_palette_and_cue_output_values(self):
+        from build_djay_hotcue_mapping import BASE, OUTPUT, build
+        base = plistlib.loads(BASE.read_bytes())
+        synced = plistlib.loads(OUTPUT.read_bytes())
+        self.assertEqual(synced, build(base))
+        self.assertEqual(synced['outputs'], base['outputs'])
+        changes = [(old, new) for old, new in zip(base['controls'], synced['controls']) if old != new]
+        self.assertEqual(len(changes), 16)
+        for before, after in changes:
+            self.assertEqual(after, dict(before, output={}))
 
     def test_midi_stop_request_shuts_down_idle_transport(self):
         import mx2_bridge

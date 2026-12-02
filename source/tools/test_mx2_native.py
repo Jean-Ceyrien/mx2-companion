@@ -130,6 +130,35 @@ class ColorTests(unittest.TestCase):
         self.leds.apply_options({'led_brightness': 2, 'led_colors': 'classic'})
         self.assertEqual(self.leds.render(self.router, 0), before)
 
+    def test_sync_preserves_brightness_other_leds_and_live_disable(self):
+        options = dict(led_brightness=1, led_colors='colorful', jog_ring='meter')
+        self.leds.feedback(0xbe, [0, 100])
+        self.router.feedback(0x96, [0, 71])  # Plum
+        self.router.feedback(0x97, [0, 68])  # Green
+        self.leds.apply_options(options)
+        baseline = self.leds.render(self.router, 0)
+        self.leds.apply_options(dict(options, hotcue_sync='on'))
+        synced = self.leds.render(self.router, 0)
+        self.assertEqual((synced[20], synced[50]), (49, 29))
+        self.assertEqual([i for i in range(105) if baseline[i] != synced[i]], [20, 50])
+        self.router.pad_mode[0] = 1
+        self.router.refresh_modes()
+        self.assertEqual(self.leds.render(self.router, 0)[20], 72)
+        self.router.pad_mode[0] = 0
+        self.router.feedback(0x86, [0, 0])
+        self.assertEqual(self.leds.render(self.router, 0)[20], 72)
+        self.leds.apply_options(dict(options, hotcue_sync='off'))
+        self.assertEqual(self.leds.render(self.router, 0)[50], baseline[50])
+
+    def test_idle_show_temporarily_overrides_synced_colors(self):
+        self.router.feedback(0x96, [0, 71])
+        self.leds.apply_options({'hotcue_sync': 'on', 'idle_show': 'on', 'show_mode': 1})
+        self.assertEqual(self.leds.render(self.router, 0)[20], 50)
+        self.router.show_requested = True
+        self.assertEqual(self.leds.render(self.router, 1), self.leds.show_frame(1))
+        self.router.activity += 1
+        self.assertEqual(self.leds.render(self.router, 2)[20], 50)
+
     def test_colorful_hotcues_buttons_and_glow(self):
         self.leds.apply_options({'led_brightness': 2, 'led_colors': 'colorful'})
         pad1, ch, n = self.ids['left.pads.1']

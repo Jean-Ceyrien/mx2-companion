@@ -4,12 +4,14 @@ from pathlib import Path
 import plistlib
 import shutil
 import subprocess
+import sys
 import tempfile
 
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION = '0.8.2'
+VERSION = sys.argv[1] if len(sys.argv) > 1 else '0.8.2'  # e.g. 0.9.0-preview
+APP = 'MX2 Companion Preview.app' if VERSION.endswith('-preview') else 'MX2 Companion.app'
 ARCHIVE = ROOT / 'release' / f'MX2-Companion-{VERSION}-macOS-arm64.zip'
 OUTPUT = ROOT / 'release' / f'MX2-Companion-{VERSION}-macOS-arm64.dmg'
 VOLUME = f'MX2 Companion {VERSION}'
@@ -59,7 +61,7 @@ def layout(mount):
         set icon size of opts to 112
         set text size of opts to 14
         set background picture of opts to (POSIX file "''' + str(image) + '''" as alias)
-        set position of item "MX2 Companion.app" of container window to {170, 260}
+        set position of item "''' + APP + '''" of container window to {170, 260}
         set position of item "Applications" of container window to {550, 260}
         update without registering applications
         close
@@ -76,7 +78,7 @@ def main():
         extracted = temp / 'extracted'
         extracted.mkdir()
         run('/usr/bin/ditto', '-x', '-k', ARCHIVE, extracted)
-        app = extracted / f'MX2-Companion-{VERSION}-macOS-arm64/MX2 Companion.app'
+        app = extracted / f'MX2-Companion-{VERSION}-macOS-arm64' / APP
         run('/usr/bin/codesign', '--verify', '--deep', '--strict', app)
         writable = temp / 'working.dmg'
         run('/usr/bin/hdiutil', 'create', '-size', '120m', '-fs', 'HFS+',

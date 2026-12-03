@@ -12,6 +12,7 @@ import time
 
 from mx2_bridge import ROOT, Router
 from mx2_native import NativeInput, NativeLEDs
+import mx2_led_colors
 import mx2_options
 from summarize_midi import Stream
 
@@ -54,6 +55,7 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
     log = (state_dir / 'native-bridge-live.jsonl').open('a')
     status_path = state_dir / 'bridge-status.json'
     options_path = state_dir / 'options.json'
+    colors_path = state_dir / mx2_led_colors.FILENAME
     leds.apply_options(mx2_options.load(options_path))
 
     def record(row):
@@ -86,6 +88,7 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
 
     def lights_and_health():
         previous = None; last_sent = 0; last_status = 0; warned = False; options_stamp = None
+        colors_stamp = None
         while not stopping.wait(0.05):
             request = state_dir / 'stop.request'
             try:
@@ -114,6 +117,15 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
                     with state_lock:
                         leds.apply_options(options)
                         router.apply_options(options)  # Native LEDs read last_led.
+                try:
+                    stamp = colors_path.stat().st_mtime_ns
+                except OSError:
+                    stamp = None
+                if stamp != colors_stamp:
+                    colors_stamp = stamp
+                    colors = mx2_led_colors.load(colors_path)['overrides']
+                    with state_lock:
+                        leds.color_overrides = colors
                 if now - last_status > 1:
                     publish(True); last_status = now
                     if silent and not warned:

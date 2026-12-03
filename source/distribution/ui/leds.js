@@ -66,17 +66,6 @@
       w: 40,
       h: 14,
     })),
-    {
-      ledId: 86,
-      id: 'mixer.main.clip',
-      label: 'MAIN CLIP',
-      deck: 'Mixer',
-      x: 639,
-      y: 148,
-      shape: 'circle',
-      w: 16,
-      h: 16,
-    },
   ];
 
   const BUILTIN_THEMES = {
@@ -124,7 +113,7 @@
   let ledItems = [];
   let ledById = {};
   let overrides = {};
-  let presets = {};
+  let presets = Object.create(null);
   let selectedIds = new Set();
   let saveTimer = null;
 
@@ -171,7 +160,8 @@
     saveTimer = setTimeout(async () => {
       try {
         if (pyApi() && pyApi().save_led_colors) {
-          await pyApi().save_led_colors({ overrides, presets });
+          const result = await pyApi().save_led_colors({ overrides, presets });
+          if (!result?.ok) showMsg(result?.message || 'Could not save LED colors.');
         } else {
           localStorage.setItem('mx2_led_colors', JSON.stringify({ overrides, presets }));
         }
@@ -187,14 +177,14 @@
         const res = await pyApi().get_led_colors();
         if (res && res.ok) {
           overrides = res.overrides || {};
-          presets = res.presets || {};
+          presets = Object.assign(Object.create(null), res.presets);
         }
       } else {
         const raw = localStorage.getItem('mx2_led_colors');
         if (raw) {
           const parsed = JSON.parse(raw);
           overrides = parsed.overrides || {};
-          presets = parsed.presets || {};
+          presets = Object.assign(Object.create(null), parsed.presets);
         }
       }
     } catch (err) {
@@ -257,7 +247,7 @@
     const n = Object.keys(overrides).length;
     countNoteEl.textContent = n === 0
       ? 'Using default MX2 colors'
-      : `${n} custom LED${n === 1 ? '' : 's'} active (updates live)`;
+      : `${n} custom LED${n === 1 ? '' : 's'} saved`;
   }
 
   function refreshInspector() {
@@ -438,10 +428,11 @@
 
   btnMirror.addEventListener('click', () => {
     let mirrored = 0;
+    const original = {...overrides};
     for (const id of selectedIds) {
       const target = mirrorIdFor(id);
       if (target === null) continue;
-      if (overrides[String(id)]) overrides[String(target)] = { ...overrides[String(id)] };
+      if (original[String(id)]) overrides[String(target)] = { ...original[String(id)] };
       else delete overrides[String(target)];
       mirrored++;
     }
@@ -489,8 +480,12 @@
 
   btnSavePreset.addEventListener('click', () => {
     const name = (presetNameEl.value || '').trim();
-    if (!name) {
+    if (!name || name.length > 32) {
       showMsg('Enter a preset name first.');
+      return;
+    }
+    if (!(name in presets) && Object.keys(presets).length >= 64) {
+      showMsg('You can save up to 64 LED presets.');
       return;
     }
     presets[name] = JSON.parse(JSON.stringify(overrides));

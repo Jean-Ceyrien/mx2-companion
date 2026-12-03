@@ -4,6 +4,7 @@ Wire identities/packing are recovered; visual color policy is this bridge's desi
 """
 from decode_mx2 import Decoder
 import mx2_light_show
+from mx2_led_colors import LED_IDS
 
 PALETTE = {'red': 1, 'orange': 3, 'yellow': 5, 'green': 7, 'cyan': 9,
            'blue': 11, 'purple': 14, 'magenta': 15, 'white': 18}
@@ -79,6 +80,8 @@ class NativeLEDs:
             if 'ledId' in item:
                 c = profile['controls'][item['name']]
                 self.buttons.append((item['ledId'], c['channel'], c['number'], item['name']))
+        self.color_overrides = {}
+        self.synced_pads = set()
         self.meters = [0, 0]
         self.end_warning = [False, False]
         self.level = 2  # Lit brightness (low two bits); idle pads stay at 0.
@@ -154,10 +157,29 @@ class NativeLEDs:
                 payload[led] = 124 + level if led >= 87 else self.color(color, True, level)  # Meters are white.
         return payload
 
+    def apply_color_overrides(self, payload, router):
+        for key, spec in self.color_overrides.items():
+            led = LED_IDS[key]
+            if led in self.synced_pads:
+                continue
+            if 74 <= led < 86:
+                deck, position = divmod(led - 74, 6)
+                if self.end_warning[deck] or router.feedback_cache.get((deck, 32), 0):
+                    continue
+                if self.ring_meter and position not in (0, 5):
+                    continue
+            mode = spec['mode']
+            if mode == 'off':
+                payload[led] = 0
+            elif mode != 'auto' or payload[led]:
+                brightness = {'dim': 0, 'bright': self.level, 'auto': payload[led] & 3}[mode]
+                payload[led] = self.color(spec['color'], True, brightness)
+
     def render(self, router, now):
         if self.light_show(router, now):
             return self.show_frame(now)
         payload = [0] * 105
+        self.synced_pads.clear()
         for led_id, channel, number, name in self.buttons:
             lit = router.last_led.get((channel, number), 0) > 0
             if name.endswith(('.browse.favorite', '.browse.add_to_list',
@@ -175,6 +197,7 @@ class NativeLEDs:
                 if self.hotcue_sync and bank == 0:
                     synced = self.hotcue_color(router.feedback_cache.get((6 + deck, pad), 0))
                     if synced is not None:
+                        self.synced_pads.add(led_id)
                         payload[led_id] = synced
                         continue
                 color = (PALETTE['blue'], (PALETTE['purple'], PALETTE['cyan'], PALETTE['green'], PALETTE['red'])[pad % 4],
@@ -216,4 +239,5 @@ class NativeLEDs:
             count = self.meter_count(self.meters[deck])
             for segment in range(9):
                 payload[87 + deck * 9 + segment] = 124 + self.level if segment < count else 0
+        self.apply_color_overrides(payload, router)
         return payload

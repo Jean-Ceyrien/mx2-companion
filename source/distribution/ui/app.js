@@ -20,11 +20,12 @@ function toast(message) {
 const LAYERS = '#options:not([hidden]), #help:not([hidden]), #confirm-remove:not([hidden]), #controls:not([hidden])';
 const openers = [];
 function openLayer(id) {
-  if (id !== 'show-picker') closeLayer(true);
+  if (id !== 'show-picker' && id !== 'leds') closeLayer(true);
   openers.push(document.activeElement);
   const layer = $(id);
   layer.hidden = false;
   if (id === 'options') $('scrim').hidden = false;
+  if (id === 'leds') $('options').inert = true;
   if (id === 'controls' && !$('cheat-frame').src) $('cheat-frame').src = $('cheat-frame').dataset.src;
   if (id === 'show-picker') { buildPicker(); buildPicker.openedAt = performance.now(); }
   (layer.querySelector('[aria-checked="true"]') || layer.querySelector('[data-close]') || layer).focus({preventScroll: true});
@@ -32,12 +33,14 @@ function openLayer(id) {
 }
 
 function closeLayer(all = false) {
-  const open = !$('show-picker').hidden ? $('show-picker') : document.querySelector(LAYERS);
+  const open = !$('leds').hidden ? $('leds')
+    : !$('show-picker').hidden ? $('show-picker') : document.querySelector(LAYERS);
   if (!open) return false;
   open.hidden = true;
   if (open.id === 'options') $('scrim').hidden = true;
+  if (open.id === 'leds') $('options').inert = false;
   openers.pop()?.focus?.();
-  if (all && open.id === 'show-picker') return closeLayer(true);
+  if (all && ['show-picker', 'leds'].includes(open.id)) return closeLayer(true);
   return true;
 }
 
@@ -151,6 +154,7 @@ function status(state) {
 
 function render(state) {
   lastState = state;
+  $('open-led-colors').hidden = state.connection_mode !== 'native';
   const hardware = state.hardware || {};
   const bridge = state.bridge || {};
   const selected = state.connection_mode === 'midi' ? 'midi' : 'native';
@@ -339,7 +343,18 @@ $('quit-app').onclick = quitApp;
 
 document.addEventListener('keydown', event => {
   const mod = event.metaKey || event.ctrlKey;
-  if (event.key === 'Escape') {
+  if (event.key === 'Tab' && !$('leds').hidden) {
+    const focusable = $('leds').querySelectorAll('button:not(:disabled), select, input');
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  } else if (event.key === 'Escape') {
     if (!$('mapping-menu').hidden) { closeMenu(); $('mapping-menu-button').focus(); }
     else if (!quitting) closeLayer();
   } else if (mod && event.key.toLowerCase() === 'k') {

@@ -15,6 +15,7 @@ import threading
 import time
 
 from mx2_desktop import HOTCUE_MAPPING, command, open_item, resources, user_state, VERSION
+import mx2_led_colors
 import mx2_options
 
 
@@ -71,6 +72,17 @@ class DesktopAPI:
                     'mapping': self.mapping_status(), 'error': self._error,
                     'options': mx2_options.load(user_state() / 'options.json'),
                     'hotcue_sync_available': self._hotcue_sync_available()}
+
+    def get_led_colors(self):
+        return {'ok': True, **mx2_led_colors.load(user_state() / mx2_led_colors.FILENAME)}
+
+    def save_led_colors(self, value):
+        with self._lock:
+            try:
+                mx2_led_colors.save(user_state() / mx2_led_colors.FILENAME, value)
+            except (OSError, ValueError) as error:
+                return {'ok': False, 'message': str(error)}
+        return {'ok': True}
 
     def set_option(self, name, value):
         """Store one validated controller option; the running bridge picks it up live."""

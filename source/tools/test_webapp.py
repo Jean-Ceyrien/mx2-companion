@@ -49,6 +49,16 @@ class WebAppTests(unittest.TestCase):
         self.api._started = time.time() - 20
         return process
 
+    def test_led_presets_are_validated_and_persisted(self):
+        configuration = {'overrides': {'21': {'color': 3, 'mode': 'auto'}},
+                         'presets': {'Amber': {'21': {'color': 4, 'mode': 'bright'}}}}
+        self.assertTrue(self.api.save_led_colors(configuration)['ok'])
+        self.assertEqual(self.api.get_led_colors(), {'ok': True, **configuration})
+        for led, color in [('86', 3), ('21', True), ('21', -1)]:
+            malformed = {'overrides': {led: {'color': color, 'mode': 'auto'}}, 'presets': {}}
+            self.assertFalse(self.api.save_led_colors(malformed)['ok'])
+        self.assertEqual(self.api.get_led_colors(), {'ok': True, **configuration})
+
     def write_status(self, **overrides):
         status = dict(pid=12345, updated_unix_time=time.time(), ready=True, running=True,
                       hid_connected=True, native_mode_confirmed=True,

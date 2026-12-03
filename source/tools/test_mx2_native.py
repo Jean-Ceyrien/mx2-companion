@@ -150,6 +150,27 @@ class ColorTests(unittest.TestCase):
         self.leds.apply_options(dict(options, hotcue_sync='off'))
         self.assertEqual(self.leds.render(self.router, 0)[50], baseline[50])
 
+    def test_custom_colors_preserve_hardware_indicators_and_djay_sync(self):
+        self.leds.color_overrides = {
+            '4': {'color': 9, 'mode': 'auto'},
+            '20': {'color': 15, 'mode': 'bright'},
+            '30': {'color': 11, 'mode': 'dim'},
+            '74': {'color': 7, 'mode': 'off'},
+            '75': {'color': 14, 'mode': 'bright'},
+        }
+        self.assertEqual(self.leds.render(self.router, 0)[4], 38)
+        self.assertEqual(self.leds.render(self.router, 0)[20], 62)
+        self.assertEqual(self.leds.render(self.router, 0)[30], 44)
+        self.assertEqual(self.leds.render(self.router, 0)[74:76], [0, 58])
+        self.leds.apply_options({'hotcue_sync': 'on', 'jog_ring': 'meter',
+                                 'idle_show': 'on', 'show_mode': 1})
+        self.router.feedback(0x96, [0, 71])
+        self.leds.feedback(0x9e, [2, 127])
+        self.assertEqual(self.leds.render(self.router, 0)[20], 50)
+        self.assertEqual(self.leds.render(self.router, 0)[74:76], [6, 0])
+        self.router.show_requested = True
+        self.assertEqual(self.leds.render(self.router, 1), self.leds.show_frame(1))
+
     def test_idle_show_temporarily_overrides_synced_colors(self):
         self.router.feedback(0x96, [0, 71])
         self.leds.apply_options({'hotcue_sync': 'on', 'idle_show': 'on', 'show_mode': 1})

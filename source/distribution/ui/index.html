@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><link rel="icon" href="app-icon.png"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Connect the Traktor MX2 to djay Pro with guided setup and an interactive control reference."><title>MX2 Companion for djay Pro</title><link rel="stylesheet" href="style.css"></head>
+<head><meta charset="utf-8"><link rel="icon" href="app-icon.png"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Connect the Traktor MX2 to djay Pro with guided setup and an interactive control reference."><title>MX2 Companion for djay Pro</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="leds.css"></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8" cy="12" r="2.5"/><circle cx="16" cy="12" r="2.5"/></symbol>
@@ -75,6 +75,7 @@
 
 <aside class="sheet" id="options" role="dialog" aria-modal="true" aria-labelledby="options-title" hidden>
  <header class="sheet-head"><h2 id="options-title">Options</h2><button class="icon-button" data-close type="button" aria-label="Close options"><svg><use href="#i-close"/></svg></button></header>
+ <button class="secondary" type="button" id="open-led-colors" data-open="leds">Customize LED colors</button>
  <div class="sheet-body">
   <p class="sheet-intro">Changes apply instantly while the connection runs. Defaults keep the tested behavior.</p>
   <h3>Lights <small>Native mode</small></h3>
@@ -142,5 +143,69 @@
 </section>
 
 <div id="quit-overlay" class="dialog-wrap" hidden><section id="quit-dialog" class="dialog" role="dialog" aria-modal="true" aria-labelledby="quit-title" aria-describedby="quit-message"><h2 id="quit-title">Shutting down</h2><p id="quit-message" role="status" aria-live="polite">Preparing to stop…</p><div id="quit-progress" class="quit-progress" role="progressbar" aria-label="Shutdown progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="quit-progress-fill"></span></div><ol class="quit-steps"><li id="quit-step-bridge">djay connection</li><li id="quit-step-monitor">Controller monitor</li><li id="quit-step-final">Application</li></ol></section></div>
+ <section id="leds" class="controls-overlay leds-view" role="dialog" aria-modal="true" aria-labelledby="leds-title" hidden>
+  <div class="leds-header">
+   <div><h2 id="leds-title">LED colors</h2><p>Select LEDs to customize in Native mode. djay Hot Cue sync, loop indicators and the light show take priority.</p></div>
+   <div class="leds-toolbar"><button type="button" data-close>Close</button>
+    <select id="leds-theme-select" aria-label="Apply theme or preset"><option value="">Apply theme / preset…</option></select>
+    <button type="button" id="leds-reset-all" class="leds-danger">Reset all</button>
+   </div>
+  </div>
+  <div class="leds-workspace">
+   <div class="leds-stage">
+    <div class="leds-stage-bar"><span>Click to select · Shift-click for multi-select</span></div>
+    <div class="leds-board-wrap">
+     <div id="leds-board" class="leds-board">
+      <img src="mx2.png" alt="Traktor Kontrol MX2 top-down LED layout">
+      <span class="leds-strip-label left">Left Undercarriage</span>
+      <span class="leds-strip-label right">Right Undercarriage</span>
+     </div>
+    </div>
+   </div>
+   <aside class="leds-inspector" aria-label="LED color controls">
+    <div class="leds-sel-card">
+     <div id="leds-sel-meta" class="leds-sel-meta">SELECT AN LED</div>
+     <div id="leds-sel-title" class="leds-sel-title">Click any button or strip</div>
+     <div id="leds-sel-sub" class="leds-sel-sub">Hold Shift to multi-select several LEDs at once.</div>
+    </div>
+    <div>
+     <span class="leds-group-label">Quick Select Group</span>
+     <div class="leds-quick-select">
+      <button type="button" class="leds-chip" data-group="deckA">Deck A</button>
+      <button type="button" class="leds-chip" data-group="deckB">Deck B</button>
+      <button type="button" class="leds-chip" data-group="padsA">Pads A</button>
+      <button type="button" class="leds-chip" data-group="padsB">Pads B</button>
+      <button type="button" class="leds-chip" data-group="mixer">Mixer</button>
+      <button type="button" class="leds-chip" data-group="under">Undercarriage</button>
+     </div>
+    </div>
+    <div>
+     <span class="leds-group-label">Hardware Color</span>
+     <div id="leds-swatches" class="leds-swatches"></div>
+    </div>
+    <div>
+     <span class="leds-group-label">LED Mode</span>
+     <div class="leds-modes">
+      <button type="button" class="led-mode-btn" data-mode="auto">Auto (On/Off)</button>
+      <button type="button" class="led-mode-btn" data-mode="bright">Always Bright</button>
+      <button type="button" class="led-mode-btn" data-mode="dim">Always Dim</button>
+      <button type="button" class="led-mode-btn" data-mode="off">Always Off</button>
+     </div>
+    </div>
+    <div class="leds-actions">
+     <button type="button" id="leds-mirror" disabled>Mirror deck</button>
+     <button type="button" id="leds-reset-one" disabled>Reset LED</button>
+    </div>
+    <div>
+     <span class="leds-group-label">Save Current Layout</span>
+     <div class="leds-preset-row">
+      <input type="text" id="leds-preset-name" aria-label="Preset name" placeholder="Preset name…" maxlength="32">
+      <button type="button" id="leds-save-preset">Save</button>
+     </div>
+    </div>
+    <div id="leds-count-note" class="leds-count-note">Using default MX2 colors</div>
+   </aside>
+  </div>
+ </section>
 <div id="toast" role="status" hidden></div>
-<script src="light-show.js"></script><script src="app.js"></script></body></html>
+<script src="light-show.js"></script><script src="app.js"></script><script src="leds.js"></script></body></html>

@@ -27,7 +27,7 @@ function show(name) {
     if (button.dataset.nav === name) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
   });
   if (name === 'controls' && !$('cheat-frame').src) $('cheat-frame').src = $('cheat-frame').dataset.src;
-  if (name === 'show') { buildPicker(); animate(); }
+  if (name === 'show') buildPicker();
   closeMenu();
 }
 
@@ -126,18 +126,38 @@ function renderPicker() {
   $('studio-name').textContent = LightShow.name(shown);
   $('studio-blurb').textContent = LightShow.BLURBS[shown];
   $('studio-state').textContent = shown === showMode() ? 'Selected' : 'Preview. Click to select it.';
+  animate();
 }
 
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 function animate() {
-  if (animate.running) return;
-  animate.running = true;
+  if (page !== 'show' || document.hidden || animate.running) return;
+  const canvas = $('show-big');
+  let lastFrame = -Infinity;
   const tick = now => {
-    if (page !== 'show') { animate.running = false; return; }
-    LightShow.draw($('show-big'), previewMode ?? showMode(), now / 1000, photo);
-    requestAnimationFrame(tick);
+    animate.running = false;
+    if (page !== 'show' || document.hidden) return;
+    if (now - lastFrame >= 1000 / 30 - 1) {
+      const width = Math.min(960, Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 1.5)));
+      if (width && canvas.width !== width) {
+        canvas.width = width;
+        canvas.height = Math.round(width * 9 / 16);
+      }
+      LightShow.draw(canvas, previewMode ?? showMode(), reducedMotion.matches ? 1 : now / 1000, photo);
+      lastFrame = now;
+    }
+    if (!reducedMotion.matches) {
+      animate.running = true;
+      requestAnimationFrame(tick);
+    }
   };
+  animate.running = true;
   requestAnimationFrame(tick);
 }
+document.addEventListener('visibilitychange', animate);
+reducedMotion.addEventListener('change', animate);
+photo.addEventListener('load', animate);
+LightShow.GLOW?.addEventListener('load', animate);
 
 function closeMenu() {
   $('mapping-menu').hidden = true;
@@ -279,8 +299,21 @@ $('cheat-frame').addEventListener('load', () => sendOptions(true));
 async function poll() {
   if (quitting || polling || !api()) return;
   polling = true;
-  try { render(await api().get_state()); }
-  catch (error) { $('footer-status').textContent = 'Waiting for the companion service.'; }
+  try {
+    const state = await api().get_state();
+    const {hardware = {}, bridge = {}, ...displayed} = state;
+    // Transport counters and event timestamps can change even when no displayed state changes.
+    const key = JSON.stringify([displayed, status(state), hardware.connected, hardware.mode,
+      hardware.stale, bridge.running, bridge.ready, bridge.fresh, stopRequested]);
+    lastState = state;
+    if (key !== poll.lastKey) {
+      render(state);
+      poll.lastKey = key;
+    }
+  } catch (error) {
+    poll.lastKey = null;
+    $('footer-status').textContent = 'Waiting for the companion service.';
+  }
   finally { polling = false; }
 }
 

@@ -100,6 +100,7 @@
   let presets = Object.create(null);
   let selectedIds = new Set();
   let saveTimer = null;
+  let selectedColorName = '';
 
   const boardEl = document.getElementById('leds-board');
   const swatchesEl = document.getElementById('leds-swatches');
@@ -210,34 +211,45 @@
   }
 
   function refreshSpot(ledId) {
-    const spot = boardEl.querySelector(`.led-spot[data-led-id="${ledId}"]`);
+    const spot = spots.get(ledId);
     if (spot) spot.setAttribute('aria-pressed', String(selectedIds.has(ledId)));
   }
 
   // The board as the MX2 shows it, painted by the light show engine: every LED lit in its saved or classic color.
   // A selection keeps its real look with a white outline; the other LEDs fade back.
   const canvasEl = boardEl.querySelector('canvas');
+  const windowsWorkspace = document.documentElement.dataset.edition === 'windows';
   const photoEl = boardEl.querySelector('img');
+  const hoverEl = boardEl.querySelector('.leds-hover');
   const marqueeEl = boardEl.querySelector('.leds-marquee');
-  const hintEl = document.getElementById('leds-hint');
-  const HINT = hintEl.textContent;
   let hoverId = null;
+  let paintFrame = null;
+  const spots = new Map();
+  const hitRects = LightShow.PHOTO.slice(0, 86).map(([x, y, w, h], led) => {
+    const width = led >= 74 ? 24 : Math.max(w + 8, 18);
+    const height = Math.max(h + 8, 18);
+    return [x - width / 2, y - height / 2, width, height];
+  });
 
-  function rectOf(led) {  // Hit and outline box of an LED in the 1280x720 frame.
-    const [x, y, w, h] = LightShow.PHOTO[led];
-    const bw = led >= 74 ? 24 : Math.max(w + 8, 18), bh = Math.max(h + 8, 18);
-    return [x - bw / 2, y - bh / 2, bw, bh];
+  function positionBox(element, [x, y, width, height]) {
+    Object.assign(element.style, {
+      left: x / 12.8 + '%', top: y / 7.2 + '%', width: width / 12.8 + '%', height: height / 7.2 + '%',
+    });
   }
+
   function ledAt(px, py) {
     for (const item of ledItems) {
-      const [x, y, w, h] = rectOf(item.ledId);
+      const [x, y, w, h] = hitRects[item.ledId];
       if (px >= x && px <= x + w && py >= y && py <= y + h) return item.ledId;
     }
     return null;
   }
 
   function paintBoard() {
-    const w = Math.round(boardEl.clientWidth * devicePixelRatio), h = Math.round(w * 720 / 1280);
+    paintFrame = null;
+    const ratio = Math.min(devicePixelRatio, 1.5);
+    const w = Math.min(1280, Math.round(boardEl.clientWidth * ratio));
+    const h = Math.round(w * 720 / 1280);
     if (!w) return;
     if (canvasEl.width !== w) Object.assign(canvasEl, { width: w, height: h });
     const focus = selectedIds.size > 0, lit = {};
@@ -246,30 +258,38 @@
       lit[led] = cfg?.mode === 'off' ? null
         : [cfg?.color ?? DEFAULT_COLOR[led], cfg?.mode !== 'dim', focus && !selectedIds.has(led) ? 0.25 : 1];
     }
-    LightShow.paint(canvasEl, lit, photoEl);
+    LightShow.paint(canvasEl, lit, photoEl, windowsWorkspace ? 0.32 : 0.62);
     const ctx = canvasEl.getContext('2d'), k = w / 1280;
     ctx.save();
     Object.assign(ctx, { globalCompositeOperation: 'source-over', globalAlpha: 1, shadowBlur: 0 });
-    const hover = hoverId !== null && !selectedIds.has(hoverId) ? [hoverId] : [];
-    for (const [ids, color, width] of [[selectedIds, '#fff', 1.6], [hover, 'rgba(255,255,255,.5)', 1.2]]) {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = width * devicePixelRatio;
-      for (const led of ids) {
-        const [x, y, bw, bh] = rectOf(led);
-        ctx.beginPath();
-        ctx.roundRect(x * k, y * k, bw * k, bh * k, Math.min(bw, bh) * k / 2.5);
-        ctx.stroke();
-      }
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.6 * ratio;
+    ctx.beginPath();
+    for (const led of selectedIds) {
+      const [x, y, bw, bh] = hitRects[led];
+      ctx.roundRect(x * k, y * k, bw * k, bh * k, Math.min(bw, bh) * k / 2.5);
     }
+    ctx.stroke();
     ctx.restore();
   }
-  new ResizeObserver(paintBoard).observe(boardEl);
-  photoEl.addEventListener('load', paintBoard);
-  LightShow.GLOW?.addEventListener('load', paintBoard);
+
+  function schedulePaint() {
+    if (paintFrame === null) paintFrame = requestAnimationFrame(paintBoard);
+  }
+  new ResizeObserver(schedulePaint).observe(boardEl);
+  photoEl.addEventListener('load', schedulePaint);
+  LightShow.GLOW?.addEventListener('load', schedulePaint);
+
+  function updateHover(hit) {
+    hoverId = hit;
+    boardEl.style.cursor = hit === null ? '' : 'pointer';
+    hoverEl.hidden = hit === null || selectedIds.has(hit);
+    if (!hoverEl.hidden) positionBox(hoverEl, hitRects[hit]);
+  }
 
   function refreshAllSpots() {
     for (const item of ledItems) refreshSpot(item.ledId);
-    paintBoard();
+    schedulePaint();
     const n = Object.keys(overrides).filter(id => id !== '86').length;
     countNoteEl.textContent = n === 0
       ? 'Using the classic MX2 colors.'
@@ -278,6 +298,7 @@
   function refreshSelection() {
     refreshAllSpots();
     refreshInspector();
+    hoverEl.hidden = hoverId === null || selectedIds.has(hoverId);
   }
 
   // Click selects one LED, click it again to deselect. Shift, Cmd or Ctrl adds or removes. Drag draws a box
@@ -287,45 +308,47 @@
     return [(ev.clientX - r.left) / r.width * 1280, (ev.clientY - r.top) / r.height * 720];
   };
   const deckName = item => item.deck === 'Mixer' ? 'mixer' : 'deck ' + item.deck;
+  const selectionBox = ([sx, sy], [x, y]) =>
+    [Math.min(sx, x), Math.min(sy, y), Math.abs(x - sx), Math.abs(y - sy)];
   let drag = null;
   boardEl.addEventListener('pointerdown', ev => {
     if (ev.button !== 0) return;
     const additive = ev.shiftKey || ev.metaKey || ev.ctrlKey;
     drag = { start: framePoint(ev), base: additive ? new Set(selectedIds) : new Set(), additive, moved: false };
+    updateHover(null);
     boardEl.setPointerCapture(ev.pointerId);
   });
   boardEl.addEventListener('pointermove', ev => {
     const [px, py] = framePoint(ev);
     if (!drag) {
       const hit = ledAt(px, py);
-      if (hit !== hoverId) {
-        hoverId = hit;
-        boardEl.style.cursor = hit === null ? 'crosshair' : 'pointer';
-        hintEl.textContent = hit === null ? HINT : `${ledById[hit].label}, ${deckName(ledById[hit])}`;
-        paintBoard();
-      }
+      if (hit !== hoverId) updateHover(hit);
       return;
     }
     const [sx, sy] = drag.start;
     if (!drag.moved && Math.hypot(px - sx, py - sy) < 6) return;
     drag.moved = true;
-    const [x0, x1, y0, y1] = [Math.min(sx, px), Math.max(sx, px), Math.min(sy, py), Math.max(sy, py)];
-    Object.assign(marqueeEl.style, { display: 'block', left: x0 / 12.8 + '%', top: y0 / 7.2 + '%',
-      width: (x1 - x0) / 12.8 + '%', height: (y1 - y0) / 7.2 + '%' });
-    selectedIds = new Set(drag.base);
-    for (const item of ledItems) {
-      const [x, y] = LightShow.PHOTO[item.ledId];
-      if (x >= x0 && x <= x1 && y >= y0 && y <= y1) selectedIds.add(item.ledId);
-    }
-    refreshSelection();
+    marqueeEl.style.display = 'block';
+    positionBox(marqueeEl, selectionBox(drag.start, [px, py]));
   });
   const endDrag = ev => {
     if (!drag) return;
-    const { moved, additive } = drag;
+    const { start, base, moved, additive } = drag;
     drag = null;
     marqueeEl.style.display = 'none';
-    if (moved || ev.type === 'pointercancel') return;
-    const hit = ledAt(...framePoint(ev));
+    if (ev.type !== 'pointerup') return;
+    const point = framePoint(ev);
+    const hit = ledAt(...point);
+    if (moved) {
+      const [left, top, width, height] = selectionBox(start, point);
+      for (const item of ledItems) {
+        const [x, y] = LightShow.PHOTO[item.ledId];
+        if (x >= left && x <= left + width && y >= top && y <= top + height) base.add(item.ledId);
+      }
+      selectedIds = base;
+      refreshSelection();
+      return;
+    }
     if (hit === null) {
       if (!additive) selectedIds = new Set();
     } else if (additive) {
@@ -334,15 +357,15 @@
     } else {
       selectedIds = selectedIds.size === 1 && selectedIds.has(hit) ? new Set() : new Set([hit]);
     }
+    updateHover(hit);
     refreshSelection();
   };
   boardEl.addEventListener('pointerup', endDrag);
   boardEl.addEventListener('pointercancel', endDrag);
+  boardEl.addEventListener('lostpointercapture', endDrag);
   boardEl.addEventListener('pointerleave', () => {
     if (drag || hoverId === null) return;
-    hoverId = null;
-    hintEl.textContent = HINT;
-    paintBoard();
+    updateHover(null);
   });
   document.addEventListener('keydown', ev => {
     if (ev.key !== 'Escape' || !selectedIds.size || document.getElementById('page-leds').hidden) return;
@@ -383,13 +406,16 @@
       selTitleEl.textContent = `${ids.length} LEDs`;
       selSubEl.textContent = 'A color or behavior applies to all of them.';
     }
-    colorNameEl.textContent = hasSel ? (activeColor === null ? 'Mixed' : PALETTE_BY_ENUM[activeColor]?.name || '') : '';
+    selectedColorName = hasSel ? (activeColor === null ? 'Mixed' : PALETTE_BY_ENUM[activeColor]?.name || '') : '';
+    colorNameEl.textContent = selectedColorName;
     modeNoteEl.textContent = hasSel && activeMode ? MODE_NOTES[activeMode] : '';
 
     swatchesEl.querySelectorAll('.led-swatch').forEach(btn => {
+      btn.disabled = !hasSel;
       btn.setAttribute('aria-pressed', String(hasSel && Number(btn.dataset.color) === activeColor));
     });
     document.querySelectorAll('.led-mode-btn').forEach(btn => {
+      btn.disabled = !hasSel;
       btn.setAttribute('aria-pressed', String(hasSel && btn.dataset.mode === activeMode));
     });
   }
@@ -425,9 +451,11 @@
       btn.title = c.name;
       btn.setAttribute('aria-label', c.name);
       btn.style.setProperty('--swatch', c.hex);
+      const [red, green, blue] = c.hex.slice(1).match(/../g).map(channel => parseInt(channel, 16));
+      btn.style.setProperty('--check-ink', red * .299 + green * .587 + blue * .114 > 140 ? '#101317' : '#fff');
       btn.addEventListener('click', () => applyColorToSelection(c.enum));
       btn.addEventListener('pointerenter', () => { if (selectedIds.size) colorNameEl.textContent = c.name; });
-      btn.addEventListener('pointerleave', refreshInspector);
+      btn.addEventListener('pointerleave', () => { colorNameEl.textContent = selectedColorName; });
       swatchesEl.appendChild(btn);
     }
   }
@@ -437,14 +465,14 @@
     ledItems = items;
     ledById = Object.fromEntries(items.map(it => [it.ledId, it]));
     boardEl.querySelectorAll('.led-spot').forEach(el => el.remove());
+    spots.clear();
     for (const item of items) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'led-spot';
       btn.dataset.ledId = String(item.ledId);
       btn.setAttribute('aria-label', `${item.label}, ${deckName(item)}`);
-      const [x, y, w, h] = rectOf(item.ledId);
-      Object.assign(btn.style, { left: x / 12.8 + '%', top: y / 7.2 + '%', width: w / 12.8 + '%', height: h / 7.2 + '%' });
+      positionBox(btn, hitRects[item.ledId]);
       btn.addEventListener('click', ev => {
         if (selectedIds.has(item.ledId)) selectedIds.delete(item.ledId);
         else if (ev.shiftKey) selectedIds.add(item.ledId);
@@ -452,6 +480,7 @@
         refreshSelection();
       });
       boardEl.appendChild(btn);
+      spots.set(item.ledId, btn);
     }
   }
 

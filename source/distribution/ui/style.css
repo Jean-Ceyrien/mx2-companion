@@ -207,6 +207,7 @@ div.option .secondary{flex:none}
 @keyframes toast-in{from{opacity:0;transform:translate(-50%,8px)}}
 
 @media(max-width:1060px){
+  .app{grid-template-columns:168px minmax(0,1fr)}
   .page{padding:0 var(--s5) var(--s5)}
   h1{font-size:34px}
   .facts{grid-template-columns:1fr 1fr}
@@ -221,6 +222,9 @@ div.option .secondary{flex:none}
   .facts,.show-layout{grid-template-columns:1fr}
   .page-head{flex-direction:column;align-items:flex-start}
   #toast{left:50%;max-width:calc(100vw - 32px)}
+}
+@media(max-height:600px){
+  .sidebar-top,.pagebar{height:34px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .foot-version{display:flex;flex-direction:column;gap:2px}

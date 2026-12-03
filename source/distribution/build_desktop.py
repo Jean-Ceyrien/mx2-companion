@@ -28,7 +28,7 @@ def run(args):
 
 def guide():
     docs = ROOT / 'distribution/docs'
-    sections = ''.join('<details><summary>' + html.escape(title) + '</summary><pre>' + html.escape((docs / filename).read_text()) + '</pre></details>'
+    sections = ''.join('<details><summary>' + html.escape(title) + '</summary><pre>' + html.escape((docs / filename).read_text(encoding='utf-8')) + '</pre></details>'
                        for filename, title in [('README.md', 'Setup and troubleshooting'), ('CONTROL-GUIDE.md', 'All controls'), ('VALIDATION.md', 'Tested features and limitations'), ('HOT-CUE-SYNC.md', 'Optional Hot Cue color sync')])
     (docs / 'START-HERE.html').write_text('''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>MX2 for djay — Start here</title><style>body{font:18px/1.6 system-ui;background:#f4f6fa;color:#172439;max-width:850px;margin:32px auto;padding:24px}h1{font-size:38px}li{margin:12px 0}details{background:white;border-radius:8px;padding:18px;margin:18px 0}summary{cursor:pointer;font-weight:bold}pre{white-space:pre-wrap;font:16px/1.6 system-ui;overflow-wrap:anywhere}</style><h1>MX2 for djay</h1><p>Keep the companion app open while mixing. No Terminal is needed in the packaged Mac app.</p><ol><li>Choose Native or MIDI in Companion and use the same mode on the MX2. Press both SHIFT buttons together once to change the hardware mode.</li><li>Open <b>MX2 Companion</b> and click <b>Start connection</b>.</li><li>Next to <b>djay mapping</b>, click <b>Install</b> if it is not installed. Confirm in djay, quit and reopen djay once while Companion stays open, then select <b>MX2 for djay</b> and the mapping for your selected connection mode: Native RGB or Visual Complete on Mac.</li><li>Disable the direct <b>Traktor MX2</b> MIDI connection in djay.</li><li>Set MX2 main audio to channels <b>1–2</b>, headphones to <b>3–4</b>. For previewing only one deck: manual cue selection, CUE MIX toward CUE.</li></ol><p>The power button at the top right (<b>Stop and quit</b>) shows shutdown progress, stops the bridge and device monitor, then closes Companion. djay Pro stays open.</p><p><b>Mac:</b> Apple Silicon build. Intel needs a separate build. <b>Windows:</b> preview source/build path, not hardware validated. Create one loopMIDI bus named <b>MX2 for djay</b>. Use the Windows RGB mapping.</p><p>For momentary FX4, turn off the effect's HOLD option in djay. Both SHIFT buttons together switch the hardware mode; do not press them together while mixing.</p>''' + sections + '</html>')
 
@@ -44,7 +44,8 @@ def main():
         sparkle = sparkle_build.configuration(options, version, sys.platform)
     except (OSError, ValueError) as error:
         parser.error(str(error))
-    name = NAME if version.endswith('-preview') else 'MX2 Companion'
+    windows = sys.platform == 'win32'
+    name = 'MX2 Companion for Windows' if windows else NAME if version.endswith('-preview') else 'MX2 Companion'
     if sys.platform not in ('darwin', 'win32'):
         raise SystemExit('Build this application on macOS or Windows.')
     guide()
@@ -79,6 +80,9 @@ def main():
         shutil.copy2(ROOT / 'mappings' / (mapping + '.djayMidiMapping'), stage / 'mappings')
     shutil.copytree(licenses, stage / 'distribution/licenses', dirs_exist_ok=True)
     shutil.copytree(ROOT / 'distribution/ui', stage / 'distribution/ui', dirs_exist_ok=True)
+    windows_entry = ROOT / 'tools/mx2_windows_desktop.py'
+    if windows:
+        run([sys.executable, windows_entry, '--stage-ui', stage / 'distribution/ui'])
     for path in (ROOT / 'distribution/docs').iterdir():
         if path.is_file(): shutil.copy2(path, stage / 'distribution/docs')
     dist_dir = Path(tempfile.mkdtemp(prefix='mx2-desktop-build-'))
@@ -96,8 +100,8 @@ def main():
         args += ['--osx-bundle-identifier', sparkle_build.TEST_ID if version.endswith('-preview') else sparkle_build.APP_ID]
     else:
         args += ['--hidden-import', 'mido.backends.rtmidi', '--collect-all', 'hid', '--collect-all', 'rtmidi']
-    args += [str(ROOT / 'tools/mx2_desktop.py')]
-    if sys.platform == 'win32':
+    args += [str(windows_entry if windows else ROOT / 'tools/mx2_desktop.py')]
+    if windows:
         # Console-mode worker keeps JSON stdin/stdout; GUI spawns it with CREATE_NO_WINDOW.
         worker_args = list(args)
         worker_args.remove('--windowed')
@@ -106,8 +110,10 @@ def main():
     run(args)
     if sys.platform == 'win32':
         shutil.copytree(dist_dir / 'MX2BridgeWorker', dist_dir / name / 'MX2BridgeWorker', dirs_exist_ok=True)
-    tag = ('macOS-' if sys.platform == 'darwin' else 'Windows-') + platform.machine()
-    package = release / ('MX2-Companion-' + version + '-' + tag)
+    tag = ('Windows-' + sysconfig.get_platform().removeprefix('win-')
+           if windows else 'macOS-' + platform.machine())
+    suffix = '-workspace' if windows else ''
+    package = release / ('MX2-Companion-' + version + '-' + tag + suffix)
     package.mkdir(exist_ok=True)
     product = dist_dir / (name + '.app' if sys.platform == 'darwin' else name)
     destination = package / product.name

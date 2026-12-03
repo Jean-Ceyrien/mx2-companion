@@ -113,7 +113,7 @@ def main():
     run()
 
 
-if __name__ == '__main__':
+def dispatch(launch, check):
     if '--portable-transport' in sys.argv:
         from mx2_portable_transport import main as transport_main
         sys.exit(transport_main())
@@ -122,10 +122,14 @@ if __name__ == '__main__':
     elif '--bridge-worker-midi' in sys.argv:
         sys.exit(worker('midi'))
     elif '--self-check' in sys.argv:
-        result = self_check()
+        result = check()
         if '--check-output' in sys.argv:
             Path(sys.argv[sys.argv.index('--check-output') + 1]).write_text(json.dumps(result))
         elif sys.stdout is not None:
             print(json.dumps(result))
     else:
-        main()
+        launch()
+
+
+if __name__ == '__main__':
+    dispatch(main, self_check)

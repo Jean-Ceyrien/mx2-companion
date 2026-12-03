@@ -269,7 +269,7 @@ class WebAppTests(unittest.TestCase):
             self.assertTrue(self.api.get_state()['mapping_opened'])
 
     def test_matching_installed_mapping_does_not_reimport(self):
-        title = 'Traktor MX2 - Native RGB.djayMidiMapping'
+        title = self.api._mapping_name() + '.djayMidiMapping'
         source = self.root / 'mappings' / title
         mapping = dict(endpointName='MX2 for djay', controls=[dict(keyPath='mixer.crossfade')], outputs=[])
         source.write_bytes(plistlib.dumps(mapping))

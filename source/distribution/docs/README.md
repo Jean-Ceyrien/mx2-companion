@@ -30,7 +30,7 @@ At the MIX end of CUE MIX, the headphones play the main output. In the middle th
 
 ## Windows setup: testing required
 
-The Windows source and build instructions are provided for testing. They are not a verified, ready-to-use Windows release yet. The executable must be built on Windows using the supplied PowerShell build process. Native HID access, djay's MIDI feedback routing, and audio channels must be checked on real Windows hardware before describing Windows as supported.
+Extract the Windows workspace ZIP and open **MX2 Companion for Windows.exe** inside the app folder. Keep the app folder together with its worker and libraries. The Windows build uses its own resizable workspace with the controller above the color palette and a **Presets** dialog for saving and resetting colors. The supplied PowerShell script builds it on Windows. Native HID access, MIDI feedback routing and audio channels still need a Windows hardware test.
 
 Install and run loopMIDI. Create **one port named exactly `MX2 for djay`**, then start the Windows bridge. Click **Import mapping**, confirm the import, and select that virtual device with the supplied Windows-specific mapping in djay. The bridge uses the bus's matching input/output names and filters input echoes; the Windows mapping reserves separate MIDI channels for feedback. Use the Windows mapping included with that build, not the Mac file.
 

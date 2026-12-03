@@ -429,7 +429,7 @@ def show_traffic_lights(window):
     AppHelper.callAfter(apply)
 
 
-def run():
+def run(ui_page=None, title='MX2 Companion', width=1240, height=820, min_size=(900, 640)):
     import webview
     from mx2_device_monitor import DeviceMonitor
     transport = (command('--portable-transport') if sys.platform == 'win32' else
@@ -444,8 +444,8 @@ def run():
     api = DesktopAPI(monitor, installer)
     monitor.start()
     mac = sys.platform == 'darwin'
-    window = webview.create_window('MX2 Companion', str(resources() / 'distribution/ui/index.html'),
-                                   js_api=api, width=1240, height=820, min_size=(900, 640),
+    window = webview.create_window(title, str(ui_page or resources() / 'distribution/ui/index.html'),
+                                   js_api=api, width=width, height=height, min_size=min_size,
                                    background_color='#101317', text_select=False,
                                    frameless=mac, easy_drag=False)
     api._window = window

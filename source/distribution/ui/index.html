@@ -113,16 +113,22 @@
    <div class="leds-workspace">
     <div class="leds-stage">
      <div class="leds-board-wrap">
-      <div id="leds-board" class="leds-board"><img src="mx2.png" alt=""><canvas role="img" aria-label="Traktor MX2 with its LED colors"></canvas><div class="leds-marquee" aria-hidden="true"></div></div>
+      <div id="leds-board" class="leds-board"><img src="mx2.png" alt=""><canvas role="img" aria-label="Traktor MX2 with its LED colors"></canvas><div class="leds-hover" aria-hidden="true" hidden></div><div class="leds-marquee" aria-hidden="true"></div></div>
      </div>
-     <p class="leds-hint" id="leds-hint">Click an LED to select it, or drag a box around several. Shift adds to the selection, Escape clears it.</p>
+     <p class="leds-hint">Click an LED, drag to select several, or choose a group. Shift adds to the selection.</p>
     </div>
     <aside class="leds-inspector is-empty" aria-label="LED color controls">
-     <div class="leds-sel">
-      <div><h2 id="leds-sel-title" class="leds-sel-title">Nothing selected</h2><p id="leds-sel-sub" class="leds-sel-sub">Click an LED, or drag across the controller to select several.</p></div>
-      <button type="button" class="leds-clear" id="leds-clear" hidden>Clear</button>
+     <div class="leds-editor">
+      <div class="leds-sel">
+       <div><h2 id="leds-sel-title" class="leds-sel-title">Nothing selected</h2><p id="leds-sel-sub" class="leds-sel-sub">Click an LED, or drag across the controller to select several.</p></div>
+       <button type="button" class="leds-clear" id="leds-clear" hidden>Clear</button>
+      </div>
+      <div class="leds-section leds-palette needs-sel">
+       <span class="leds-label">Color <b id="leds-color-name"></b></span>
+       <div id="leds-swatches" class="leds-swatches"></div>
+      </div>
      </div>
-     <div class="leds-section">
+     <div class="leds-section leds-groups">
       <span class="leds-label">Select</span>
       <div class="leds-quick-select">
        <button type="button" class="leds-chip" data-group="all">All</button>
@@ -134,11 +140,7 @@
        <button type="button" class="leds-chip" data-group="under">Side lights</button>
       </div>
      </div>
-     <div class="leds-section needs-sel">
-      <span class="leds-label">Color <b id="leds-color-name"></b></span>
-      <div id="leds-swatches" class="leds-swatches"></div>
-     </div>
-     <div class="leds-section needs-sel">
+     <div class="leds-section leds-behavior needs-sel">
       <span class="leds-label">Behavior</span>
       <div class="leds-modes">
        <button type="button" class="led-mode-btn" data-mode="auto">Follows djay</button>

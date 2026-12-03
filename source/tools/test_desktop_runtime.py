@@ -33,8 +33,9 @@ class DesktopRuntimeTests(unittest.TestCase):
                 self.assertEqual(Path(result[0]), Path('/Apps/MX2BridgeWorker/MX2BridgeWorker.exe'))
                 self.assertEqual(result[1], '--bridge-worker')
             with patch.object(sys, 'executable', '/Apps/MX2BridgeWorker/MX2BridgeWorker.exe'):
-                self.assertEqual(desktop.command('--portable-transport'),
-                                 ['/Apps/MX2BridgeWorker/MX2BridgeWorker.exe', '--portable-transport'])
+                executable, mode = desktop.command('--portable-transport')
+                self.assertEqual(Path(executable), Path('/Apps/MX2BridgeWorker/MX2BridgeWorker.exe'))
+                self.assertEqual(mode, '--portable-transport')
 
     def test_windowed_worker_opens_diagnostic_stream(self):
         with tempfile.TemporaryDirectory() as temporary:

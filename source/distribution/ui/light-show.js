@@ -264,13 +264,15 @@ const LightShow = (() => {
 
   // The photo, darkened once per size: only the controller is dimmed, around it stays clear for the underglow.
   let dimmed = null;
-  function dim(photo, w, h) {
-    if (!dimmed || dimmed.width !== w || dimmed.height !== h) {
+  let photoShade;
+  function dim(photo, w, h, shade) {
+    if (!dimmed || dimmed.width !== w || dimmed.height !== h || photoShade !== shade) {
+      photoShade = shade;
       dimmed = Object.assign(document.createElement('canvas'), {width: w, height: h});
       const g = dimmed.getContext('2d');
       g.drawImage(photo, 0, 0, w, h);
       g.globalCompositeOperation = 'source-atop';
-      g.fillStyle = 'rgba(4,5,9,.62)';
+      g.fillStyle = `rgba(4,5,9,${shade})`;
       g.fillRect(0, 0, w, h);
     }
     return dimmed;
@@ -327,7 +329,7 @@ const LightShow = (() => {
   }
 
   /* Paints a {led: [color, bright, fade?] or null} map, the light show's or the LED colors page's. */
-  function paint(canvas, lit, photo) {
+  function paint(canvas, lit, photo, shade = 0.62) {
     const ctx = canvas.getContext('2d');
     const w = canvas.width, h = canvas.height;
     ctx.globalCompositeOperation = 'source-over';
@@ -339,7 +341,7 @@ const LightShow = (() => {
       ctx.globalCompositeOperation = 'lighter';
       underglow(ctx, lit, w, h);
       ctx.globalCompositeOperation = 'source-over';
-      ctx.drawImage(dim(photo, w, h), 0, 0);
+      ctx.drawImage(dim(photo, w, h, shade), 0, 0);
     }
     ctx.globalCompositeOperation = 'lighter';
     for (const led in lit) {

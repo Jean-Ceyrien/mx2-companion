@@ -7,11 +7,12 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
 VERSION = '0.9.0-preview'
-MODULES = ['mx2_desktop.py', 'mx2_webapp.py', 'mx2_updates.py', 'mx2_sparkle.py',
+MODULES = ['mx2_desktop.py', 'mx2_windows_desktop.py', 'mx2_webapp.py', 'mx2_updates.py', 'mx2_sparkle.py',
            'mx2_device_monitor.py', 'mx2_native_bridge.py', 'mx2_bridge.py', 'mx2_native.py',
            'mx2_led_colors.py', 'mx2_options.py', 'mx2_light_show.py', 'decode_mx2.py', 'summarize_midi.py',
            'mx2_runtime_lock.py', 'mx2_portable_transport.py', 'mx2_windows_feedback.py',
            'build_djay_mapping.py', 'build_djay_native_mapping.py', 'build_djay_windows_mapping.py',
+           'build_djay_hotcue_mapping.py',
            'mx2_native_transport.swift', 'mx2_midi_transport.swift', 'test_mx2_bridge.py', 'test_mx2_native.py',
            'test_decode_mx2.py', 'test_mx2_portable_transport.py', 'test_windows_mapping.py',
            'test_desktop_runtime.py', 'test_webapp.py', 'test_updates.py', 'test_cheat_sheet.py',
@@ -47,7 +48,7 @@ def main():
                  'export_source.py', 'export_github_site.py', 'BUILD-WINDOWS.ps1', 'BUILD-MAC.command',
                  'requirements-build.txt', 'requirements-macos-lock.txt', 'requirements-windows.txt']:
         shutil.copy2(ROOT / 'distribution' / name, destination / 'distribution' / name)
-    for folder in ['ui', 'docs', 'licenses']:
+    for folder in ['ui', 'windows', 'docs', 'licenses']:
         shutil.copytree(source_root / 'distribution' / folder, destination / 'distribution' / folder,
                         dirs_exist_ok=True, ignore=shutil.ignore_patterns('__pycache__', '.DS_Store', '*.pyc'))
     shutil.copytree(ROOT / 'distribution/classic-midi', destination / 'distribution/classic-midi',

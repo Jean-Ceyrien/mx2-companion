@@ -23,10 +23,10 @@ class CheatSheetTests(unittest.TestCase):
     def test_reference_is_offline_and_photo_is_bundled(self):
         ui = ROOT / 'distribution/ui'
         self.assertTrue((ui / 'mx2.png').is_file())
-        html = (ui / 'cheatsheet.html').read_text()
+        html = (ui / 'cheatsheet.html').read_text(encoding='utf-8')
         self.assertIn('src="cheatsheet.js"', html)
         self.assertNotIn('https://fonts.', html)
-        self.assertNotIn("fetch(", (ui / 'cheatsheet.js').read_text())
+        self.assertNotIn("fetch(", (ui / 'cheatsheet.js').read_text(encoding='utf-8'))
 
 
 if __name__ == '__main__':

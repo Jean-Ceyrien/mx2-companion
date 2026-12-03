@@ -65,8 +65,8 @@ class NativeTests(unittest.TestCase):
                     self.router.last_led[(channel, number)] = value
             data = self.leds.render(self.router, 0)
             self.assertEqual([data[i] for i in sorted(ids)], [46] * 8)
-            self.assertEqual(data[3], 0)
-            self.assertEqual(data[33], 0)
+            self.assertEqual(data[3], 11 * 4)  # unlit neighbours glow dimly
+            self.assertEqual(data[33], 11 * 4)
 
     def test_palette_loop_warning_and_payload_bounds(self):
         self.router.refresh_modes()
@@ -98,7 +98,8 @@ class OptionTests(unittest.TestCase):
         dimmed = leds.render(router, 0)
         self.assertEqual([dimmed[i] for i in range(4, 8)], [45] * 4)  # browse blue: 11*4+1
         self.assertEqual(dimmed[87:96], [125] * 9)
-        self.assertEqual([i for i, x in enumerate(normal) if x == 0], [i for i, x in enumerate(dimmed) if x == 0])  # off stays off
+        self.assertEqual({x & 3 for i, x in enumerate(normal) if x and i < 74 and i not in range(4, 8) and i not in range(34, 38) and x & 3 == 0}, {0})  # unlit glow dimly
+        self.assertTrue(set(i for i, x in enumerate(normal) if x == 0) <= set(i for i, x in enumerate(dimmed) if x == 0))  # Dimmed: unlit stay dark
         leds.apply_options({'led_brightness': 2})
         self.assertEqual(leds.render(router, 0), normal)
 
@@ -201,7 +202,13 @@ class ColorTests(unittest.TestCase):
         self.assertIn(('virtual', [0x90, 1, 127]), router.input(0x90, [1, 127]))
         self.assertEqual(router.input(0x94, [0, 127]), [])
         self.assertEqual(router.input(0x84, [0, 0]), [])
+        self.assertEqual(self.leds.render(router, 0)[74:80], [0] * 6)
+        router.input(0x94, [1, 127])
+        router.input(0x84, [1, 0])
         self.assertEqual(self.leds.render(router, 0)[74:80], [44] * 6)
+        router.input(0x94, [2, 127])
+        router.input(0x84, [2, 0])
+        self.assertEqual(self.leds.render(router, 0)[74:80], [46] * 6)
         self.assertEqual(router.input(0x94, [3, 127]), [])
         self.assertFalse(router.under_solid)
         self.leds.feedback(0xbe, [0, 64])
@@ -209,6 +216,36 @@ class ColorTests(unittest.TestCase):
         router.input(0x84, [3, 0])
         router.input(0x94, [3, 127])
         self.assertTrue(router.under_solid)
+        router.apply_options({'undercarriage_controls': 'on', 'jog_ring': 'meter', 'jog_ring_revision': 1})
+        self.leds.apply_options({'jog_ring': 'meter'})
+        self.assertTrue(self.leds.side_meter(router))
+        router.input(0x84, [3, 0])
+        router.input(0x94, [3, 127])
+        self.assertFalse(self.leds.side_meter(router))
+        router.apply_options({'undercarriage_controls': 'on', 'jog_ring': 'meter', 'jog_ring_revision': 0})
+        self.leds.apply_options({'jog_ring': 'meter'})
+        self.assertTrue(self.leds.side_meter(router))
+
+    def test_jog_trails_reset_on_pattern_change_and_idle_or_stay_when_disabled(self):
+        router = Router({"controls": self.router.profile}, native=True)
+        router.apply_options({'interactive_show': 'on'})
+        self.leds.apply_options({'idle_show': 'on', 'show_mode': 1})
+        router.show_requested = True
+        self.leds.render(router, 1)
+        self.assertEqual(router.active_show_mode, 1)
+        router.show_jog_ticks[:] = [12, 16]
+        router.last_show_jog[:] = [1, 1]
+        router.input(0x90, [22, 127])
+        self.leds.render(router, 1.2)
+        self.assertEqual(router.active_show_mode, 3)
+        self.assertEqual(router.show_jog_ticks, [0, 0])
+        router.show_jog_ticks[:] = [8, 8]
+        router.last_show_jog[:] = [2, 3]
+        self.leds.render(router, 4)
+        self.assertEqual(router.show_jog_ticks, [0, 8])
+        router.apply_options({'interactive_show': 'on', 'jog_show_reset': 'off'})
+        self.leds.render(router, 7)
+        self.assertEqual(router.show_jog_ticks, [0, 8])
 
     def test_optional_peak_indicator_holds_and_releases(self):
         self.leds.feedback(0xbe, [0, 120])
@@ -238,12 +275,63 @@ class ColorTests(unittest.TestCase):
         self.assertEqual(data[self.ids['right.pads.3'][0]], 11 * 4)  # pad 3 blue on both decks
         self.assertEqual(data[self.ids['left.sync'][0]], 2 * 4)  # off but glowing
         self.assertEqual(data[self.ids['left.browse.view'][0]], 4 * 4 + 2)  # always lit, amber
-        self.assertEqual(data[self.ids['left.fx.buttons.1'][0]], 0)  # off stays off
+        self.assertEqual(data[self.ids['left.fx.buttons.1'][0]], 15 * 4)  # off glows dimly
         led, ch, n = self.ids['left.fx.buttons.1']
         self.router.last_led[(ch, n)] = 127
         self.assertEqual(self.leds.render(self.router, 0)[led], 15 * 4 + 2)
         self.router.pad_mode[0] = 1  # other banks keep their classic colors
         self.assertEqual(self.leds.render(self.router, 0)[pad1], 14 * 4 + 2)
+        self.leds.apply_options({'led_brightness': 1, 'led_colors': 'colorful'})
+        dimmed = self.leds.render(self.router, 0)
+        for name in ('left.sync', 'left.key_lock'):
+            self.assertEqual(dimmed[self.ids[name][0]], 0, name)
+
+    def test_pad_game_frame_uses_only_its_pads_and_restores_normal_render(self):
+        self.router.pad_game.start(4)
+        self.router.pad_game.sequence = [52]
+        self.assertFalse(any(self.leds.render(self.router, 4.1)))
+        self.assertEqual(self.router.pad_game.snapshot()['remaining'], 3)
+        self.assertFalse(any(self.leds.render(self.router, 6.1)))
+        self.assertEqual(self.router.pad_game.snapshot()['remaining'], 1)
+        frame = self.leds.render(self.router, 7.1)
+        self.assertEqual((frame[52], sum(bool(value) for value in frame)), (46, 1))
+        self.assertFalse(any(self.leds.render(self.router, 7.62)))
+        self.router.pad_game.stop()
+        self.assertTrue(any(self.leds.render(self.router, 7.6)))
+
+    def test_led_overrides_follow_each_deck_bank_and_shift(self):
+        self.leds.color_overrides = {
+            '20': {'color': 1, 'mode': 'bright'},
+            '20:1': {'color': 7, 'mode': 'bright'},
+            '20:shift': {'color': 5, 'mode': 'bright'},
+            '20:shift:1': {'color': 14, 'mode': 'bright'},
+            '50:1': {'color': 9, 'mode': 'bright'},
+        }
+        self.assertEqual(self.leds.render(self.router, 0)[20], 6)
+        self.router.pad_mode[:] = [1, 0]
+        self.assertEqual(self.leds.render(self.router, 0)[20], 30)
+        self.router.shift[:] = [False, True]
+        self.assertEqual(self.leds.render(self.router, 0)[20], 30)
+        self.router.shift[:] = [True, False]
+        self.router.pad_mode[1] = 1
+        frame = self.leds.render(self.router, 0)
+        self.assertEqual((frame[20], frame[50]), (58, 38))
+        self.router.pad_mode[0] = 0
+        self.assertEqual(self.leds.render(self.router, 0)[20], 22)
+
+    def test_traktor_scheme_and_dim_glow(self):
+        self.leds.apply_options({'led_brightness': 2, 'led_colors': 'traktor'})
+        data = self.leds.render(self.router, 0)
+        for name, color in (('left.flux', 1), ('left.sync', 11), ('left.fx.buttons.1', 3), ('mixer.channel_fx.fx4', 5)):
+            self.assertEqual(data[self.ids[name][0]], color * 4, name)  # unlit: dim, Traktor color
+        led, ch, n = self.ids['right.reverse']
+        self.router.last_led[(ch, n)] = 127
+        self.assertEqual(self.leds.render(self.router, 0)[led], 1 * 4 + 2)
+        on = self.ids['mixer.channels.1.channel_fx.on'][0]
+        self.router.fx_mode = 1  # FX2 selected: its green
+        self.assertEqual(self.leds.render(self.router, 0)[on], 7 * 4)
+        self.leds.apply_options({'led_brightness': 1, 'led_colors': 'traktor'})
+        self.assertEqual(self.leds.render(self.router, 0)[self.ids['left.flux'][0]], 0)  # Dimmed: unlit stays dark
 
 
 class DimmedPadTests(unittest.TestCase):

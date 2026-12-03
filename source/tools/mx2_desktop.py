@@ -80,8 +80,8 @@ def self_check():
     lights = mx2_native.NativeLEDs(profile, native_map).render(Router(profile), 0)
     if any(lights[i] != 46 for i in (*range(4, 8), *range(34, 38))):
         raise RuntimeError('Both decks must keep FAV, star, Preview and View lit.')
-    for name, rows in [('Traktor MX2 - Native RGB', 335), ('Traktor MX2 - Windows RGB', 335),
-                       ('Traktor MX2 - Visual Complete', 335), (HOTCUE_MAPPING, 335)]:
+    for name, rows in [('Traktor MX2 - Native RGB', 343), ('Traktor MX2 - Windows RGB', 343),
+                       ('Traktor MX2 - Visual Complete', 343), (HOTCUE_MAPPING, 343)]:
         mapping = plistlib.loads((root / 'mappings' / (name + '.djayMidiMapping')).read_bytes())
         assert len(mapping['controls']) == rows
     for filename in ['index.html', 'app.js', 'app-icon.png', 'style.css',

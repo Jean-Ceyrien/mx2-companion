@@ -33,7 +33,8 @@ class WebAppTests(unittest.TestCase):
         self.api = DesktopAPI(self.monitor)
         self.api._connection_mode = 'native'
         self.patches = [patch('mx2_webapp.user_state', return_value=self.state),
-                        patch('mx2_webapp.resources', return_value=self.root)]
+                        patch('mx2_webapp.resources', return_value=self.root),
+                        patch('mx2_webapp.Path.home', return_value=self.root)]
         for item in self.patches:
             item.start()
 
@@ -50,8 +51,23 @@ class WebAppTests(unittest.TestCase):
         self.api._started = time.time() - 20
         return process
 
+    def test_pad_game_requests_target_only_a_ready_native_bridge(self):
+        self.assertFalse(self.api.set_pad_game(True)['ok'])
+        process = self.process()
+        self.write_status()
+        self.assertFalse(self.api.set_pad_game(True, 'wrong-mode')['ok'])
+        self.assertTrue(self.api.set_pad_game(True, 'endless', 'hard', 'DJ', True)['ok'])
+        command = json.loads((self.state / 'pad-game.request').read_text())
+        self.assertEqual(command, {'pid': process.pid, 'action': 'arm', 'mode': 'endless',
+                                   'difficulty': 'hard', 'player': 'DJ'})
+        self.assertTrue(self.api.set_pad_game(False)['ok'])
+        self.assertEqual(json.loads((self.state / 'pad-game.request').read_text())['action'], 'stop')
+        self.api._connection_mode = 'midi'
+        self.assertFalse(self.api.set_pad_game(True)['ok'])
+
     def test_led_presets_are_validated_and_persisted(self):
-        configuration = {'overrides': {'21': {'color': 3, 'mode': 'auto'}},
+        configuration = {'overrides': {'21': {'color': 3, 'mode': 'auto'},
+                                       '51:shift:2': {'color': 7, 'mode': 'dim'}},
                          'presets': {'Amber': {'21': {'color': 4, 'mode': 'bright'}}}}
         self.assertTrue(self.api.save_led_colors(configuration)['ok'])
         self.assertEqual(self.api.get_led_colors(), {'ok': True, **configuration})
@@ -162,6 +178,33 @@ class WebAppTests(unittest.TestCase):
             self.assertTrue(self.api.open_target()['ok'])
         opening.assert_called_once_with(Path('/Applications/djay Pro.app'))
         self.assertNotIn('target', self.api.get_state())
+
+    def test_background_option_preserves_the_connection_until_explicit_quit(self):
+        process = self.process()
+        self.api._window = Mock()
+        tray = Mock()
+        self.assertFalse(self.api.set_option('run_in_background', 'on')['ok'])
+        self.api._register_tray(tray)
+        self.assertTrue(self.api.get_state()['background_available'])
+        tray.set_visible.assert_called_once_with(False)
+        self.assertFalse(self.api._should_hide_window())
+        self.assertTrue(self.api.set_option('run_in_background', 'on')['ok'])
+        tray.set_visible.assert_called_with(True)
+        self.assertTrue(self.api._should_hide_window())
+        self.assertTrue(self.api.get_state()['bridge']['running'])
+        self.assertFalse((self.state / 'stop.request').exists())
+        self.monitor.stop.assert_not_called()
+
+        self.assertTrue(self.api.set_option('run_in_background', 'off')['ok'])
+        self.assertFalse(self.api._should_hide_window())
+        tray.set_visible.assert_called_with(False)
+        self.assertTrue(self.api.set_option('run_in_background', 'on')['ok'])
+        self.assertTrue(self.api.quit_app()['ok'])
+        self.assertFalse(self.api._should_hide_window())
+        self.api._quit_thread.join(timeout=2)
+        self.api._window.destroy.assert_called_once_with()
+        self.assertEqual((self.state / 'stop.request').read_text(), str(process.pid))
+        self.monitor.stop.assert_called_once()
 
     def test_quit_reports_progress_without_blocking_window(self):
         process = self.process()

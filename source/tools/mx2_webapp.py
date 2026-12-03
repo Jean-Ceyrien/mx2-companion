@@ -10,6 +10,7 @@ import plistlib
 from pathlib import Path
 import shutil
 import signal
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -18,7 +19,9 @@ import time
 from mx2_desktop import HOTCUE_MAPPING, UPDATE_PREVIEW, command, open_item, resources, user_state, VERSION
 import mx2_led_colors
 import mx2_options
+from mx2_pad_game import DIFFICULTIES, MODES as GAME_MODES, change_score, clear_scores, list_scores, valid_name
 import mx2_sparkle
+import mx2_tray
 import mx2_updates
 
 
@@ -38,6 +41,7 @@ class DesktopAPI:
         self._quit_thread = None
         self._quit_progress = {'stage': 'idle', 'percent': 0, 'message': ''}
         self._window = None
+        self._tray = None
         self._controls_fullscreen = False
         self._update = {'status': 'idle', 'manual': False}
         self._release_notes = ''
@@ -76,6 +80,10 @@ class DesktopAPI:
                     'fresh': bool(bridge.get('fresh')), 'feedback_messages': bridge.get('feedback_messages', 0),
                     'decode_errors': bridge.get('decode_errors', 0)}, 'mapping_opened': self._mapping_opened,
                     'mapping': self.mapping_status(), 'error': self._error,
+                    'side_meter': bridge.get('side_meter'),
+                    'live_show_mode': bridge.get('live_show_mode'),
+                    'pad_game': bridge.get('pad_game', {'phase': 'idle', 'score': 0, 'best': 0}),
+                    'background_available': self._tray is not None,
                     'options': mx2_options.load(user_state() / 'options.json'),
                     'hotcue_sync_available': self._hotcue_sync_available(),
                     'update': dict(self._update),
@@ -152,6 +160,8 @@ class DesktopAPI:
     def set_option(self, name, value):
         """Store one validated controller option; the running bridge picks it up live."""
         with self._lock:
+            if name == 'run_in_background' and self._tray is None:
+                return {'ok': False, 'message': 'The Companion status icon is unavailable.'}
             if name == 'hotcue_sync' and not self._hotcue_sync_available():
                 return {'ok': False, 'message': 'Hot Cue color sync requires Native mode on macOS.'}
             before = self._mapping_name() if name == 'hotcue_sync' else None
@@ -163,7 +173,19 @@ class DesktopAPI:
                 self._mapping_opened = False
             if name == 'auto_update' and self._installer:
                 self._installer.set_automatic(value == 'on')
+            if name == 'run_in_background':
+                self._tray.set_visible(value == 'on')
             return {'ok': True}
+
+    def _register_tray(self, tray):
+        with self._lock:
+            self._tray = tray
+            tray.set_visible(self._should_hide_window())
+
+    def _should_hide_window(self):
+        with self._lock:
+            return (self._tray is not None and not self._quitting and not self._closed
+                    and mx2_options.load(user_state() / 'options.json')['run_in_background'] == 'on')
 
     @staticmethod
     def _load_connection_mode():
@@ -194,6 +216,72 @@ class DesktopAPI:
             self._connection_mode = mode
             self._error = None
             return {'ok': True}
+
+    def get_pad_game(self):
+        with self._lock:
+            process = self._process
+            if self._connection_mode != 'native' or process is None or process.poll() is not None:
+                return {'phase': 'idle'}
+            try:
+                state = json.loads((user_state() / 'bridge-status.json').read_text())
+                if state['pid'] == process.pid and state['running'] and time.time() - state['updated_unix_time'] < 4:
+                    return dict(state['pad_game'], bridge_pid=process.pid, available=state['ready'] and state['hid_connected'])
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
+            return {'phase': 'idle'}
+
+    def get_pad_scores(self, mode):
+        if not isinstance(mode, str) or mode not in GAME_MODES:
+            return {'ok': False}
+        folder = user_state()
+        if not (folder / 'pad-memory.sqlite3').exists():
+            return {'ok': True, 'scores': []}
+        try:
+            return {'ok': True, 'scores': list_scores(folder, mode)}
+        except sqlite3.Error:
+            return {'ok': False, 'message': 'The local scores could not be opened.'}
+
+    def clear_pad_scores(self, mode):
+        if not isinstance(mode, str) or mode not in GAME_MODES:
+            return {'ok': False}
+        folder = user_state()
+        if not (folder / 'pad-memory.sqlite3').exists():
+            return {'ok': True}
+        try:
+            clear_scores(folder, mode)
+            return {'ok': True}
+        except sqlite3.Error:
+            return {'ok': False, 'message': 'The local scores could not be cleared.'}
+
+    def update_pad_score(self, score_id, name=None):
+        if type(score_id) is not int or not 1 <= score_id < 2**53 or (name is not None and not valid_name(name)):
+            return {'ok': False, 'message': 'Choose a name of 1–24 characters.'}
+        try:
+            return {'ok': change_score(user_state(), score_id, name.strip() if name else None)}
+        except sqlite3.Error:
+            return {'ok': False, 'message': 'The local score could not be updated.'}
+
+    def set_pad_game(self, enabled, mode='pads_ab', difficulty='medium', player='Player 1', arm=False):
+        with self._lock:
+            if type(enabled) is not bool or type(arm) is not bool or self._closed or self._quitting:
+                return {'ok': False}
+            if enabled and (not isinstance(mode, str) or mode not in GAME_MODES
+                            or not isinstance(difficulty, str) or difficulty not in DIFFICULTIES
+                            or not valid_name(player)):
+                return {'ok': False, 'message': 'Choose a mode, difficulty and a name of 1–24 characters.'}
+            state = self.get_state()
+            if self._connection_mode != 'native' or not state['bridge']['ready'] or not state['hardware']['connected']:
+                return {'ok': False, 'message': 'Start a Native connection to the MX2 first.'}
+            request = user_state() / 'pad-game.request'
+            temporary = request.with_suffix('.tmp')
+            try:
+                action = ('arm' if arm else 'start') if enabled else 'stop'
+                temporary.write_text(json.dumps({'pid': self._process.pid, 'action': action,
+                                                 'mode': mode, 'difficulty': difficulty, 'player': player}))
+                temporary.replace(request)
+            except OSError as error:
+                return {'ok': False, 'message': str(error)}
+        return {'ok': True}
 
     def start_bridge(self):
         with self._lock:
@@ -445,12 +533,21 @@ def run():
     monitor.start()
     mac = sys.platform == 'darwin'
     window = webview.create_window('MX2 Companion', str(resources() / 'distribution/ui/index.html'),
-                                   js_api=api, width=1240, height=820, min_size=(900, 640),
+                                   js_api=api, width=1100, height=700, min_size=(720, 480),
                                    background_color='#101317', text_select=False,
                                    frameless=mac, easy_drag=False)
     api._window = window
+
+    def initialize_window():
+        if mac:
+            show_traffic_lights(window)
+        mx2_tray.install(window, api)
+
     try:
-        webview.start(show_traffic_lights if mac else None, window,
-                      gui='cocoa' if mac else 'edgechromium', debug=False)
+        webview.start(initialize_window, gui='cocoa' if mac else 'edgechromium', debug=False)
     finally:
-        api._shutdown()
+        try:
+            api._shutdown()
+        finally:
+            if api._tray is not None:
+                api._tray.close()

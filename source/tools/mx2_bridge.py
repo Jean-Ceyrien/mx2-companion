@@ -16,8 +16,12 @@ import threading
 from summarize_midi import Stream
 from mx2_runtime_lock import acquire_lock
 import mx2_options
+from mx2_pad_game import PadGame
+import mx2_light_show
+from mx2_pickup import AMOUNT_ADDRESSES, DEFAULTS as PICKUP_ADDRESSES, STEM_ADDRESSES, Pickup
 
 ROOT = Path(__file__).resolve().parent.parent
+STEMS_EQ = 56
 STEMS = 48  # Deck-channel notes/CCs 48-51: stems 1-4 rows of the mapping (Stems layout).
 LIBRARY = {30: 52, 6: 53, 7: 54}  # Swapped library buttons: knob push, preview, view -> notes 52-54.
 
@@ -27,10 +31,16 @@ class Router:
         self.profile = profile['controls']
         self.names = {(c['channel'], c['family'], c['number']): n for n, c in self.profile.items()}
         self.shift = [False, False]
+        self.pickup = Pickup()
+        self.pad_game = PadGame()
+        self.game_buttons = {}
+        self.game_held = set()
         self.pad_mode = [0, 0]
         self.vinyl = [True, True]
         self.fx_mode = 4  # Filter
         self.stems = False  # Stems layout: deck FX buttons/knobs 1-4 drive djay's stems instead.
+        self.stems_eq = False
+        self.fx_kill_held = set()
         self.shift_wetdry = False  # Option: SHIFT + FX knobs 2-4 set each FX's own wet/dry.
         self.library_swapped = False  # Option: knob push = panels, ▶ = load, VIEW = preview.
         self.held = {}  # physical address -> virtual address at press (release cannot drift)
@@ -42,13 +52,19 @@ class Router:
         self.interactive_show = False
         self.show_active = False
         self.live_show_mode = None
+        self.active_show_mode = None
+        self.jog_show_reset = 'both'
+        self.last_show_jog = [0.0, 0.0]
         self.show_jog_ticks = [0, 0]
         self.show_jog_touch = [False, False]
+        self.show_speed = 1.0
+        self.show_palette = 0
         self.lighting_held = set()
         self.undercarriage_controls = False
         self.under_level = None
         self.under_solid = None
         self.under_default_solid = True
+        self.under_preference = None
         self.show_requested = False  # SHIFT + MIC asks the LED renderer to start the light show.
 
     def led(self, channel, number, value, force=False):
@@ -75,21 +91,38 @@ class Router:
         for mode in range(5):
             out += self.led(4, mode, self.fx_mode == mode)
         for d in range(2):
-            out += self.led(d + 2, 2, self.feedback_cache.get((d + 4, 40 + (0 if self.fx_mode == 4 else self.fx_mode + 1)), 0))
+            out += self.led(d + 2, 2, self.channel_fx_light(d + 4))
         return out
 
+    def channel_fx_light(self, strip):
+        if self.stems_eq and self.fx_mode == 3:
+            return any(self.feedback_cache.get((strip, slot), 0) for slot in (41, 42, 43))
+        return self.feedback_cache.get((strip, 40 + (0 if self.fx_mode == 4 else self.fx_mode + 1)), 0)
+
     def apply_options(self, options):
+        self.pickup.set_enabled(options.get('pickup') == 'on')
         self.shift_wetdry = options.get('shift_knobs') == 'wetdry'
         self.library_swapped = options.get('library_buttons') == 'swapped'
         self.interactive_show = self.native and options.get('interactive_show') == 'on'
         self.undercarriage_controls = self.native and options.get('undercarriage_controls') == 'on'
+        self.jog_show_reset = options.get('jog_show_reset', 'both')
+        preference = (options.get('jog_ring'), options.get('jog_ring_revision'))
+        if preference != self.under_preference:
+            self.under_preference = preference
+            self.under_solid = None
         self.under_default_solid = options.get('jog_ring') != 'meter'
         if not self.undercarriage_controls:
             self.under_level = self.under_solid = None
+        eq = options.get('layout') == 'stems' and options.get('stems_eq') == 'on'
+        if self.stems_eq != eq:
+            self.pickup.relock(STEM_ADDRESSES | AMOUNT_ADDRESSES)
+        self.stems_eq = eq
         return self.set_stems(options.get('layout') == 'stems')
 
     def set_stems(self, on):
         """Switch the deck FX unit between FX and stems; relight its buttons from djay's last state."""
+        if self.stems != on:
+            self.pickup.relock(STEM_ADDRESSES | AMOUNT_ADDRESSES)
         self.stems = on
         out = []
         for d in range(2):
@@ -118,21 +151,34 @@ class Router:
                     solid = self.under_default_solid if self.under_solid is None else self.under_solid
                     self.under_solid = not solid
                 else:
-                    self.under_level = number
+                    # Hardware levels 0 and 1 are visually almost identical.
+                    self.under_level = (-1, 0, 2)[number]
                 self.lighting_held.add(key)
             return True
         if not (self.interactive_show and self.show_active):
             return False
-        if channel < 2 and not note and number == 19:
-            self.show_jog_ticks[channel] = (self.show_jog_ticks[channel] + value - 64) % 192
+        if channel < 2 and not note and number in (17, 18, 19):
+            ticks = value - 64
+            if number == 17:
+                self.show_speed = min(3.0, max(0.35, self.show_speed + ticks / 20))
+            elif number == 18:
+                self.show_palette = (self.show_palette + ticks) % len(mx2_light_show.RAINBOW)
+            else:
+                self.show_jog_ticks[channel] = (self.show_jog_ticks[channel] + ticks) % 192
+                self.last_show_jog[channel] = time.monotonic()
             return True
         if not (note and pressed):
             return False
         if channel == 4 and number == 4:
             self.live_show_mode = 17
-            self.show_jog_ticks[:] = [0, 0]
+        elif channel < 2 and number < 4:
+            self.live_show_mode = 1 + channel * 4 + number
+        elif channel < 2 and number == 28:
+            modes = len(mx2_light_show.MODES)
+            self.live_show_mode = ((self.live_show_mode or self.active_show_mode or 1) - 1 + (-1 if channel == 0 else 1)) % modes + 1
         elif channel < 2 and number == 33:
             self.show_jog_touch[channel] = True
+            self.last_show_jog[channel] = time.monotonic()
         elif channel < 2 and 20 <= number <= 27:
             self.live_show_mode = 1 + channel * 8 + number - 20
         else:
@@ -153,6 +199,23 @@ class Router:
             return []
         self.input_count += 1
         pressed = family == 0x90 and value > 0
+        if key in self.game_held:
+            if not pressed:
+                self.game_held.discard(key)
+            return []
+        if self.pad_game.active:
+            if pressed:
+                self.game_held.add(key)
+                if channel < 2 and number == 12:
+                    self.pad_game.stop()
+                else:
+                    led = self.game_buttons.get((channel, number))
+                    if led is not None:
+                        self.pad_game.press(led, time.monotonic())
+            return []
+        if not pressed and key in self.fx_kill_held:
+            self.fx_kill_held.discard(key)
+            return []
         if self.lighting_input(key, note, number, value, pressed):
             return []
         if pressed or not note:
@@ -192,13 +255,29 @@ class Router:
                 if note and number < 4:
                     dest_number = STEMS + number
                 elif not note and 32 <= number <= 35:
-                    dest_number = STEMS + number - 32
+                    dest_number = (STEMS_EQ if self.stems_eq else STEMS) + number - 32
             elif self.shift[d] and self.shift_wetdry and not note and 33 <= number <= 35:
                 dest_number = number + 16  # SHIFT CCs 49-51: FX 1-3 wet/dry rows.
             elif self.stems and note and 1 <= number <= 3:
                 dest_channel = d  # SHIFT + 2-4 turn FX 1-3 on/off (stems took the normal layer).
         elif channel in (2, 3):
             dest_channel, dest_number = channel + 2, number
+            if self.stems_eq and self.fx_mode == 3:
+                if not note and number == 36:
+                    return []
+                if note and number == 2:
+                    if not pressed or key in self.fx_kill_held:
+                        return []
+                    self.fx_kill_held.add(key)
+                    # Each enabled FX toggle is addressed separately. An unknown
+                    # state is left alone so a kill never turns an effect on.
+                    output = []
+                    for effect in (41, 42, 43):
+                        if self.feedback_cache.get((dest_channel, effect), 0):
+                            self.feedback_cache[(dest_channel, effect)] = 0
+                            output += [('virtual', [0x90 | dest_channel, effect, 127]),
+                                       ('virtual', [0x80 | dest_channel, effect, 0])]
+                    return output + self.refresh_modes()
             if not note and number == 36:
                 dest_number = {4: 36, 0: 37, 1: 38, 2: 39, 3: 36}[self.fx_mode]
                 if self.stems and self.shift[channel - 2] and self.fx_mode < 3:
@@ -207,8 +286,9 @@ class Router:
                 dest_number = 40 + (0 if self.fx_mode == 4 else self.fx_mode + 1)
         else:
             if note and number < 5:
-                if pressed:
+                if pressed and self.fx_mode != number:
                     self.fx_mode = number
+                    self.pickup.relock(AMOUNT_ADDRESSES)
                 return self.refresh_modes()
             if note and number == 5 and any(self.shift):  # SHIFT + MIC: light show, mic untouched.
                 self.show_requested = self.show_requested or pressed
@@ -228,13 +308,20 @@ class Router:
         if c['values'] != [63, 65]:
             low, high = c['min'], c['max']
             value = max(0, min(127, round((value - low) * 127 / (high - low))))
+        if not self.pickup.accept((dest_channel, dest_number), value):
+            return []
         return [('virtual', [0xb0 | dest_channel, dest_number, value])]
 
     def feedback(self, status, data):
         family, ch = status & 0xf0, status & 15
-        if family not in (0x80, 0x90) or len(data) != 2:
+        if len(data) != 2:
             return []
         number, value = data
+        if family == 0xb0:
+            self.pickup.feedback(ch, number, value)
+            return []
+        if family not in (0x80, 0x90):
+            return []
         value = 0 if family == 0x80 else value
         self.feedback_count += 1
         self.feedback_cache[(ch, number)] = value
@@ -251,18 +338,22 @@ class Router:
         if ch in (4, 5):
             if number in (0, 1, 3):
                 return self.led(ch - 2, number, value)
-            if number == 40 + (0 if self.fx_mode == 4 else self.fx_mode + 1):
-                return self.led(ch - 2, 2, value)
+            if 40 <= number <= 44:
+                return self.led(ch - 2, 2, self.channel_fx_light(ch))
         if ch == 15 and number == 5:
             return self.led(4, 5, value)
         return []
 
     def panic(self):
+        self.pickup.relock(PICKUP_ADDRESSES)
         out = []
         for key in list(self.held):
             out += self.release(key)
         self.shift = [False, False]
         self.lighting_held.clear()
+        self.fx_kill_held.clear()
+        self.game_held.clear()
+        self.pad_game.stop()
         self.show_jog_touch[:] = [False, False]
         for (ch, number), value in list(self.last_led.items()):
             if value:
@@ -272,6 +363,7 @@ class Router:
     def snapshot(self):
         return {'shift': list(self.shift), 'pad_mode': list(self.pad_mode), 'vinyl': list(self.vinyl),
                 'channel_fx_mode': self.fx_mode, 'held_notes': len(self.held),
+                'pad_game': self.pad_game.snapshot(),
                 'input_messages': self.input_count, 'feedback_messages': self.feedback_count,
                 'unmapped_messages': self.unknown_count}
 

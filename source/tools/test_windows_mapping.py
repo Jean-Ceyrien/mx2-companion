@@ -23,7 +23,9 @@ class WindowsMappingTests(unittest.TestCase):
                 self.assertNotIn((out['midiMessageType'], out['midiChannel'], out['midiData']), inputs)
                 status = (176 if out['midiMessageType'] == 3 else 144) | out['midiChannel']
                 decoded = decode_feedback(status, [out['midiData'], 127])
-                self.assertEqual(decoded, ((176 if original['midiMessageType'] == 3 else 144) | original['midiChannel'], [original['midiData'], 127]))
+                expected_status = (176 if original['midiMessageType'] == 3 else 144) | original['output'].get('midiChannel', original['midiChannel'])
+                expected_number = original['output'].get('midiData', original['midiData'])
+                self.assertEqual(decoded, (expected_status, [expected_number, 127]))
         for original, changed in zip(native['outputs'], windows['outputs']):
             status = (176 if original['midiMessageType'] == 3 else 144) | original['midiChannel']
             encoded, data = encode_feedback(status, [original['midiData'], 127])

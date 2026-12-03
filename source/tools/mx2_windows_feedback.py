@@ -1,10 +1,12 @@
 """Disjoint Windows loopback input/feedback addresses; no timing-based echo filter."""
 
+from mx2_pickup import FEEDBACK_ADDRESSES
+
 
 def encode_feedback(status, data):
     family, channel = status & 240, status & 15
     number, value = data
-    if family == 176 and channel == 14 and number in (0, 1):
+    if family == 176 and ((channel, number) in FEEDBACK_ADDRESSES or (channel == 14 and number in (0, 1))):
         return status, list(data)
     if family not in (128, 144):
         raise ValueError('Unsupported feedback family')
@@ -27,7 +29,8 @@ def decode_feedback(status, data):
         return None
     number, value = data
     if family == 176:
-        return (status, list(data)) if channel == 14 and number in (0, 1) else None
+        valid = (channel, number) in FEEDBACK_ADDRESSES or (channel == 14 and number in (0, 1))
+        return (status, list(data)) if valid else None
     if family not in (128, 144):
         return None
     if channel in (10, 11):

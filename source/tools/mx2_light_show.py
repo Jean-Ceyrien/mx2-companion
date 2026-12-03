@@ -186,7 +186,7 @@ def pixel(mode, x, y, t, led):
         if led >= 87:  # Meters only show blue and orange: kept dark.
             return None
         phase = t / 2.4 % 2
-        head = 0.5 - 0.5 * math.cos(math.pi * (phase if phase < 1 else 2 - phase))  # 0..1 and back, eased.
+        head = 1.04 * (phase if phase < 1 else 2 - phase) - 0.02  # Linear, turning just past each end: no stall.
         if 74 <= led < 86:  # An end flares white then red when the beam hits it, then cools down.
             since = (t - (2.4 if led >= 80 else 0)) % 4.8
             return (WHITE, True) if since < 0.08 else (RED, since < 0.35) if since < 0.9 else None
@@ -222,8 +222,11 @@ def pixel(mode, x, y, t, led):
     return None
 
 
+def mode_at(mode, t):
+    return mode or 1 + int(t / SHUFFLE_SECONDS) % len(MODES)
+
+
 def frame(mode, t, spots):
     """led id -> (color enum, bright) or None. Mode 0 = shuffle every 8 seconds."""
-    if mode == 0:
-        mode = 1 + int(t / SHUFFLE_SECONDS) % len(MODES)
+    mode = mode_at(mode, t)
     return {led: pixel(mode, x, y, t, led) for led, (x, y) in spots.items()}

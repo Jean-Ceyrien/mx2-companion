@@ -11,13 +11,17 @@ CHOICES = {
     # identical to 2 on the hardware (checked 2026-12-02), so it is not offered.
     'led_brightness': (2, 1),
     # Native mode only. Colorful: per-pad hot cue colors and colored buttons (idea by cslacks, issue 3).
-    'led_colors': ('classic', 'colorful'),
+    'led_colors': ('classic', 'colorful', 'traktor'),
     'hotcue_sync': ('off', 'on'),
     # Native mode only. Meter: middle jog-ring LEDs show the deck level, corners keep loop/end
     # warnings (idea by cslacks, issue 3).
     'jog_ring': ('status', 'meter'),
+    'jog_ring_revision': (0, 1),  # Distinguishes an explicit app selection from unrelated changes.
+    'jog_show_reset': ('both', 'change', 'idle', 'off'),
+    'show_live_indicator': ('on', 'off'),
     # Mac. Stems: deck FX buttons/knobs drive stems; FX move to SHIFT (idea by cslacks, issue 3).
     'layout': ('standard', 'stems'),
+    'stems_eq': ('off', 'on'),
     'shift_knobs': ('parameters', 'wetdry'),
     'library_buttons': ('standard', 'swapped'),
     'idle_show': ('off', 'on'),
@@ -27,6 +31,10 @@ CHOICES = {
     # Companion only, not the bridges. On: look for an update once when Companion opens and,
     # in Sparkle builds, install it on quit. Off: only the manual check. On keeps the 0.8.x behavior.
     'auto_update': ('on', 'off'),
+    # Companion only. System follows the macOS or Windows appearance.
+    'appearance': ('system', 'dark', 'light'),
+    'run_in_background': ('off', 'on'),
+    'pickup': ('off', 'on'),
     # Native mode only. Minutes without a press or knob move before the idle light show starts.
     'idle_minutes': (10, 1, 2, 5, 15, 30, 60),
     'show_mode': tuple(range(len(mx2_light_show.MODES) + 1)),  # 0 = shuffle, then mx2_light_show.MODES
@@ -56,6 +64,8 @@ def save(path, name, value):
     if not valid(name, value):
         raise ValueError('Unknown option value.')
     options = dict(load(path), **{name: value})
+    if name == 'jog_ring':
+        options['jog_ring_revision'] = 1 - options['jog_ring_revision']
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix('.json.tmp')
     temporary.write_text(json.dumps(options, indent=2) + '\n')

@@ -952,6 +952,21 @@
 			<integer>32</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>12</integer>
+				<key>midiData</key>
+				<integer>32</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -962,6 +977,21 @@
 			<integer>33</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>12</integer>
+				<key>midiData</key>
+				<integer>33</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -972,6 +1002,21 @@
 			<integer>34</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>12</integer>
+				<key>midiData</key>
+				<integer>34</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -982,6 +1027,21 @@
 			<integer>35</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>12</integer>
+				<key>midiData</key>
+				<integer>35</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -992,6 +1052,21 @@
 			<integer>40</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>12</integer>
+				<key>midiData</key>
+				<integer>40</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -1002,6 +1077,21 @@
 			<integer>36</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>12</integer>
+				<key>midiData</key>
+				<integer>36</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -1097,6 +1187,21 @@
 			<integer>37</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>12</integer>
+				<key>midiData</key>
+				<integer>37</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -1107,6 +1212,21 @@
 			<integer>49</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>12</integer>
+				<key>midiData</key>
+				<integer>49</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -1134,6 +1254,21 @@
 			<integer>38</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>12</integer>
+				<key>midiData</key>
+				<integer>38</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -1144,6 +1279,21 @@
 			<integer>50</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>12</integer>
+				<key>midiData</key>
+				<integer>50</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -1171,6 +1321,21 @@
 			<integer>39</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>12</integer>
+				<key>midiData</key>
+				<integer>39</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -1181,6 +1346,21 @@
 			<integer>51</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>12</integer>
+				<key>midiData</key>
+				<integer>51</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -1227,6 +1407,46 @@
 			<integer>48</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>10</integer>
+				<key>midiData</key>
+				<integer>48</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
+		</dict>
+		<dict>
+			<key>keyPath</key>
+			<string>turntable1.unmixerFourTrackChannel4VolumeEQ</string>
+			<key>midiChannel</key>
+			<integer>0</integer>
+			<key>midiData</key>
+			<integer>56</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>10</integer>
+				<key>midiData</key>
+				<integer>56</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -1254,6 +1474,46 @@
 			<integer>49</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>10</integer>
+				<key>midiData</key>
+				<integer>49</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
+		</dict>
+		<dict>
+			<key>keyPath</key>
+			<string>turntable1.unmixerFourTrackChannel3VolumeEQ</string>
+			<key>midiChannel</key>
+			<integer>0</integer>
+			<key>midiData</key>
+			<integer>57</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>10</integer>
+				<key>midiData</key>
+				<integer>57</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -1281,6 +1541,46 @@
 			<integer>50</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>10</integer>
+				<key>midiData</key>
+				<integer>50</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
+		</dict>
+		<dict>
+			<key>keyPath</key>
+			<string>turntable1.unmixerFourTrackChannel2VolumeEQ</string>
+			<key>midiChannel</key>
+			<integer>0</integer>
+			<key>midiData</key>
+			<integer>58</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>10</integer>
+				<key>midiData</key>
+				<integer>58</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -1308,6 +1608,46 @@
 			<integer>51</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>10</integer>
+				<key>midiData</key>
+				<integer>51</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
+		</dict>
+		<dict>
+			<key>keyPath</key>
+			<string>turntable1.unmixerFourTrackChannel1VolumeEQ</string>
+			<key>midiChannel</key>
+			<integer>0</integer>
+			<key>midiData</key>
+			<integer>59</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>10</integer>
+				<key>midiData</key>
+				<integer>59</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -3311,6 +3651,21 @@
 			<integer>32</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>13</integer>
+				<key>midiData</key>
+				<integer>32</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -3321,6 +3676,21 @@
 			<integer>33</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>13</integer>
+				<key>midiData</key>
+				<integer>33</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -3331,6 +3701,21 @@
 			<integer>34</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>13</integer>
+				<key>midiData</key>
+				<integer>34</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -3341,6 +3726,21 @@
 			<integer>35</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>13</integer>
+				<key>midiData</key>
+				<integer>35</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -3351,6 +3751,21 @@
 			<integer>40</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>13</integer>
+				<key>midiData</key>
+				<integer>40</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -3361,6 +3776,21 @@
 			<integer>36</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>13</integer>
+				<key>midiData</key>
+				<integer>36</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -3456,6 +3886,21 @@
 			<integer>37</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>13</integer>
+				<key>midiData</key>
+				<integer>37</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -3466,6 +3911,21 @@
 			<integer>49</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>13</integer>
+				<key>midiData</key>
+				<integer>49</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -3493,6 +3953,21 @@
 			<integer>38</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>13</integer>
+				<key>midiData</key>
+				<integer>38</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -3503,6 +3978,21 @@
 			<integer>50</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>13</integer>
+				<key>midiData</key>
+				<integer>50</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -3530,6 +4020,21 @@
 			<integer>39</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>13</integer>
+				<key>midiData</key>
+				<integer>39</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -3540,6 +4045,21 @@
 			<integer>51</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>13</integer>
+				<key>midiData</key>
+				<integer>51</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -3586,6 +4106,46 @@
 			<integer>48</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>11</integer>
+				<key>midiData</key>
+				<integer>48</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
+		</dict>
+		<dict>
+			<key>keyPath</key>
+			<string>turntable2.unmixerFourTrackChannel4VolumeEQ</string>
+			<key>midiChannel</key>
+			<integer>1</integer>
+			<key>midiData</key>
+			<integer>56</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>11</integer>
+				<key>midiData</key>
+				<integer>56</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -3613,6 +4173,46 @@
 			<integer>49</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>11</integer>
+				<key>midiData</key>
+				<integer>49</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
+		</dict>
+		<dict>
+			<key>keyPath</key>
+			<string>turntable2.unmixerFourTrackChannel3VolumeEQ</string>
+			<key>midiChannel</key>
+			<integer>1</integer>
+			<key>midiData</key>
+			<integer>57</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>11</integer>
+				<key>midiData</key>
+				<integer>57</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -3640,6 +4240,46 @@
 			<integer>50</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>11</integer>
+				<key>midiData</key>
+				<integer>50</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
+		</dict>
+		<dict>
+			<key>keyPath</key>
+			<string>turntable2.unmixerFourTrackChannel2VolumeEQ</string>
+			<key>midiChannel</key>
+			<integer>1</integer>
+			<key>midiData</key>
+			<integer>58</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>11</integer>
+				<key>midiData</key>
+				<integer>58</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -3667,6 +4307,46 @@
 			<integer>51</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>11</integer>
+				<key>midiData</key>
+				<integer>51</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
+		</dict>
+		<dict>
+			<key>keyPath</key>
+			<string>turntable2.unmixerFourTrackChannel1VolumeEQ</string>
+			<key>midiChannel</key>
+			<integer>1</integer>
+			<key>midiData</key>
+			<integer>59</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+			<key>output</key>
+			<dict>
+				<key>controlType</key>
+				<string>control</string>
+				<key>midiMessageType</key>
+				<integer>3</integer>
+				<key>midiChannel</key>
+				<integer>11</integer>
+				<key>midiData</key>
+				<integer>59</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>

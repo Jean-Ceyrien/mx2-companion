@@ -6,6 +6,7 @@ import json
 import plistlib
 import re
 import uuid
+from mx2_pickup import DEFAULTS as PICKUP_ADDRESSES, FEEDBACK_CHANNELS
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / 'mappings/Traktor MX2 - Visual Complete.djayMidiMapping'
@@ -45,6 +46,9 @@ def build():
             row['buttonMode'] = 'hold'
         if feedback and not cc:
             row['output'] = dict(midiMinValue=0.0, midiMaxValue=127.0)
+        elif cc and (channel, number) in PICKUP_ADDRESSES:
+            row['output'] = dict(controlType='control', midiMessageType=3, midiChannel=FEEDBACK_CHANNELS[channel],
+                                 midiData=number, midiMinValue=0.0, midiMaxValue=127.0)
         row.update(extra)
         controls.append(row)
     for side in range(2):
@@ -108,6 +112,7 @@ def build():
         for stem in range(4):
             add(normal, 48 + stem, deck+f'.unmixerFourTrackChannel{4 - stem}Active')
             add(normal, 48 + stem, deck+f'.unmixerFourTrackChannel{4 - stem}Volume', cc=True)
+            add(normal, 56 + stem, deck+f'.unmixerFourTrackChannel{4 - stem}VolumeEQ', cc=True)
         for shifted_pad in (False, True):
             pad_channel = side + (8 if shifted_pad else 6)
             for pad in range(8):

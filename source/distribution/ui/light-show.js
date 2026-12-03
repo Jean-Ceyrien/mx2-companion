@@ -202,7 +202,7 @@ const LightShow = (() => {
     if (mode === 20) {
       if (led >= 87) return null;
       const phase = mod(t / 2.4, 2);
-      const head = 0.5 - 0.5 * cos(Math.PI * (phase < 1 ? phase : 2 - phase));
+      const head = 1.04 * (phase < 1 ? phase : 2 - phase) - 0.02;
       if (led >= 74 && led < 86) {
         const since = mod(t - (led >= 80 ? 2.4 : 0), 4.8);
         return since < 0.08 ? [WHITE, true] : since < 0.9 ? [RED, since < 0.35] : null;

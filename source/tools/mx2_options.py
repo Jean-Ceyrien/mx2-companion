@@ -18,6 +18,10 @@ CHOICES = {
     'jog_ring': ('status', 'meter'),
     'jog_ring_revision': (0, 1),  # Distinguishes an explicit app selection from unrelated changes.
     'jog_show_reset': ('both', 'change', 'idle', 'off'),
+    # Native mode only. Jog trail color per deck in the interactive show; cycle follows the jog and palette
+    # (idea by cslacks, issue 18).
+    'jog_color_left': ('cycle', 'red', 'orange', 'yellow', 'green', 'cyan', 'blue', 'purple', 'magenta'),
+    'jog_color_right': ('cycle', 'red', 'orange', 'yellow', 'green', 'cyan', 'blue', 'purple', 'magenta'),
     'show_live_indicator': ('on', 'off'),
     # Mac. Stems: deck FX buttons/knobs drive stems; FX move to SHIFT (idea by cslacks, issue 3).
     'layout': ('standard', 'stems'),

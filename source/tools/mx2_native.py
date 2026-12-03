@@ -206,10 +206,13 @@ class NativeLEDs:
                 offset = router.show_jog_ticks[deck] // 4
                 if offset or router.show_jog_touch[deck]:
                     distance = (position - offset) % 6
-                    pixel = (mx2_light_show.RAINBOW[(offset + 3 * deck) % 8], distance == 0) if distance < 3 else None
+                    fixed = router.jog_colors[deck]
+                    color = fixed or mx2_light_show.RAINBOW[(offset + 3 * deck) % 8]
+                    pixel = ((color, distance == 0) + ((True,) if fixed else ())) if distance < 3 else None
             if pixel:
-                color, bright = pixel
-                if router is not None and router.interactive_show and router.show_palette and color in palette:
+                color, bright = pixel[:2]
+                fixed = len(pixel) > 2  # A chosen jog color ignores the palette knob.
+                if router is not None and router.interactive_show and router.show_palette and color in palette and not fixed:
                     color = palette[(palette.index(color) + router.show_palette) % len(palette)]
                 level = self.level if bright else 0
                 payload[led] = 124 + level if led >= 87 else self.color(color, True, level)  # Meters are white.

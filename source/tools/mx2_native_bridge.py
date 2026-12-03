@@ -139,6 +139,7 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
                 del router.pad_game.results[:len(results)]
 
     def lights_and_health():
+        nonlocal options
         previous = None; last_sent = 0; last_status = 0; warned = False; options_stamp = None
         colors_stamp = None
         saved_tuning = (router.show_speed, router.show_palette)
@@ -177,6 +178,11 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
                     with state_lock:
                         leds.apply_options(options)
                         router.apply_options(options)  # Native LEDs read last_led.
+                with state_lock:
+                    jog_colors = tuple(router.jog_color_names)
+                if jog_colors != (options['jog_color_left'], options['jog_color_right']):  # Chosen with BROWSE.
+                    for side, name in zip(('left', 'right'), jog_colors):
+                        options = mx2_options.save(options_path, f'jog_color_{side}', name)
                 try:
                     stamp = colors_path.stat().st_mtime_ns
                 except OSError:

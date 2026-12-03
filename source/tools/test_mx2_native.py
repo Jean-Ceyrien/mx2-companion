@@ -2,6 +2,7 @@ import json
 import struct
 import unittest
 from pathlib import Path
+import mx2_light_show
 from mx2_native import NativeInput, NativeLEDs
 from mx2_bridge import Router, ROOT
 from test_decode_mx2 import frame
@@ -246,6 +247,34 @@ class ColorTests(unittest.TestCase):
         router.apply_options({'interactive_show': 'on', 'jog_show_reset': 'off'})
         self.leds.render(router, 7)
         self.assertEqual(router.show_jog_ticks, [0, 8])
+
+    def test_jog_trail_colors_are_independent_and_ignore_palette(self):
+        router = Router({"controls": self.router.profile}, native=True)
+        router.apply_options({'interactive_show': 'on', 'jog_color_left': 'green', 'jog_color_right': 'cycle'})
+        self.leds.apply_options({'idle_show': 'on', 'show_mode': 1})
+        router.show_requested = True
+        self.leds.render(router, 1)
+        router.show_jog_ticks[:] = [8, 8]  # Offset 2: the trail head sits on side light 2 of each deck.
+        router.show_palette = 3
+        router.last_show_jog[:] = [1, 1]
+        data = self.leds.render(router, 1.1)
+        level = self.leds.level
+        self.assertEqual(data[76], self.leds.color(mx2_light_show.GREEN, True, level))  # Left stays green.
+        cycled = mx2_light_show.RAINBOW[(2 + 3 + 3) % 8]  # Jog offset, deck B shift, palette knob.
+        self.assertEqual(data[82], self.leds.color(cycled, True, level))
+
+    def test_browse_steps_jog_trail_color_only_during_interactive_show(self):
+        router = Router({"controls": self.router.profile}, native=True)
+        router.apply_options({'interactive_show': 'on', 'jog_color_left': 'cycle', 'jog_color_right': 'magenta'})
+        self.assertNotEqual(router.input(0xb0, [16, 65]), None)
+        self.assertEqual(router.jog_color_names, ['cycle', 'magenta'])  # Show off: BROWSE stays with djay.
+        router.show_active = True
+        self.assertEqual(router.input(0xb0, [16, 65]), [])
+        router.input(0xb1, [16, 65])  # Wraps from the last color back to cycle.
+        router.input(0xb1, [16, 63])
+        router.input(0xb1, [16, 63])
+        self.assertEqual(router.jog_color_names, ['red', 'purple'])
+        self.assertEqual(router.jog_colors, [mx2_light_show.RED, mx2_light_show.PURPLE])
 
     def test_optional_peak_indicator_holds_and_releases(self):
         self.leds.feedback(0xbe, [0, 120])

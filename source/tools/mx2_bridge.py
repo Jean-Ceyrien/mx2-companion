@@ -54,6 +54,7 @@ class Router:
         self.live_show_mode = None
         self.active_show_mode = None
         self.jog_show_reset = 'both'
+        self.jog_color_names = ['cycle', 'cycle']  # Jog trail color per deck, from mx2_options.
         self.last_show_jog = [0.0, 0.0]
         self.show_jog_ticks = [0, 0]
         self.show_jog_touch = [False, False]
@@ -106,6 +107,7 @@ class Router:
         self.interactive_show = self.native and options.get('interactive_show') == 'on'
         self.undercarriage_controls = self.native and options.get('undercarriage_controls') == 'on'
         self.jog_show_reset = options.get('jog_show_reset', 'both')
+        self.jog_color_names = [options.get(f'jog_color_{side}', 'cycle') for side in ('left', 'right')]
         preference = (options.get('jog_ring'), options.get('jog_ring_revision'))
         if preference != self.under_preference:
             self.under_preference = preference
@@ -130,6 +132,11 @@ class Router:
                 number = STEMS + button if on else button
                 out += self.led(d, button, self.feedback_cache.get((d, number), 0))
         return out
+
+    @property
+    def jog_colors(self):
+        """Fixed trail color enum per deck, None = cycle."""
+        return [None if name == 'cycle' else getattr(mx2_light_show, name.upper()) for name in self.jog_color_names]
 
     def reset_jogs(self):
         return [('virtual', [0x80 | d, n, 0]) for d in range(2) for n in (33, 34, 35)]
@@ -157,9 +164,13 @@ class Router:
             return True
         if not (self.interactive_show and self.show_active):
             return False
-        if channel < 2 and not note and number in (17, 18, 19):
+        if channel < 2 and not note and number in (16, 17, 18, 19):
             ticks = value - 64
-            if number == 17:
+            if number == 16:  # BROWSE steps this deck's jog trail color: cycle, then each color (idea by cslacks).
+                choices = mx2_options.CHOICES['jog_color_left']
+                index = choices.index(self.jog_color_names[channel]) + (1 if ticks > 0 else -1)
+                self.jog_color_names[channel] = choices[index % len(choices)]
+            elif number == 17:
                 self.show_speed = min(3.0, max(0.35, self.show_speed + ticks / 20))
             elif number == 18:
                 self.show_palette = (self.show_palette + ticks) % len(mx2_light_show.RAINBOW)

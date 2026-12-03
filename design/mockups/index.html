@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>MX2 Companion mockups</title>
+<style>
+/* Shared tokens. Site lineage: Space Grotesk + Manrope, flat tiles, one blue. */
+@font-face{font-family:Space;src:url('../../docs/assets/SpaceGrotesk-Variable.ttf');font-weight:300 700}
+@font-face{font-family:Manrope;src:url('../../docs/assets/Manrope-Variable.ttf');font-weight:200 800}
+:root{--ground:#101317;--tile:#1b2026;--tile2:#242b33;--line:#2c343d;--ink:#f4f5f6;--sub:#aab3be;--faint:#7d8793;
+  --blue:#4548f5;--blue-hi:#5a5cf9;--paper:#dce0e7;--live:#3fcf8e;--ease:cubic-bezier(.23,1,.32,1);
+  font-family:Manrope,system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box;margin:0;padding:0}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;transition:background-color 150ms ease,transform 160ms var(--ease)}
+button:active{transform:scale(.97)}
+body{min-height:100vh;display:grid;place-items:center;background:#2b2f35;padding:48px}
+section{display:none}section.on{display:block}
+.win{position:relative;width:1240px;height:800px;border-radius:14px;overflow:hidden;background:var(--ground);
+  box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14),0 0 0 .5px #000,0 30px 80px rgba(0,0,0,.55)}
+.lights{display:flex;gap:8px;flex:none}.lights i{width:12px;height:12px;border-radius:50%;background:#ff5f57}
+.lights i:nth-child(2){background:#febc2e}.lights i:nth-child(3){background:#28c840}
+.display{font-family:Space,system-ui,sans-serif;letter-spacing:-.045em;font-weight:500}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--live);box-shadow:0 0 0 3px rgba(63,207,142,.18);flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 16px;font-size:13px;font-weight:700;border-radius:8px}
+.btn.primary{background:var(--blue);color:#fff}.btn.primary:hover{background:var(--blue-hi)}
+.btn.quiet{background:var(--tile2)}.btn.quiet:hover{background:#2e3640}
+canvas.stage{display:block;width:100%;aspect-ratio:16/9}
+.ico{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* A. Board: the website's tile grid, one unified toolbar, Options as an inspector column. */
+.a-bar{height:52px;display:flex;align-items:center;gap:20px;padding:0 16px 0 20px}
+.a-brand{display:flex;align-items:center;gap:10px;font-family:Space;font-weight:600;font-size:16px;letter-spacing:-.03em}
+.a-nav{margin-left:auto;display:flex;gap:4px}
+.a-nav button{height:32px;padding:0 12px;border-radius:7px;font-size:13px;font-weight:650;color:#cbd2da;display:flex;align-items:center;gap:8px}
+.a-nav button:hover{background:var(--tile)}.a-nav button.sel{background:var(--tile2);color:#fff}
+kbd{font:600 11px Manrope;color:var(--faint);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+.a-body{display:grid;grid-template-columns:1fr 300px;height:calc(100% - 52px)}
+.a-grid{display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:1fr 196px;gap:8px;padding:0 8px 8px}
+.a-tile{background:var(--tile);padding:24px 26px;display:flex;flex-direction:column}
+.a-stage{grid-column:span 8;padding:0;background:#181c21;justify-content:center;position:relative;overflow:hidden}.a-stage canvas.stage{width:100%;height:100%;aspect-ratio:auto;object-fit:cover}
+.a-stage figcaption{position:absolute;left:22px;bottom:18px;font-size:13px;font-weight:650;color:#dfe3e8;display:flex;gap:8px;align-items:center}
+.a-status{grid-column:span 4;background:var(--paper);color:#111820}
+.a-status h1{font-size:44px;line-height:.95;margin:auto 0 12px}
+.a-status p{font-size:14px;line-height:1.45;color:#3b4652;max-width:30ch}
+.a-status .btn{margin-top:20px;align-self:flex-start;background:#111820;color:#fff}
+.a-check{grid-column:span 4;gap:14px}.a-check h2,.a-map h2,.a-show h2{font-size:13px;font-weight:700;color:var(--sub)}
+.a-check li{list-style:none;display:flex;gap:10px;align-items:center;font-size:14px;font-weight:600}
+.a-check li .ico{color:var(--live)}
+.a-map{grid-column:span 4}.a-map strong{font-family:Space;font-size:24px;font-weight:550;letter-spacing:-.035em;margin-top:auto}
+.a-map p{font-size:13px;color:var(--sub);margin-top:6px}.a-map .row{display:flex;gap:8px;margin-top:16px}
+.a-show{grid-column:span 4;background:var(--blue)}.a-show h2{color:#d6d7ff}
+.a-show strong{font-family:Space;font-size:28px;font-weight:550;letter-spacing:-.04em;margin-top:auto}
+.a-show p{font-size:13px;color:#e3e4ff;margin-top:4px}
+.a-insp{border-left:1px solid var(--line);padding:20px 22px;display:flex;flex-direction:column;gap:22px;overflow:hidden}
+.a-insp h3{font-family:Space;font-size:20px;font-weight:600;letter-spacing:-.03em}
+.opt{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
+.opt b{display:block;font-size:13px;font-weight:700}.opt span{display:block;font-size:12px;color:var(--sub);margin-top:2px;line-height:1.4}
+.sw{width:32px;height:20px;border-radius:10px;background:#38414c;position:relative;flex:none;margin-top:2px}
+.sw:after{content:'';position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform 180ms var(--ease)}
+.sw.on{background:var(--blue)}.sw.on:after{transform:translateX(12px)}
+.group{display:flex;flex-direction:column;gap:16px}.group>small{font-size:12px;font-weight:700;color:var(--faint)}
+
+/* B. Stage: the controller fills the window, Liquid Glass controls float over it. */
+.b{background:#0b0d10}
+.b canvas.stage{position:absolute;left:50%;top:45%;width:1080px;transform:translate(-50%,-50%);-webkit-mask-image:radial-gradient(ellipse 62% 64% at 50% 50%,#000 72%,transparent 100%);mask-image:radial-gradient(ellipse 62% 64% at 50% 50%,#000 72%,transparent 100%)}
+.glass{background:rgba(30,34,40,.52);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);
+  box-shadow:inset 0 .5px 0 rgba(255,255,255,.22),inset 0 0 0 .5px rgba(255,255,255,.08),0 10px 30px rgba(0,0,0,.35)}
+.b-top{position:absolute;inset:14px 14px auto 18px;display:flex;align-items:center;gap:14px}
+.b-pill{height:40px;border-radius:20px;display:flex;align-items:center;gap:2px;padding:0 4px}
+.b-pill button{height:32px;padding:0 14px;border-radius:16px;font-size:13px;font-weight:650;display:flex;gap:8px;align-items:center}
+.b-pill button:hover{background:rgba(255,255,255,.08)}
+.b-title{display:flex;gap:10px;align-items:center;padding:0 14px 0 8px;font-family:Space;font-weight:600;letter-spacing:-.03em;font-size:15px}
+.b-status{position:absolute;left:20px;bottom:20px;width:360px;border-radius:22px;padding:20px 22px}
+.b-status h1{font-size:34px;line-height:1;display:flex;gap:12px;align-items:center}
+.b-status p{font-size:13px;color:#c5ccd5;margin-top:8px;line-height:1.45}
+.b-status .row{display:flex;gap:8px;margin-top:16px}.b-status .btn{border-radius:18px;background:rgba(255,255,255,.1)}
+.b-show{position:absolute;right:20px;bottom:20px;border-radius:22px;padding:8px;display:flex;align-items:center;gap:6px}
+.b-show .name{padding:0 14px 0 10px}.b-show b{display:block;font-family:Space;font-size:17px;font-weight:600;letter-spacing:-.03em}
+.b-show small{font-size:12px;color:#c5ccd5}
+.b-show button{width:36px;height:36px;border-radius:18px;display:grid;place-items:center}.b-show button:hover{background:rgba(255,255,255,.1)}
+.b-chips{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);display:flex;gap:6px}
+.chip{height:28px;padding:0 12px;border-radius:14px;font-size:12px;font-weight:650;display:flex;align-items:center;gap:7px;color:#dfe4ea}
+
+/* C. Sidebar: a Mac source list. Every former popup becomes a page. */
+.c{display:grid;grid-template-columns:224px 1fr;grid-template-rows:100%}.c-side,.c-main{min-height:0}
+.c-side{background:#161a1f;border-right:1px solid #232a32;padding:18px 10px 14px;display:flex;flex-direction:column}
+.c-side .lights{padding:0 8px;margin-bottom:26px}
+.c-brand{display:flex;align-items:center;gap:10px;padding:0 8px 18px;font-family:Space;font-weight:600;letter-spacing:-.03em;font-size:16px}
+.c-side nav{display:flex;flex-direction:column;gap:2px}
+.c-side nav button{height:32px;border-radius:7px;padding:0 10px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:650;color:#c8cfd7;text-align:left}
+.c-side nav button:hover{background:#1f252c}.c-side nav button.sel{background:var(--blue);color:#fff}
+.c-dev{margin-top:auto;padding:12px;border-radius:10px;background:#1d2329;display:flex;gap:10px;align-items:center}
+.c-dev b{display:block;font-size:13px}.c-dev small{display:block;font-size:12px;color:var(--sub)}
+.c-main{display:flex;flex-direction:column;min-width:0}
+.c-bar{height:52px;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0 20px}
+.c-page{padding:4px 36px 32px;display:flex;flex-direction:column;gap:22px;flex:1;min-height:0}
+.c-page[hidden]{display:none}
+.c-head h1{font-size:46px;line-height:1}.c-head p{font-size:14px;color:var(--sub);margin-top:8px}
+.c-stage{border-radius:12px;overflow:hidden;background:#171b20}
+.c-page[data-for=home] .c-stage{flex:1;min-height:0}.c-page[data-for=home] canvas.stage{height:100%;aspect-ratio:auto;object-fit:cover}
+.c-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.c-fact{background:var(--tile);border-radius:10px;padding:16px 18px}
+.c-fact small{display:block;font-size:12px;font-weight:650;color:var(--faint)}
+.c-fact b{display:flex;align-items:center;gap:8px;font-size:15px;margin-top:6px}
+.c-fact span{display:block;font-size:12px;color:var(--sub);margin-top:4px}
+.c-show{display:grid;grid-template-columns:1fr 260px;gap:24px;flex:1;min-height:0}
+.c-desc{margin-top:16px}.c-desc b{font-family:Space;font-size:26px;font-weight:550;letter-spacing:-.04em}.c-desc p{font-size:14px;color:var(--sub);margin-top:4px}
+.modes{display:flex;flex-direction:column;gap:1px;overflow:hidden;border-radius:10px;background:var(--tile);align-self:start}
+.modes button{display:flex;align-items:center;gap:12px;height:28px;padding:0 12px;font-size:13px;font-weight:600;text-align:left;color:#d5dbe2}
+.modes button:hover{background:#232a31}.modes button.sel{background:var(--blue);color:#fff}
+.modes i{width:18px;font-style:normal;font-size:11px;font-weight:700;color:var(--faint);text-align:right;flex:none}.modes .sel i{color:#c9caff}
+
+/* Logo sheet */
+.sheet{width:1240px;background:var(--ground);border-radius:14px;padding:44px}
+.sheet h1{font-size:34px}.sheet>p{color:var(--sub);font-size:14px;margin-top:6px}
+.logos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:32px}
+.logo{background:var(--tile);padding:30px;display:flex;flex-direction:column;gap:22px}
+.logo .icons{display:flex;align-items:flex-end;gap:18px}
+.logo h2{font-family:Space;font-size:22px;font-weight:600;letter-spacing:-.03em}.logo p{font-size:13px;color:var(--sub);line-height:1.5}
+.lockup{display:flex;align-items:center;gap:12px;font-family:Space;font-weight:600;font-size:22px;letter-spacing:-.04em;padding:16px 18px;background:var(--ground)}
+.lockup.light{background:var(--paper);color:#111820}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <!-- Logo 1, Platters: two jogs seen from above, groove rings, cue markers, one crossfader. -->
+  <symbol id="logo-platters" viewBox="0 0 100 100">
+    <rect width="100" height="100" rx="23" fill="#1b2026"/>
+    <rect x="9" y="25" width="82" height="50" rx="7" fill="#101317" stroke="#f4f5f6" stroke-opacity=".28" stroke-width="1.5"/>
+    <g fill="none" stroke="#f4f5f6"><circle cx="29" cy="50" r="13" stroke-width="4"/><circle cx="71" cy="50" r="13" stroke-width="4"/></g>
+    <path d="M29 39.5v5M71 39.5v5" stroke="#f4f5f6" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M47 33v20M53 33v20" stroke="#f4f5f6" stroke-opacity=".4" stroke-width="1.5"/>
+    <rect x="44.5" y="37" width="5" height="4" rx="1" fill="#f4f5f6"/><rect x="50.5" y="45" width="5" height="4" rx="1" fill="#f4f5f6"/>
+    <path d="M42 64h16" stroke="#f4f5f6" stroke-opacity=".4" stroke-width="1.5"/>
+    <rect x="47.5" y="60" width="5" height="8" rx="1.2" fill="#4548f5"/>
+  </symbol>
+  <!-- Logo 2, Jog: one platter, cue marker in blue, light tile. -->
+  <symbol id="logo-jog" viewBox="0 0 100 100">
+    <rect width="100" height="100" rx="23" fill="#f4f5f6"/>
+    <circle cx="50" cy="50" r="30" fill="#101317"/>
+    <g fill="none" stroke="#f4f5f6" opacity=".22" stroke-width="1"><circle cx="50" cy="50" r="24"/><circle cx="50" cy="50" r="19"/><circle cx="50" cy="50" r="14"/></g>
+    <circle cx="50" cy="50" r="5" fill="#f4f5f6"/>
+    <path d="M50 22v14" stroke="#4548f5" stroke-width="5" stroke-linecap="round"/>
+  </symbol>
+  <!-- Logo 3, Mixer: two channel faders and a crossfader, on the site blue. -->
+  <symbol id="logo-mixer" viewBox="0 0 100 100">
+    <rect width="100" height="100" rx="23" fill="#4548f5"/>
+    <g fill="#fff" opacity=".35"><rect x="32" y="20" width="3" height="46" rx="1.5"/><rect x="65" y="20" width="3" height="46" rx="1.5"/><rect x="26" y="78" width="48" height="3" rx="1.5"/></g>
+    <g fill="#fff"><rect x="25" y="30" width="17" height="9" rx="2.5"/><rect x="58" y="48" width="17" height="9" rx="2.5"/><rect x="54" y="72" width="9" height="15" rx="2.5"/></g>
+  </symbol>
+  <symbol id="i-controls" viewBox="0 0 16 16"><rect x="1.5" y="3.5" width="13" height="9" rx="2"/><circle cx="5.5" cy="8" r="1.8"/><circle cx="10.5" cy="8" r="1.8"/></symbol>
+  <symbol id="i-options" viewBox="0 0 16 16"><path d="M2 5h12M2 11h12"/><circle cx="6" cy="5" r="1.8" fill="#101317"/><circle cx="10" cy="11" r="1.8" fill="#101317"/></symbol>
+  <symbol id="i-help" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2"/><path d="M6.3 6.3a1.8 1.8 0 1 1 2.4 1.7c-.5.2-.7.6-.7 1.1M8 11.3v.1"/></symbol>
+  <symbol id="i-power" viewBox="0 0 16 16"><path d="M8 2v5.5M4.6 4.2a5 5 0 1 0 6.8 0"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5"/></symbol>
+  <symbol id="i-home" viewBox="0 0 16 16"><path d="M2.5 7L8 2.5 13.5 7v6.5h-11z"/></symbol>
+  <symbol id="i-show" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.4"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 16 16"><path d="M10 3.5L5.5 8l4.5 4.5"/></symbol>
+  <symbol id="i-next" viewBox="0 0 16 16"><path d="M6 3.5L10.5 8 6 12.5"/></symbol>
+  <symbol id="m-tracks" viewBox="0 0 100 100">
+    <rect width="100" height="100" rx="23" fill="#4548f5"/>
+    <path d="M30 66V24l20 24 20-24v42" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M26 79h48" stroke="#fff" stroke-opacity=".38" stroke-width="3" stroke-linecap="round"/>
+    <g fill="#fff"><rect x="21.5" y="32" width="17" height="9" rx="2.5"/><rect x="61.5" y="50" width="17" height="9" rx="2.5"/><rect x="53" y="71.5" width="9" height="15" rx="2.5"/></g>
+  </symbol>
+  <symbol id="m-caps" viewBox="0 0 100 100">
+    <rect width="100" height="100" rx="23" fill="#4548f5"/>
+    <g fill="#fff" opacity=".35"><rect x="26.5" y="20" width="3" height="48" rx="1.5"/><rect x="48.5" y="20" width="3" height="48" rx="1.5"/><rect x="70.5" y="20" width="3" height="48" rx="1.5"/><rect x="26" y="79" width="48" height="3" rx="1.5"/></g>
+    <g fill="#fff"><rect x="20" y="24" width="16" height="9" rx="2.5"/><rect x="42" y="48" width="16" height="9" rx="2.5"/><rect x="64" y="24" width="16" height="9" rx="2.5"/><rect x="54" y="73" width="9" height="15" rx="2.5"/></g>
+  </symbol>
+  <symbol id="m-print" viewBox="0 0 100 100">
+    <rect width="100" height="100" rx="23" fill="#4548f5"/>
+    <g fill="#fff" opacity=".35"><rect x="30" y="20" width="3" height="46" rx="1.5"/><rect x="67" y="20" width="3" height="46" rx="1.5"/><rect x="26" y="78" width="48" height="3" rx="1.5"/></g>
+    <g fill="#fff"><rect x="23" y="30" width="17" height="9" rx="2.5"/><rect x="60" y="48" width="17" height="9" rx="2.5"/><rect x="54" y="72" width="9" height="15" rx="2.5"/></g>
+    <text x="0" y="0" transform="translate(53.6 66) rotate(-90)" font-family="Space" font-weight="700" font-size="10.5" letter-spacing="-.2" fill="#fff" opacity=".75">MX2</text>
+  </symbol>
+</svg>
+
+<!-- A -->
+<section id="a"><div class="win">
+  <header class="a-bar">
+    <div class="lights"><i></i><i></i><i></i></div>
+    <div class="a-brand"><svg width="24" height="24"><use href="#logo-platters"/></svg>MX2 Companion</div>
+    <nav class="a-nav">
+      <button><svg class="ico"><use href="#i-controls"/></svg>Controls <kbd>⌘K</kbd></button>
+      <button class="sel"><svg class="ico"><use href="#i-options"/></svg>Options</button>
+      <button aria-label="Help"><svg class="ico"><use href="#i-help"/></svg></button>
+      <button aria-label="Stop and quit"><svg class="ico"><use href="#i-power"/></svg></button>
+    </nav>
+  </header>
+  <div class="a-body">
+    <div class="a-grid">
+      <figure class="a-tile a-stage"><canvas class="stage" data-mode="17" width="1280" height="720"></canvas>
+        <figcaption><span class="dot"></span>Traktor MX2, native mode</figcaption></figure>
+      <div class="a-tile a-status"><h1 class="display">Live in djay</h1>
+        <p>Pick “MX2 for djay” in djay’s controller list. Everything below is ready.</p>
+        <button class="btn">Stop connection</button></div>
+      <div class="a-tile a-check"><h2>Checks</h2><ul style="display:flex;flex-direction:column;gap:12px">
+        <li><svg class="ico"><use href="#i-check"/></svg>Controller in native mode</li>
+        <li><svg class="ico"><use href="#i-check"/></svg>Connection to djay running</li>
+        <li><svg class="ico"><use href="#i-check"/></svg>Mapping selected in djay</li></ul></div>
+      <div class="a-tile a-map"><h2>djay mapping</h2><strong>Installed</strong><p>Traktor MX2, native RGB</p>
+        <div class="row"><button class="btn quiet">Reinstall</button><button class="btn quiet">Remove</button></div></div>
+      <div class="a-tile a-show"><h2>Light show</h2><strong>Plasma prism</strong><p>Starts after 10 idle minutes or with SHIFT + MIC</p></div>
+    </div>
+    <aside class="a-insp">
+      <h3>Options</h3>
+      <div class="group"><small>Deck layout</small>
+        <div class="opt"><div><b>Stems on the FX buttons</b><span>Buttons 1 to 4 toggle Drums, Bass, Melody, Vocals.</span></div><i class="sw on"></i></div>
+        <div class="opt"><div><b>SHIFT + FX knobs set dry/wet</b><span>Knobs 2 to 4 blend each effect.</span></div><i class="sw on"></i></div>
+        <div class="opt"><div><b>Swap library buttons</b><span>Encoder push loads, View previews.</span></div><i class="sw"></i></div></div>
+      <div class="group"><small>Lights</small>
+        <div class="opt"><div><b>Idle light show</b><span>Plays when the decks are quiet.</span></div><i class="sw on"></i></div>
+        <div class="opt"><div><b>Level meter on the side lights</b><span>The side strips follow each deck’s level.</span></div><i class="sw"></i></div></div>
+    </aside>
+  </div>
+</div></section>
+
+<!-- B -->
+<section id="b"><div class="win b">
+  <canvas class="stage" data-mode="17" data-photo width="1280" height="720"></canvas>
+  <header class="b-top">
+    <div class="lights"><i></i><i></i><i></i></div>
+    <div class="b-title"><svg width="26" height="26"><use href="#logo-platters"/></svg>MX2 Companion</div>
+    <div class="b-pill glass" style="margin-left:auto">
+      <button><svg class="ico"><use href="#i-controls"/></svg>Controls</button>
+      <button><svg class="ico"><use href="#i-options"/></svg>Options</button>
+      <button aria-label="Help"><svg class="ico"><use href="#i-help"/></svg></button>
+    </div>
+    <div class="b-pill glass"><button aria-label="Stop and quit"><svg class="ico"><use href="#i-power"/></svg></button></div>
+  </header>
+  <div class="b-status glass">
+    <h1 class="display"><span class="dot"></span>Live in djay</h1>
+    <p>Controller, connection and mapping are ready. Pick “MX2 for djay” in djay’s controller list.</p>
+    <div class="row"><button class="btn">Stop connection</button><button class="btn">Mapping</button></div>
+  </div>
+  <div class="b-chips"><span class="chip glass">Stems layout</span><span class="chip glass">SHIFT + FX: dry/wet</span></div>
+  <div class="b-show glass">
+    <button aria-label="Previous"><svg class="ico"><use href="#i-prev"/></svg></button>
+    <div class="name"><b>Plasma prism</b><small>Light show, mode 17 of 19</small></div>
+    <button aria-label="Next"><svg class="ico"><use href="#i-next"/></svg></button>
+  </div>
+</div></section>
+
+<!-- C -->
+<section id="c"><div class="win c">
+  <aside class="c-side">
+    <div class="lights"><i></i><i></i><i></i></div>
+    <div class="c-brand"><svg width="26" height="26"><use href="#logo-platters"/></svg>MX2 Companion</div>
+    <nav>
+      <button class="sel" data-page="home"><svg class="ico"><use href="#i-home"/></svg>Connection</button>
+      <button data-page="show"><svg class="ico"><use href="#i-show"/></svg>Light show</button>
+      <button><svg class="ico"><use href="#i-controls"/></svg>Controls</button>
+      <button><svg class="ico"><use href="#i-options"/></svg>Options</button>
+      <button><svg class="ico"><use href="#i-help"/></svg>Help</button>
+    </nav>
+    <div class="c-dev"><span class="dot"></span><div><b>Traktor MX2</b><small>Native mode</small></div></div>
+  </aside>
+  <main class="c-main">
+    <div class="c-bar"><button class="btn quiet">Stop connection</button></div>
+    <div class="c-page" data-for="home">
+      <div class="c-head"><h1 class="display">Live in djay</h1><p>Pick “MX2 for djay” in djay’s controller list.</p></div>
+      <div class="c-stage"><canvas class="stage" data-mode="17" data-photo width="1280" height="720"></canvas></div>
+      <div class="c-facts">
+        <div class="c-fact"><small>Controller</small><b><span class="dot"></span>Connected</b><span>Native mode, 116 controls</span></div>
+        <div class="c-fact"><small>Connection</small><b><span class="dot"></span>Running</b><span>Sending to djay Pro</span></div>
+        <div class="c-fact"><small>djay mapping</small><b><span class="dot"></span>Installed</b><span>Traktor MX2, native RGB</span></div>
+      </div>
+    </div>
+    <div class="c-page" data-for="show" hidden>
+      <div class="c-head"><h1 class="display">Light show</h1><p>Plays on the MX2 after 10 idle minutes, or right away with SHIFT + MIC.</p></div>
+      <div class="c-show">
+        <div><div class="c-stage"><canvas class="stage" data-mode="17" data-photo width="1280" height="720"></canvas></div>
+          <div class="c-desc"><b>Plasma prism</b><p>Drifting plasma, a white comet and spinning side lights.</p></div></div>
+        <div class="modes" id="modes"></div>
+      </div>
+    </div>
+  </main>
+</div></section>
+
+<!-- Logos -->
+<section id="logo"><div class="sheet">
+  <h1 class="display">App icon</h1>
+  <p>Three directions from the website: Space Grotesk, flat tiles, the one blue. No face, no gradient.</p>
+  <div class="logos">
+    <div class="logo"><div class="icons"><svg width="128" height="128"><use href="#logo-platters"/></svg><svg width="48" height="48"><use href="#logo-platters"/></svg><svg width="20" height="20"><use href="#logo-platters"/></svg></div>
+      <div><h2>Platters</h2><p>The MX2 seen from above: deck outline, two jogs, channel faders and a blue crossfader. Keeps today’s idea, drops the face.</p></div>
+      <div class="lockup"><svg width="30" height="30"><use href="#logo-platters"/></svg>MX2 Companion</div></div>
+    <div class="logo"><div class="icons"><svg width="128" height="128"><use href="#logo-jog"/></svg><svg width="48" height="48"><use href="#logo-jog"/></svg><svg width="20" height="20"><use href="#logo-jog"/></svg></div>
+      <div><h2>Jog</h2><p>One platter with grooves and a blue cue line. The most legible at small sizes and stands out in a dark Dock.</p></div>
+      <div class="lockup light"><svg width="30" height="30"><use href="#logo-jog"/></svg>MX2 Companion</div></div>
+    <div class="logo"><div class="icons"><svg width="128" height="128"><use href="#logo-mixer"/></svg><svg width="48" height="48"><use href="#logo-mixer"/></svg><svg width="20" height="20"><use href="#logo-mixer"/></svg></div>
+      <div><h2>Mixer</h2><p>Two channel faders and the crossfader on the site’s blue. Reads as a mixer section, close to the download buttons.</p></div>
+      <div class="lockup"><svg width="30" height="30"><use href="#logo-mixer"/></svg>MX2 Companion</div></div>
+  </div>
+</div></section>
+
+<section id="logo2"><div class="sheet"><h1 class="display">Mixer, with an M</h1><p>Same mixer icon, three ways to hide the M or the MX2 name in it.</p><div class="logos"><div class="logo"><div class="icons"><svg width="128" height="128"><use href="#m-tracks"/></svg><svg width="48" height="48"><use href="#m-tracks"/></svg><svg width="20" height="20"><use href="#m-tracks"/></svg></div><div><h2>M tracks</h2><p>The two fader tracks join at the top into an M. The caps and crossfader stay where they were.</p></div><div class="lockup"><svg width="30" height="30"><use href="#m-tracks"/></svg>MX2 Companion</div></div><div class="logo"><div class="icons"><svg width="128" height="128"><use href="#m-caps"/></svg><svg width="48" height="48"><use href="#m-caps"/></svg><svg width="20" height="20"><use href="#m-caps"/></svg></div><div><h2>M caps</h2><p>Three faders set high, low, high: the caps trace an M. Only noticed on a second look.</p></div><div class="lockup"><svg width="30" height="30"><use href="#m-caps"/></svg>MX2 Companion</div></div><div class="logo"><div class="icons"><svg width="128" height="128"><use href="#m-print"/></svg><svg width="48" height="48"><use href="#m-print"/></svg><svg width="20" height="20"><use href="#m-print"/></svg></div><div><h2>MX2 print</h2><p>MX2 printed vertically between the faders, like the TRAKTOR MX2 print in the middle of the real deck.</p></div><div class="lockup"><svg width="30" height="30"><use href="#m-print"/></svg>MX2 Companion</div></div></div></div></section>
+
+<script src="../../source/distribution/ui/light-show.js"></script>
+<script>
+const [id, page] = (location.hash.slice(1) || 'a').split('-');
+document.getElementById(id).classList.add('on');
+if (page) {
+  document.querySelectorAll('.c-page').forEach(p => p.hidden = p.dataset.for !== page);
+  document.querySelectorAll('.c-side nav button').forEach(b => b.classList.toggle('sel', b.dataset.page === page));
+}
+document.getElementById('modes').innerHTML = ['Shuffle', ...LightShow.MODES].map((name, i) =>
+  `<button class="${i === 17 ? 'sel' : ''}"><i>${i || ''}</i>${name}</button>`).join('');
+const photo = new Image(); photo.src = '../../docs/assets/mx2.png';
+const stages = [...document.querySelectorAll('canvas.stage')];
+const t0 = performance.now();
+const paint = now => { for (const c of stages) if (c.offsetParent) LightShow.draw(c, +c.dataset.mode, 6 + (now - t0) / 1000, photo); };
+if (location.search === '?still') photo.onload = () => paint(t0 + 2400);  // Headless screenshots: one frame, no endless loop.
+else (function tick(now) { paint(now); requestAnimationFrame(tick); })(t0);
+</script>
+</body></html>

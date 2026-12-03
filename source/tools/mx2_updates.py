@@ -56,7 +56,7 @@ def latest_update(current_version):
         raise ValueError('Expected a published stable release')
     tag = payload.get('tag_name')
     latest = re.fullmatch('v' + VERSION_PATTERN, tag) if isinstance(tag, str) else None
-    current = re.fullmatch(VERSION_PATTERN + r'(-test)?', current_version)
+    current = re.fullmatch(VERSION_PATTERN + r'(-preview)?', current_version)
     if latest is None or current is None:
         raise ValueError('Invalid release version')
     latest_version = tuple(map(int, latest.groups()))

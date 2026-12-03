@@ -18,7 +18,7 @@ import sparkle_build
 
 ROOT = Path(__file__).resolve().parent.parent
 NAME = 'MX2 Companion Preview'
-VERSION = '0.8.3-test'
+VERSION = '0.9.0-preview'
 
 
 def run(args):
@@ -44,7 +44,7 @@ def main():
         sparkle = sparkle_build.configuration(options, version, sys.platform)
     except (OSError, ValueError) as error:
         parser.error(str(error))
-    name = NAME if version.endswith('-test') else 'MX2 Companion'
+    name = NAME if version.endswith('-preview') else 'MX2 Companion'
     if sys.platform not in ('darwin', 'win32'):
         raise SystemExit('Build this application on macOS or Windows.')
     guide()
@@ -93,7 +93,7 @@ def main():
             run(['swiftc', '-target', platform.machine() + '-apple-macosx11.0', '-module-cache-path', ROOT / 'build/swift-cache', ROOT / 'tools' / source, '-o', binary])
             run([binary, '--self-test'])
             args += ['--add-binary', str(binary) + ':tools']
-        args += ['--osx-bundle-identifier', sparkle_build.TEST_ID if version.endswith('-test') else sparkle_build.APP_ID]
+        args += ['--osx-bundle-identifier', sparkle_build.TEST_ID if version.endswith('-preview') else sparkle_build.APP_ID]
     else:
         args += ['--hidden-import', 'mido.backends.rtmidi', '--collect-all', 'hid', '--collect-all', 'rtmidi']
     args += [str(ROOT / 'tools/mx2_desktop.py')]
@@ -128,7 +128,7 @@ def main():
                      package / 'Licenses')
     for filename in ['LICENSE', 'LICENSING.md']:
         shutil.copy2(ROOT / filename, package / filename)
-    (package / 'RELEASE-NOTES.txt').write_text('MX2 Companion ' + version + '\nPlatform: ' + tag + '\nCommunity build. No Apple notarization or Windows Authenticode certificate.\nMac controller validation: djay5.6.9, arm64, original MIDI and native bridges. Packaged app verification is recorded separately.\nJog nudge route (0.6.0): checked on hardware in Native mode on 2026-12-02.\nOptions (0.7.0): Dimmed and Colorful LEDs, jog level meter, Stems layout, SHIFT dry/wet, Club library buttons and idle light show checked on hardware in Native mode on 2026-12-02; reinstall the djay mapping once (335 action rows).\nRedesign (0.8.0): single-screen window, light show picker with live previews, control reference that follows the options; no bridge or mapping change.\nHot Cue color sync (0.8.1): optional on macOS in Native mode. See Guide/HOT-CUE-SYNC.md.\nMaintenance (0.8.2): updated Python build dependencies.\nWindows: experimental until physical HID, MIDI feedback, audio and reconnect tests pass.\n')
+    (package / 'RELEASE-NOTES.txt').write_text('MX2 Companion ' + version + '\nPlatform: ' + tag + '\nCommunity build. No Apple notarization or Windows Authenticode certificate.\nMac controller validation: djay5.6.9, arm64, original MIDI and native bridges. Packaged app verification is recorded separately.\nJog nudge route (0.6.0): checked on hardware in Native mode on 2026-12-02.\nOptions (0.7.0): Dimmed and Colorful LEDs, jog level meter, Stems layout, SHIFT dry/wet, Club library buttons and idle light show checked on hardware in Native mode on 2026-12-02; reinstall the djay mapping once (335 action rows).\nRedesign (0.8.0): single-screen window, light show picker with live previews, control reference that follows the options; no bridge or mapping change.\nHot Cue color sync (0.8.1): optional on macOS in Native mode. See Guide/HOT-CUE-SYNC.md.\nMaintenance (0.8.2): updated Python build dependencies.\nPreview (0.9.0): sidebar window, LED colors page drawn like the light show, 21 light show modes on measured LED positions, idle time option, Native Instruments LED palette on screen. Not yet checked on hardware.\nWindows: experimental until physical HID, MIDI feedback, audio and reconnect tests pass.\n')
     archive = release / (package.name + '.zip')
     if sys.platform == 'darwin':
         run(['/usr/bin/ditto', '-c', '-k', '--norsrc', '--noextattr', '--keepParent', package, archive])

@@ -121,7 +121,7 @@ MAIN controls the main mix output, not a deck selected for headphone CUE preview
 | Stems layout | Deck FX buttons 1–4 toggle drums, bass, melody and vocals. Their knobs set stem volume. With same-side SHIFT the buttons toggle deck FX or FX1–3 and the knobs return to FX duties. SHIFT + channel FX amount adjusts the selected FX1–3 parameter. |
 | SHIFT + FX knobs set dry/wet | With same-side SHIFT, knobs 2–4 set the individual FX1–3 wet/dry levels. This also applies with Stems layout enabled. |
 | Club library buttons | BROWSE push switches library sources and tracks. Preview loads the track onto its deck (SHIFT loads without instant double). VIEW toggles preview (SHIFT shows or hides the library). |
-| Idle light show | In Native mode it starts after 10 minutes of inactivity or with either deck's SHIFT + MIC. The next controller input ends it. |
+| Idle light show | In Native mode it starts after 10 minutes of inactivity (Start after: 1 minute to 1 hour) or with either deck's SHIFT + MIC. The next controller input ends it. |
 | Colorful LEDs and Dimmed LEDs | In Native mode, Colorful LEDs sets fixed pad and button colors. Dimmed LEDs lowers the brightness. |
 | Side-light level meter | In Native mode, the inner side lights show the deck level. The corner lights keep the loop and end-of-track indications. |
 | Sync Hot Cue colors with djay | In Native mode on macOS, the Hot Cue Sync mapping uses the djay cue colors on the pads. Colorful LEDs still applies to other buttons. |

@@ -81,14 +81,18 @@ class WebAppTests(unittest.TestCase):
         installer.check.assert_called_once_with()
         self.assertFalse(self.api.start_bridge()['ok'])
 
-    def test_automatic_install_requires_an_explicit_boolean(self):
-        self.assertFalse(self.api.set_automatic_install(True)['ok'])
+    def test_automatic_updates_switch_drives_launch_check_and_installer(self):
         installer = SimpleNamespace(set_automatic=Mock())
         self.api._installer = installer
-        self.assertFalse(self.api.set_automatic_install('true')['ok'])
+        self.assertFalse(self.api.set_option('auto_update', True)['ok'])
         installer.set_automatic.assert_not_called()
-        self.assertTrue(self.api.set_automatic_install(True)['ok'])
-        installer.set_automatic.assert_called_once_with(True)
+        self.assertTrue(self.api.set_option('auto_update', 'off')['ok'])
+        installer.set_automatic.assert_called_once_with(False)
+        with patch('mx2_webapp.threading.Thread') as thread:
+            self.assertTrue(self.api.check_for_updates()['ok'])
+            thread.assert_not_called()
+            self.assertTrue(self.api.check_for_updates(True)['ok'])
+            thread.assert_called_once()
 
     def test_update_check_is_nonblocking_and_opens_known_release(self):
         started = threading.Event()

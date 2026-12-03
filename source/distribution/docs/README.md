@@ -81,14 +81,14 @@ If the crossfader follows a jog, check MIDI > Options > Crossfader Cutting Mode 
 
 ## Companion updates
 
-Companion checks the project's latest stable GitHub release when it opens and every six hours while it stays open. The update window shows the installed version, the new version and the release notes. During a live connection, Companion displays the update in the footer.
+With **Automatic updates** on (Options, on by default), Companion looks for the latest stable GitHub release once, when it opens. It does not check again while it stays open. Turn it off to check only with **Check for updates** in Options. The update window shows the installed version, the new version and the release notes. During a live connection, the update waits in the sidebar instead of opening the window.
 
-On a Mac build with the signed update feed, **Install update** opens the macOS update window. Choose **Install and Relaunch** when the bridge is stopped. To download updates in the background and install them when you quit Companion, turn on **Install updates on quit** in Options. This setting starts off. **Later** closes the update window and **View release** opens the official release page. Builds without the native updater can check GitHub from the footer and install from the release page.
+On a Mac build with the signed update feed, **Install update** opens the macOS update window. Choose **Install and Relaunch** when the bridge is stopped. With **Automatic updates** on, the launch check also downloads the update in the background and installs it when you quit Companion. **Later** closes the update window and **View on GitHub** opens the official release page. Builds without the native updater check GitHub the same way and install from the release page.
 
 
 ## Native LED preview
 
-The RGB editor by cslacks is in **Options → Customize LED colors**. It supports deck mirroring and saved presets. Hot Cue Sync, active loop and end warnings, and the light show retain priority.
+The RGB editor by cslacks is the **LED colors** page. It shows every LED lit on the controller photo, in its saved or classic color, with the same rendering as the light show preview. It supports deck mirroring and saved presets. Hot Cue Sync, active loop and end warnings, and the light show retain priority.
 
 - Enable **Idle light show** and **Interactive light show**. Use **SHIFT + MIC** to start the show. Jog wheels move the lights. The pads select modes 1–16 and the mixer **FILTER** button selects mode 17 while the show is running. Other controls exit the show.
 - Enable **Side light shortcuts**. Hold either SHIFT and press the **mixer** FX buttons 1, 2 or 3 for side-light brightness. SHIFT + mixer FX 4 switches between solid side lights and a deck level meter. The deck FX buttons keep their mapping.

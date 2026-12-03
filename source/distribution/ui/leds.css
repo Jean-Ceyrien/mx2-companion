@@ -1,56 +1,49 @@
-.leds-view:not([hidden]){display:flex;flex-direction:column;flex:1;min-height:0;padding:18px 24px 14px;gap:14px;overflow:auto}
-.leds-header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.leds-header h2{margin:2px 0 0;font-family:'Space Grotesk',Manrope,sans-serif;font-size:24px;font-weight:700;letter-spacing:-.045em}
-.leds-header p{margin:2px 0 0;font-size:12px;color:var(--muted)}
-.leds-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.leds-toolbar button,.leds-toolbar select{min-height:34px;padding:6px 11px;border-radius:7px;font-size:12px;font-weight:650;border:1px solid var(--line-strong);background:var(--panel);color:var(--ink);cursor:pointer}
-.leds-toolbar button:hover{background:#f2f3f6;border-color:#aeb4bd}
-.leds-toolbar .leds-danger{color:#b42318;border-color:#f0c4c0}
-.leds-toolbar .leds-danger:hover{background:#fff1f0;border-color:#e08c84}
-.leds-workspace{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;flex:1;min-height:0}
-.leds-stage{display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 35%,#222732 0,#151820 75%,#0f1218 100%);border:1px solid #2b313d;border-radius:14px;overflow:hidden;min-height:380px}
-.leds-stage-bar{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid #ffffff14;color:#c3cad6;font-size:11px;font-weight:600}
-.leds-board-wrap{position:relative;flex:1;display:flex;align-items:center;justify-content:center;padding:12px 16px 26px;overflow:hidden}
-.leds-board{position:relative;width:100%;max-width:920px;aspect-ratio:1280/720;user-select:none}
-.leds-board img{display:block;width:100%;height:100%;object-fit:contain;border-radius:8px;filter:drop-shadow(0 18px 28px #00000075);pointer-events:none}
-.led-spot{position:absolute;transform:translate(-50%,-50%);border:2px solid rgba(255,255,255,.32);background:rgba(255,255,255,.08);cursor:pointer;padding:0;transition:transform .1s ease,box-shadow .12s ease,border-color .12s ease,background .12s ease}
-.led-spot.shape-circle{border-radius:50%}
-.led-spot.shape-rect{border-radius:5px}
-.led-spot.shape-strip{border-radius:99px}
-.led-spot:hover{transform:translate(-50%,-50%) scale(1.18);border-color:#fff;z-index:6}
-.led-spot.selected{border-color:#fff;box-shadow:0 0 0 3px #4f6bff,0 0 14px rgba(79,107,255,.9);z-index:8;transform:translate(-50%,-50%) scale(1.14)}
-.led-spot.customized{border-color:rgba(255,255,255,.85)}
-.led-spot.is-off{background:rgba(15,18,24,.78);border-style:dashed;border-color:rgba(255,255,255,.45)}
-.leds-strip-label{position:absolute;bottom:2%;font-size:9px;font-weight:750;letter-spacing:.1em;color:#9aa4b5;text-transform:uppercase;pointer-events:none}
-.leds-strip-label.left{left:17%}
-.leds-strip-label.right{left:61%}
-.leds-inspector{display:flex;flex-direction:column;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;overflow:auto}
-.leds-sel-card{padding:12px;border-radius:10px;background:var(--sunken);border:1px solid var(--line)}
-.leds-sel-meta{font-size:10px;font-weight:800;letter-spacing:.09em;color:var(--blue);text-transform:uppercase}
-.leds-sel-title{margin:3px 0 2px;font-family:'Space Grotesk',Manrope,sans-serif;font-size:18px;font-weight:700;letter-spacing:-.03em}
-.leds-sel-sub{font-size:11px;color:var(--muted)}
-.leds-group-label{display:block;margin-bottom:7px;font-size:11px;font-weight:750;letter-spacing:.04em;color:var(--muted);text-transform:uppercase}
-.leds-swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
-.led-swatch{display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 4px;border-radius:8px;border:1px solid #dcdfe5;background:var(--panel);cursor:pointer;font-size:10px;font-weight:650;color:var(--ink);transition:transform .1s,border-color .12s,box-shadow .12s}
-.led-swatch:hover{border-color:#9099a6;transform:translateY(-1px)}
-.led-swatch.active{border-color:var(--blue);box-shadow:0 0 0 2px #0000dd26;background:#f4f5ff;color:var(--ink)}
-.led-swatch-dot{width:22px;height:22px;border-radius:50%;border:1px solid rgba(0,0,0,.18);box-shadow:inset 0 1px 2px rgba(255,255,255,.45)}
-.leds-modes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.led-mode-btn{padding:8px 8px;border-radius:7px;border:1px solid #d6dae0;background:var(--panel);font-size:11px;font-weight:650;color:var(--ink);cursor:pointer;text-align:center}
-.led-mode-btn:hover{background:#f4f5f7}
-.led-mode-btn.active{background:#ededff;border-color:var(--blue);color:#0000bb}
-.leds-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.leds-actions button{min-height:34px;padding:7px 10px;border-radius:7px;border:1px solid var(--line-strong);background:var(--panel);font-size:11px;font-weight:650;color:var(--ink);cursor:pointer}
-.leds-actions button:hover:not(:disabled){background:#f2f3f6}
-.leds-actions button:disabled{opacity:.45;cursor:default}
-.leds-quick-select{display:flex;flex-wrap:wrap;gap:5px}
-.leds-chip{padding:4px 8px;border-radius:6px;border:1px solid #d8dce2;background:#f8f9fb;font-size:10px;font-weight:700;color:#464e5a;cursor:pointer}
-.leds-chip:hover{background:#eceff4;border-color:#b2b9c4}
+/* LED colors page (editor by cslacks). Uses the app tokens from style.css. */
+.leds-toolbar{display:flex;align-items:center;gap:var(--s2)}
+.leds-toolbar select{height:32px;padding:0 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--panel);color:var(--ink);font:650 12px Manrope,sans-serif}
+.danger-text{color:var(--red)}
+.leds-workspace{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:var(--s5);align-items:start}
+
+/* Board: painted by the light show engine (light-show.js); the selection is drawn on it too. */
+.leds-stage{display:flex;flex-direction:column;gap:var(--s3)}
+.leds-board-wrap{border-radius:12px;background:#07080c;overflow:hidden}
+.leds-board{position:relative;width:100%;aspect-ratio:1280/720;user-select:none;touch-action:none;cursor:crosshair}
+.leds-board img{display:none}
+.leds-board canvas{display:block;width:100%;height:100%}
+.leds-marquee{display:none;position:absolute;border:1px solid #ffffffcc;border-radius:3px;background:#4548f52e;pointer-events:none}
+.leds-hint{min-height:20px;color:var(--faint);font-size:12px}
+/* Keyboard only: the mouse goes through to the board. */
+.led-spot{position:absolute;padding:0;border:0;background:none;pointer-events:none}
+.led-spot:focus-visible{outline:2px solid #fff;outline-offset:1px;border-radius:6px}
+
+/* Inspector */
+.leds-inspector{display:flex;flex-direction:column;border-radius:12px;background:var(--panel);overflow:hidden}
+.leds-sel{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s3);padding:var(--s4)}
+.leds-sel-title{font:600 18px/1.25 var(--display);letter-spacing:-.02em}
+.leds-sel-sub{margin-top:2px;color:var(--muted);font-size:12px;line-height:1.45}
+.leds-clear{flex:none;height:26px;padding:0 10px;border-radius:7px;color:var(--accent-text);font-size:12px;font-weight:700}
+.leds-clear:hover{background:var(--hover)}
+.leds-section{padding:var(--s4);border-top:1px solid var(--line)}
+.leds-label{display:flex;justify-content:space-between;gap:var(--s2);margin-bottom:var(--s3);color:var(--muted);font-size:12px;font-weight:700}
+.leds-label b{color:var(--ink);font-weight:650}
+.leds-quick-select{display:flex;flex-wrap:wrap;gap:6px}
+.leds-chip{height:26px;padding:0 10px;border-radius:99px;background:var(--sunken);font-size:12px;font-weight:650;transition:background-color .15s}
+.leds-chip:hover{background:var(--hover)}
+.leds-swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.led-swatch{aspect-ratio:1;border-radius:50%;background:var(--swatch);box-shadow:inset 0 0 0 1px #00000040;transition:transform .12s var(--ease),box-shadow .12s}
+.led-swatch:hover{transform:scale(1.08)}
+.led-swatch:active{transform:scale(.95)}
+.led-swatch[aria-pressed="true"]{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--ink)}
+.leds-modes{display:grid;grid-template-columns:1.7fr 1fr 1fr 1fr;gap:2px;padding:3px;border-radius:9px;background:var(--sunken)}
+.led-mode-btn{height:28px;border-radius:7px;color:var(--muted);font-size:12px;font-weight:650;transition:background-color .15s,color .15s}
+.led-mode-btn:hover{color:var(--ink)}
+.led-mode-btn[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px #0000004d}
+.leds-note{min-height:18px;margin-top:var(--s2);color:var(--faint);font-size:12px}
+.leds-actions{display:flex;gap:var(--s4);padding:var(--s3) var(--s4);border-top:1px solid var(--line)}
+.leds-link{color:var(--accent-text);font-size:12px;font-weight:700}
+.leds-link:hover:not(:disabled){text-decoration:underline}
+.leds-link:disabled{color:var(--faint)}
+.leds-inspector.is-empty .needs-sel{opacity:.4;pointer-events:none}
 .leds-preset-row{display:flex;gap:6px}
-.leds-preset-row input{flex:1;min-width:0;padding:6px 9px;border-radius:7px;border:1px solid var(--line-strong);font-size:12px}
-.leds-preset-row button{padding:6px 11px;border-radius:7px;border:0;background:var(--blue);color:#fff;font-size:11px;font-weight:700;cursor:pointer}
-.leds-preset-row button:hover{background:#1616b9}
-.leds-count-note{font-size:11px;color:var(--muted);text-align:center}
-@media(max-width:980px){.leds-workspace{grid-template-columns:1fr}.leds-inspector{overflow:visible}}
-#leds.controls-overlay{background:var(--bg);color:var(--ink)}
-#open-led-colors{margin:0 0 12px}
+.leds-preset-row input{flex:1;min-width:0;height:32px;padding:0 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--bg);color:var(--ink);font:500 12px Manrope,sans-serif}
+@media(max-width:1060px){.leds-workspace{grid-template-columns:1fr}}

@@ -80,8 +80,7 @@ class DesktopAPI:
                     'hotcue_sync_available': self._hotcue_sync_available(),
                     'update': dict(self._update),
                     'installer': {'available': self._installer is not None,
-                                  'busy': bool(self._installer and self._installer.busy.is_set()),
-                                  'automatic': bool(self._installer and self._installer.automatic)}}
+                                  'busy': bool(self._installer and self._installer.busy.is_set())}}
 
     def install_update(self):
         with self._lock:
@@ -93,16 +92,11 @@ class DesktopAPI:
                 self._installer.check()
             return {'ok': True}
 
-    def set_automatic_install(self, enabled):
-        with self._lock:
-            if self._closed or self._quitting or self._installer is None or type(enabled) is not bool:
-                return {'ok': False}
-            self._installer.set_automatic(enabled)
-            return {'ok': True}
-
     def check_for_updates(self, manual=False):
-        """Run the release lookup off the UI and bridge threads."""
+        """Run the release lookup off the UI and bridge threads. Automatic lookups run once, at launch."""
         if UPDATE_PREVIEW and self._installer:
+            return {'ok': True}
+        if manual is not True and mx2_options.load(user_state() / 'options.json')['auto_update'] == 'off':
             return {'ok': True}
         with self._lock:
             if self._closed or self._quitting:
@@ -167,6 +161,8 @@ class DesktopAPI:
                 return {'ok': False, 'message': 'Could not save this option: ' + str(error)}
             if before is not None and before != self._mapping_name():
                 self._mapping_opened = False
+            if name == 'auto_update' and self._installer:
+                self._installer.set_automatic(value == 'on')
             return {'ok': True}
 
     @staticmethod
@@ -419,6 +415,20 @@ class DesktopAPI:
                     self._log.close(); self._log = None
 
 
+def show_traffic_lights(window):
+    """macOS: the window has no title bar (the sidebar is the title bar), but keeps its close/minimize/zoom buttons."""
+    try:
+        import AppKit
+        from PyObjCTools import AppHelper
+    except ImportError:
+        return
+    window.events.shown.wait(10)
+    def apply():
+        for button in (AppKit.NSWindowCloseButton, AppKit.NSWindowMiniaturizeButton, AppKit.NSWindowZoomButton):
+            window.native.standardWindowButton_(button).setHidden_(False)
+    AppHelper.callAfter(apply)
+
+
 def run():
     import webview
     from mx2_device_monitor import DeviceMonitor
@@ -426,17 +436,21 @@ def run():
                  [str(resources() / 'tools/mx2-native-transport')])
     monitor = DeviceMonitor(transport + ['--observe'])
     try:
-        installer = mx2_sparkle.make_installer()
+        installer = mx2_sparkle.make_installer(
+            mx2_options.load(user_state() / 'options.json')['auto_update'] == 'on')
     except (RuntimeError, ValueError) as error:
         logging.getLogger(__name__).error('Sparkle setup failed: %s', error)
         installer = None
     api = DesktopAPI(monitor, installer)
     monitor.start()
-    window = webview.create_window('MX2 Companion for djay Pro', str(resources() / 'distribution/ui/index.html'),
-                                   js_api=api, width=1240, height=840, min_size=(860, 650),
-                                   background_color='#f8f9fa', text_select=False)
+    mac = sys.platform == 'darwin'
+    window = webview.create_window('MX2 Companion', str(resources() / 'distribution/ui/index.html'),
+                                   js_api=api, width=1240, height=820, min_size=(900, 640),
+                                   background_color='#101317', text_select=False,
+                                   frameless=mac, easy_drag=False)
     api._window = window
     try:
-        webview.start(gui='cocoa' if sys.platform == 'darwin' else 'edgechromium', debug=False)
+        webview.start(show_traffic_lights if mac else None, window,
+                      gui='cocoa' if mac else 'edgechromium', debug=False)
     finally:
         api._shutdown()

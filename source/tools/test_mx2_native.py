@@ -350,6 +350,10 @@ class StemsLayoutTests(unittest.TestCase):
         router.input(0x84, [5, 0]); router.input(0x80, [12, 0])
         self.assertTrue(leds.light_show(router, 1001))  # Releases don't end it.
         self.assertNotEqual(leds.render(router, 1001), normal)
+        leds.apply_options({'idle_show': 'on', 'idle_minutes': 1})
+        router.activity += 1
+        self.assertFalse(leds.light_show(router, 2000))
+        self.assertTrue(leds.light_show(router, 2060))  # Start after: 1 minute.
 
     def test_every_light_show_mode_draws_something_different(self):
         import mx2_light_show

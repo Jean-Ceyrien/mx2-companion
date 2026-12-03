@@ -20,7 +20,7 @@ def load_controller_class():
     return objc.lookUpClass('SPUStandardUpdaterController')
 
 
-def make_installer():
+def make_installer(automatic):
     controller_class = load_controller_class()
     if controller_class is None:
         return None
@@ -45,15 +45,20 @@ def make_installer():
     if not controller:
         raise RuntimeError('Sparkle could not be initialized.')
 
+    updater = controller.updater()
+    # Never let Sparkle schedule its own checks (it would recheck every day while the app stays open).
+    # Info.plist sets SUAllowsAutomaticUpdates, so background downloads stay allowed without them.
+    updater.setAutomaticallyChecksForUpdates_(False)
+    updater.setAutomaticallyDownloadsUpdates_(automatic)
     controller.startUpdater()
+    if automatic:
+        # One silent check per launch; a found update downloads and installs when the user quits.
+        Foundation.NSOperationQueue.mainQueue().addOperationWithBlock_(lambda: updater.checkForUpdatesInBackground())
 
     class Installer:
         def __init__(self):
             self.controller = controller
             self.delegate = delegate  # Sparkle holds a weak reference.
-            updater = controller.updater()
-            self.automatic = bool(updater.automaticallyChecksForUpdates()
-                                  and updater.automaticallyDownloadsUpdates())
             self.busy = busy
 
         def check(self):
@@ -69,19 +74,8 @@ def make_installer():
             Foundation.NSOperationQueue.mainQueue().addOperationWithBlock_(on_main)
 
         def set_automatic(self, enabled):
-            def on_main():
-                updater = self.controller.updater()
-                if enabled:
-                    updater.setAutomaticallyDownloadsUpdates_(True)
-                    updater.setAutomaticallyChecksForUpdates_(True)
-                else:
-                    updater.setAutomaticallyChecksForUpdates_(False)
-                    updater.setAutomaticallyDownloadsUpdates_(False)
-                self.automatic = bool(updater.automaticallyChecksForUpdates()
-                                      and updater.automaticallyDownloadsUpdates())
-                if self.automatic and updater.canCheckForUpdates():
-                    updater.checkForUpdatesInBackground()
-
-            Foundation.NSOperationQueue.mainQueue().addOperationWithBlock_(on_main)
+            # Takes effect at the next launch: updates are only looked for when Companion opens.
+            Foundation.NSOperationQueue.mainQueue().addOperationWithBlock_(
+                lambda: self.controller.updater().setAutomaticallyDownloadsUpdates_(enabled))
 
     return Installer()

@@ -4,6 +4,8 @@ Defaults keep the validated behavior; every option is opt-in.
 """
 import json
 
+import mx2_light_show
+
 CHOICES = {
     # Native mode only (MIDI LEDs are on/off). Lit level 1 low, 2 normal; level 3 looks
     # identical to 2 on the hardware (checked 2026-12-02), so it is not offered.
@@ -22,7 +24,12 @@ CHOICES = {
     'interactive_show': ('off', 'on'),
     'undercarriage_controls': ('off', 'on'),
     'peak_led': ('off', 'on'),
-    'show_mode': tuple(range(20)),  # 0 = shuffle, 1-16 = mx2_light_show.MODES
+    # Companion only, not the bridges. On: look for an update once when Companion opens and,
+    # in Sparkle builds, install it on quit. Off: only the manual check. On keeps the 0.8.x behavior.
+    'auto_update': ('on', 'off'),
+    # Native mode only. Minutes without a press or knob move before the idle light show starts.
+    'idle_minutes': (10, 1, 2, 5, 15, 30, 60),
+    'show_mode': tuple(range(len(mx2_light_show.MODES) + 1)),  # 0 = shuffle, then mx2_light_show.MODES
 }
 DEFAULTS = {name: values[0] for name, values in CHOICES.items()}
 

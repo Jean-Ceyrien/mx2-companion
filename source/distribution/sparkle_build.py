@@ -19,11 +19,11 @@ APP_ID = 'community.mx2fordjay.bridge'
 
 
 def register(parser):
-    parser.add_argument('--version', help='Display version, optionally ending in -test')
+    parser.add_argument('--version', help='Display version, optionally ending in -preview')
     parser.add_argument('--build-number', type=int, help='Increasing Sparkle build number')
     parser.add_argument('--sparkle-archive', type=Path, help='Official Sparkle 2.10.1 tar.xz')
     parser.add_argument('--sparkle-public-key', help='Base64 public EdDSA key')
-    parser.add_argument('--sparkle-feed', help='Use the preview feed or a loopback appcast for a test build')
+    parser.add_argument('--sparkle-feed', help='Use the preview feed or a loopback appcast for a preview build')
 
 
 def configuration(args, version, platform):
@@ -33,7 +33,7 @@ def configuration(args, version, platform):
     if (platform != 'darwin' or not args.sparkle_archive or not args.sparkle_public_key
             or args.build_number is None or args.build_number < 1):
         raise ValueError('Sparkle requires macOS, the official archive, a public key and a positive build number.')
-    if re.fullmatch(r'\d+\.\d+\.\d+(?:-test)?', version) is None:
+    if re.fullmatch(r'\d+\.\d+\.\d+(?:-preview)?', version) is None:
         raise ValueError('Invalid Companion version.')
     try:
         if len(base64.b64decode(args.sparkle_public_key, validate=True)) != 32:
@@ -43,19 +43,19 @@ def configuration(args, version, platform):
     with args.sparkle_archive.open('rb') as archive:
         if hashlib.file_digest(archive, 'sha256').hexdigest() != SPARKLE_SHA256:
             raise ValueError('The Sparkle archive does not match the pinned SHA-256.')
-    preview = version.endswith('-test')
+    preview = version.endswith('-preview')
     feed = args.sparkle_feed or PRODUCTION_FEED
     if preview:
         url = urlsplit(feed)
         loopback = (url.scheme == 'http' and url.hostname == '127.0.0.1'
                     and url.port and not url.username and not url.password)
         if feed != PREVIEW_FEED and not loopback:
-            raise ValueError('A test build requires the official preview feed or an explicit loopback appcast.')
+            raise ValueError('A preview build requires the official preview feed or an explicit loopback appcast.')
     elif feed != PRODUCTION_FEED:
         raise ValueError('The production build uses the official HTTPS appcast.')
     return {
         'CFBundleVersion': str(args.build_number),
-        'CFBundleShortVersionString': version.removesuffix('-test'),
+        'CFBundleShortVersionString': version.removesuffix('-preview'),
         'MX2CompanionVersion': version,
         'SUFeedURL': feed,
         'SUPublicEDKey': args.sparkle_public_key,

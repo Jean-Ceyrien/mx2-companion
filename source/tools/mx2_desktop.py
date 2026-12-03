@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 
-VERSION = '0.8.3-test'
+VERSION = '0.9.0-preview'
 HOTCUE_MAPPING = 'Traktor MX2 - Native RGB Hot Cue Sync'
 UPDATE_PREVIEW = False
 
@@ -18,7 +18,7 @@ if sys.platform == 'darwin' and getattr(sys, 'frozen', False):
     with (Path(sys.executable).parent.parent / 'Info.plist').open('rb') as info:
         metadata = plistlib.load(info)
         VERSION = metadata.get('MX2CompanionVersion', VERSION)
-        UPDATE_PREVIEW = VERSION.endswith('-test') and bool(metadata.get('SUPublicEDKey'))
+        UPDATE_PREVIEW = VERSION.endswith('-preview') and bool(metadata.get('SUPublicEDKey'))
 
 
 def resources():

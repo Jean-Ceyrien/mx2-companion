@@ -11,7 +11,7 @@ class UpdateTests(unittest.TestCase):
         response = dict(tag_name='v0.8.10', draft=False, prerelease=False, body=notes)
         with patch.object(mx2_updates, '_read_release', return_value=json.dumps(response).encode()):
             self.assertEqual(mx2_updates.latest_update('0.8.9'), mx2_updates.ReleaseUpdate('0.8.10', notes))
-            self.assertEqual(mx2_updates.latest_update('0.8.10-test'), mx2_updates.ReleaseUpdate('0.8.10', notes))
+            self.assertEqual(mx2_updates.latest_update('0.8.10-preview'), mx2_updates.ReleaseUpdate('0.8.10', notes))
             self.assertIsNone(mx2_updates.latest_update('0.8.10'))
             self.assertIsNone(mx2_updates.latest_update('0.9.0'))
 

@@ -94,6 +94,7 @@ class NativeLEDs:
         self.showing = False
         self.last_activity = (None, 0.0)  # (router.activity, time it last changed)
         self.show_mode = 0  # 0 = shuffle
+        self.idle_seconds = IDLE_SECONDS
         self.spots = mx2_light_show.layout(self.buttons)
 
     def apply_options(self, options):
@@ -103,6 +104,7 @@ class NativeLEDs:
         self.ring_meter = options.get('jog_ring') == 'meter'
         self.idle_show = options.get('idle_show') == 'on'
         self.show_mode = options.get('show_mode', 0)
+        self.idle_seconds = 60 * options.get('idle_minutes', IDLE_SECONDS // 60)
         self.peak_led = options.get('peak_led') == 'on'
 
     def feedback(self, status, data):
@@ -146,7 +148,7 @@ class NativeLEDs:
         if router.show_requested:
             router.show_requested = False
             self.showing = self.idle_show
-        elif self.idle_show and now - since >= IDLE_SECONDS:
+        elif self.idle_show and now - since >= self.idle_seconds:
             self.showing = True
         self.showing = self.showing and self.idle_show
         router.show_active = self.showing

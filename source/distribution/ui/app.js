@@ -5,7 +5,6 @@ let polling = false;
 let stopRequested = false;
 let quitting = false;
 let quitPollTimer = null;
-let opener = null;
 const $ = id => document.getElementById(id);
 const api = () => window.pywebview?.api;
 
@@ -16,35 +15,83 @@ function toast(message) {
   toast.timer = setTimeout(() => { $('toast').hidden = true; }, 6500);
 }
 
-/* Layers: one open at a time (options sheet, help, confirm, controls); the light show picker opens over Options. */
-const LAYERS = '#options:not([hidden]), #help:not([hidden]), #confirm-remove:not([hidden]), #controls:not([hidden]), #update-dialog:not([hidden])';
-const openers = [];
-function openLayer(id) {
-  if (id !== 'show-picker' && id !== 'leds') closeLayer(true);
-  openers.push(document.activeElement);
-  const layer = $(id);
-  layer.hidden = false;
-  if (id === 'options') $('scrim').hidden = false;
-  if (id === 'leds') $('options').inert = true;
-  if (id === 'controls' && !$('cheat-frame').src) $('cheat-frame').src = $('cheat-frame').dataset.src;
-  if (id === 'show-picker') { buildPicker(); buildPicker.openedAt = performance.now(); }
-  (layer.querySelector('[aria-checked="true"]') || layer.querySelector('[data-close]') || layer).focus({preventScroll: true});
-  animate();
+/* Pages: one visible at a time, picked in the sidebar. Only confirmations and quitting use a dialog. */
+let page = 'connection';
+let previousPage = 'connection';
+function show(name) {
+  if (name === page) return;
+  previousPage = page;
+  page = name;
+  document.querySelectorAll('.page').forEach(section => { section.hidden = section.id !== 'page-' + name; });
+  document.querySelectorAll('.nav [data-nav]').forEach(button => {
+    if (button.dataset.nav === name) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
+  });
+  if (name === 'controls' && !$('cheat-frame').src) $('cheat-frame').src = $('cheat-frame').dataset.src;
+  if (name === 'show') { buildPicker(); animate(); }
+  closeMenu();
 }
 
-function closeLayer(all = false) {
-  const open = !$('leds').hidden ? $('leds')
-    : !$('show-picker').hidden ? $('show-picker') : document.querySelector(LAYERS);
+function openDialog(id) {
+  $(id).hidden = false;
+  openDialog.opener = document.activeElement;
+  ($(id).querySelector('[data-close]') || $(id)).focus();
+}
+function closeDialog() {
+  const open = document.querySelector('#confirm-remove:not([hidden]), #update-dialog:not([hidden])');
   if (!open) return false;
   open.hidden = true;
-  if (open.id === 'options') $('scrim').hidden = true;
-  if (open.id === 'leds') $('options').inert = false;
-  openers.pop()?.focus?.();
-  if (all && ['show-picker', 'leds'].includes(open.id)) return closeLayer(true);
+  openDialog.opener?.focus?.();
   return true;
 }
 
-/* Light show previews: drawn only while the Options sheet or the picker is open. */
+/* Updates: looked for once when Companion opens (if Automatic updates is on), or with the button. */
+let presentedUpdate = null;
+let updateLoading = false;
+async function showUpdateDetails(version) {
+  if (!api() || quitting || updateLoading || !$('confirm-remove').hidden) return;
+  updateLoading = true;
+  try {
+    const details = await api().get_update_details();
+    if (!details?.ok || details.version !== version) return;
+    presentedUpdate = version;
+    $('update-versions').textContent = 'You have ' + lastState.version + '. Version ' + version + ' is available.';
+    // Release notes are remote text: shown as text, never as HTML.
+    $('update-notes').textContent = details.notes.trim() || 'This release has no notes.';
+    openDialog('update-dialog');
+    $('update-notes').scrollTop = 0;
+  } catch (error) {
+    presentedUpdate = version;
+    toast('Could not open the release notes. Try again.');
+  } finally {
+    updateLoading = false;
+  }
+}
+
+function renderUpdate(state) {
+  const update = state.update || {};
+  const installer = state.installer || {};
+  const available = update.status === 'available';
+  const checking = update.status === 'checking' || Boolean(installer.busy);
+  $('update-version').textContent = 'Version ' + state.version;
+  $('check-update').disabled = checking;
+  $('check-update').textContent = checking ? 'Checking…' : available ? 'See what’s new' : 'Check for updates';
+  $('update-message').textContent = available ? 'Version ' + update.version + ' is available.'
+    : update.status === 'current' ? 'You have the latest version.'
+    : update.status === 'unavailable' ? 'Could not reach GitHub. Try again later.'
+    : checking ? 'Looking on GitHub…' : 'Updates are only looked for when Companion opens.';
+  $('auto-update-note').textContent = installer.available
+    ? 'When Companion opens, download a new version and install it when you quit.'
+    : 'Look for a new version when Companion opens.';
+  $('sidebar-update').hidden = !available;
+  $('sidebar-update').textContent = available ? 'Update to ' + update.version : '';
+  $('install-update').hidden = !installer.available;
+  $('install-update').disabled = Boolean(state.bridge?.running || installer.busy);
+  $('install-update').title = state.bridge?.running ? 'Stop the connection before installing.' : '';
+  // Pop the notes once: at launch only while idle; always after a manual check.
+  if (available && update.version !== presentedUpdate && (!state.bridge?.running || update.manual)) showUpdateDetails(update.version);
+}
+
+/* Light show page: live preview of the selected (or hovered) mode on the MX2 photo. */
 const photo = new Image();
 photo.src = 'mx2.png';
 let previewMode = null;
@@ -53,22 +100,21 @@ const showMode = () => Number(lastState?.options?.show_mode ?? 0);
 function buildPicker() {
   if ($('mode-grid').children.length) return renderPicker();
   for (let mode = 0; mode <= LightShow.MODES.length; mode++) {
-    const card = document.createElement('button');
-    card.type = 'button';
-    card.className = 'mode';
-    card.dataset.mode = mode;
-    card.setAttribute('role', 'radio');
-    card.innerHTML = `<canvas width="264" height="148" aria-hidden="true"></canvas><span><small>${mode || '∞'}</small>${LightShow.name(mode)}</span>`;
-    card.onmouseenter = card.onfocus = () => { previewMode = mode; renderPicker(); };
-    card.onclick = async () => {
-      if (performance.now() - buildPicker.openedAt < 400) return;  // The click that opened the picker.
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'mode';
+    item.dataset.mode = mode;
+    item.setAttribute('role', 'radio');
+    item.innerHTML = `<small>${mode || ''}</small>${LightShow.name(mode)}`;
+    item.onmouseenter = item.onfocus = () => { previewMode = mode; renderPicker(); };
+    item.onclick = async () => {
       previewMode = null;
       if (lastState?.options) lastState.options.show_mode = mode;
       renderPicker();
       const result = await call('set_option', 'show_mode', mode);
       if (!result?.ok && lastState) render(lastState);
     };
-    $('mode-grid').append(card);
+    $('mode-grid').append(item);
   }
   $('mode-grid').onmouseleave = () => { previewMode = null; renderPicker(); };
   renderPicker();
@@ -76,25 +122,18 @@ function buildPicker() {
 
 function renderPicker() {
   const shown = previewMode ?? showMode();
-  document.querySelectorAll('.mode').forEach(card => card.setAttribute('aria-checked', String(Number(card.dataset.mode) === showMode())));
-  $('studio-eyebrow').textContent = shown === showMode() ? 'Selected' : 'Preview · click to select';
+  document.querySelectorAll('.mode').forEach(item => item.setAttribute('aria-checked', String(Number(item.dataset.mode) === showMode())));
   $('studio-name').textContent = LightShow.name(shown);
   $('studio-blurb').textContent = LightShow.BLURBS[shown];
+  $('studio-state').textContent = shown === showMode() ? 'Selected' : 'Preview. Click to select it.';
 }
 
 function animate() {
   if (animate.running) return;
   animate.running = true;
   const tick = now => {
-    const t = now / 1000;
-    const picker = !$('show-picker').hidden;
-    if (!picker && $('options').hidden) { animate.running = false; return; }
-    if (picker) {
-      LightShow.draw($('show-big'), previewMode ?? showMode(), t, photo);
-      document.querySelectorAll('.mode canvas').forEach(canvas => LightShow.draw(canvas, Number(canvas.parentNode.dataset.mode), t));
-    } else {
-      LightShow.draw($('show-thumb'), showMode(), t, photo);
-    }
+    if (page !== 'show') { animate.running = false; return; }
+    LightShow.draw($('show-big'), previewMode ?? showMode(), now / 1000, photo);
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
@@ -121,36 +160,6 @@ async function call(name, ...args) {
   }
 }
 
-let updateLoading = false;
-let presentedUpdate = null;
-let selectedUpdate = null;
-
-function canShowUpdate() {
-  return !quitting && !document.querySelector(LAYERS) && $('show-picker').hidden;
-}
-
-async function showUpdateDetails(version) {
-  if (!api() || !canShowUpdate() || updateLoading) return;
-  updateLoading = true;
-  try {
-    const details = await api().get_update_details();
-    if (!details?.ok || details.version !== version || !canShowUpdate()) return;
-    selectedUpdate = version;
-    presentedUpdate = version;
-    $('update-versions').textContent = 'Installed: ' + lastState.version + ' · Available: ' + version;
-    const notes = $('update-notes');
-    // Release notes are remote text. Keep every line without interpreting HTML.
-    notes.textContent = details.notes.trim() || 'This release has no notes.';
-    openLayer('update-dialog');
-    notes.scrollTop = 0;
-  } catch (error) {
-    presentedUpdate = version;
-    toast('Could not open the release notes. Try again.');
-  } finally {
-    updateLoading = false;
-  }
-}
-
 /* One headline: the next thing the user has to do. */
 function status(state) {
   const hardware = state.hardware || {};
@@ -159,54 +168,63 @@ function status(state) {
   const label = selected === 'midi' ? 'MIDI' : 'Native';
   if (!hardware.connected) {
     return hardware.error
-      ? ['action', 'Device monitor needs attention', hardware.error]
-      : ['offline', 'Connect your MX2', 'Plug it in by USB and turn it on.'];
+      ? ['Device monitor needs attention', hardware.error]
+      : ['Connect your MX2', 'Plug it in by USB and turn it on.'];
   }
   if (hardware.mode !== selected && hardware.mode !== 'unknown' && !hardware.stale) {
-    return ['action', 'Switch the MX2 to ' + label, 'Press both SHIFT buttons together once.'];
+    return ['Switch the MX2 to ' + label, 'Press both SHIFT buttons together once.'];
   }
   if (hardware.mode === 'unknown' || hardware.stale) {
     const last = hardware.last_observed_mode;
-    return ['action', 'Move any control', last
+    return ['Move any control', last
       ? 'Last seen in ' + (last === 'native' ? 'Native' : 'MIDI') + ' mode. Touching a knob confirms the current mode.'
       : 'Touching a knob confirms the controller mode. Companion never changes it.'];
   }
-  if (!bridge.running) return ['ready', 'Ready to start', label + ' mode confirmed. Start the connection to djay.'];
-  if (stopRequested) return ['ready', 'Stopping…', 'Closing the connection to djay.'];
-  if (!bridge.ready) return ['ready', 'Starting…', 'Opening the MX2 for djay port.'];
+  if (!bridge.running) return ['Ready to start', label + ' mode confirmed. Start the connection to djay.'];
+  if (stopRequested) return ['Stopping…', 'Closing the connection to djay.'];
+  if (!bridge.ready) return ['Starting…', 'Opening the MX2 for djay port.'];
   if (!state.mapping?.installed) {
-    return ['action', 'Install the djay mapping', state.mapping_opened
+    return ['Install the djay mapping', state.mapping_opened
       ? 'Finish the import in djay, then quit and reopen djay once.'
-      : 'One click below. Then quit and reopen djay once.'];
+      : 'Click Install below, then quit and reopen djay once.'];
   }
-  return ['live', 'Live in djay', 'In djay, select ' + state.mapping.name + ' for MX2 for djay.'];
+  return ['Live in djay', 'In djay, select ' + state.mapping.name + ' for MX2 for djay.'];
 }
 
 function render(state) {
   lastState = state;
-  $('open-led-colors').hidden = state.connection_mode !== 'native';
   const hardware = state.hardware || {};
   const bridge = state.bridge || {};
   const selected = state.connection_mode === 'midi' ? 'midi' : 'native';
   const connected = Boolean(hardware.connected);
-  const [kind, title, detail] = status(state);
-  const dot = connected ? (hardware.mode === 'native' || hardware.mode === 'midi' ? hardware.mode : 'unknown') : 'offline';
+  const [title, detail] = status(state);
+  const kind = connected ? (hardware.mode === 'native' || hardware.mode === 'midi' ? hardware.mode : 'unknown') : 'offline';
   const modeText = hardware.mode === 'native' ? 'Native mode' : hardware.mode === 'midi' ? 'MIDI mode' : 'Mode not confirmed';
+  const modeOk = connected && hardware.mode === selected && !hardware.stale;
   if (!bridge.running) stopRequested = false;
+  document.documentElement.dataset.platform = state.platform || '';
 
-  $('status-card').dataset.kind = kind;
   $('status-title').textContent = title;
   $('status-detail').textContent = detail;
-  document.querySelector('.stage').dataset.kind = dot;
-  $('photo-dot').className = 'status-dot ' + dot;
-  $('photo-state').textContent = connected ? 'MX2 · ' + modeText : 'Waiting for USB';
+  document.querySelector('.stage').dataset.kind = kind;
+  $('device-dot').className = 'status-dot ' + kind;
+  $('device-state').textContent = connected ? modeText : 'Waiting for USB';
 
+  $('controller-dot').className = 'status-dot ' + (modeOk ? 'ok' : connected ? 'warn' : '');
+  $('controller-value').textContent = !connected ? 'Not connected' : modeOk ? 'Connected' : modeText;
   document.querySelectorAll('input[name="connection-mode"]').forEach(input => {
     input.checked = input.value === selected;
     input.disabled = bridge.running || (input.value === 'midi' && !state.midi_available);
   });
   $('mode-hint').textContent = bridge.running ? 'Stop the connection to change mode.'
     : state.platform === 'win32' ? 'Windows uses Native mode with loopMIDI.' : 'Same mode on the MX2: both SHIFT buttons once.';
+
+  const live = bridge.running && bridge.ready;
+  $('bridge-dot').className = 'status-dot ' + (live ? 'ok' : bridge.running ? 'warn' : '');
+  $('bridge-value').textContent = !bridge.running ? 'Stopped' : stopRequested ? 'Stopping' : bridge.ready ? 'Running' : 'Starting';
+  $('footer-status').textContent = bridge.running
+    ? (bridge.fresh ? 'Sending to djay Pro.' : 'Waiting for the connection status.')
+    : state.platform === 'win32' ? 'Create the loopMIDI port “MX2 for djay” before starting.' : 'Start it once the controller is ready.';
 
   const power = $('power');
   power.classList.toggle('running', bridge.running);
@@ -215,57 +233,35 @@ function render(state) {
   power.disabled = stopRequested || Boolean(state.installer?.busy);
 
   const installed = Boolean(state.mapping?.installed);
-  const chip = $('mapping-chip');
-  chip.textContent = installed ? 'Installed' : state.mapping_opened ? 'Opened' : 'Not installed';
-  chip.className = 'chip ' + (installed ? 'ok' : 'warn');
+  $('mapping-dot').className = 'status-dot ' + (installed ? 'ok' : 'warn');
+  $('mapping-chip').textContent = installed ? 'Installed' : state.mapping_opened ? 'Opened in djay' : 'Not installed';
   $('import').textContent = installed ? 'Reinstall' : 'Install';
   const name = state.mapping?.name || 'Traktor MX2 - Native RGB';
   $('mapping-hint').textContent = installed
     ? name + ' on MX2 for djay. Keep the direct Traktor MX2 device off.'
     : name + '. Install once, then quit and reopen djay.';
-
-  $('check-device').classList.toggle('done', connected && hardware.mode === selected && !hardware.stale);
-  $('check-bridge').classList.toggle('done', bridge.running && bridge.ready);
-  $('check-mapping').classList.toggle('done', installed);
-  $('footer-status').textContent = bridge.running
-    ? (bridge.fresh ? 'Connected to djay' : 'Waiting for bridge status')
-    : state.platform === 'win32' ? 'Create the loopMIDI port “MX2 for djay” before starting' : 'Watching for your MX2';
   $('version').textContent = 'Version ' + state.version;
-  const update = state.update || {};
-  const installer = state.installer || {};
-  const updateButton = $('check-update');
-  updateButton.disabled = update.status === 'checking' || Boolean(installer.busy);
-  $('install-update').hidden = !installer.available;
-  $('install-update').disabled = Boolean(bridge.running || installer.busy);
-  $('install-update').title = bridge.running ? 'Stop the bridge before installing an update.' : '';
-  $('automatic-update-option').hidden = !installer.available;
-  $('automatic-update').checked = Boolean(installer.automatic);
-  $('automatic-update').disabled = Boolean(installer.busy);
-  updateButton.textContent = update.status === 'available' ? 'Update ' + update.version + ' available'
-    : updateButton.disabled ? 'Checking for updates…' : 'Check for updates';
-  const message = update.manual && update.status === 'current' ? 'Up to date.'
-    : update.manual && update.status === 'unavailable' ? 'Could not check. Try again.' : '';
-  if ($('update-message').textContent !== message) {
-    $('update-message').textContent = message;
-  }
-  if (update.status === 'available' && update.version !== presentedUpdate && (!bridge.running || update.manual)) {
-    showUpdateDetails(update.version);
-  }
+  renderUpdate(state);
+  const native = selected === 'native';
+  $('nav-leds').hidden = !native;
+  if (!native && page === 'leds') show('connection');
 
   document.querySelectorAll('input[data-option]').forEach(input => {
     const value = state.options?.[input.name];
     if (value !== undefined) input.checked = String(value) === input.dataset.on;
     if (input.name === 'hotcue_sync') input.disabled = !state.hotcue_sync_available;
-    if (['interactive_show', 'undercarriage_controls', 'peak_led'].includes(input.name)) {
-      input.disabled = state.connection_mode !== 'native';
-    }
+    if (['interactive_show', 'undercarriage_controls', 'peak_led'].includes(input.name)) input.disabled = !native;
   });
   $('hotcue-sync-note').textContent = state.hotcue_sync_available
     ? 'Uses the Hot Cue Sync mapping. Colorful LEDs still applies to the other buttons.'
     : 'Available in Native mode on macOS.';
-  $('show-name').textContent = LightShow.name(showMode());
-  $('show-blurb').textContent = LightShow.BLURBS[showMode()];
-  if (!$('show-picker').hidden) renderPicker();
+  document.querySelectorAll('select[data-option]').forEach(select => {
+    const value = state.options?.[select.name];
+    if (value !== undefined) select.value = String(value);
+    select.disabled = state.options?.idle_show !== 'on';
+  });
+  $('show-summary').textContent = LightShow.name(showMode()) + (state.options?.idle_show === 'on' ? '' : ', off');
+  if (page === 'show') renderPicker();
   sendOptions();
   if (state.error && state.error !== render.lastError) toast(state.error);
   render.lastError = state.error;
@@ -284,7 +280,7 @@ async function poll() {
   if (quitting || polling || !api()) return;
   polling = true;
   try { render(await api().get_state()); }
-  catch (error) { $('footer-status').textContent = 'Waiting for the companion service'; }
+  catch (error) { $('footer-status').textContent = 'Waiting for the companion service.'; }
   finally { polling = false; }
 }
 
@@ -319,10 +315,10 @@ function resetQuit() {
 async function quitApp() {
   if (quitting) return;
   if (!api()) {
-    toast('Open MX2 Companion to stop the bridge and quit.');
+    toast('Open MX2 Companion to stop the connection and quit.');
     return;
   }
-  closeLayer();
+  closeDialog();
   quitting = true;
   $('quit-overlay').hidden = false;
   $('quit-app').disabled = true;
@@ -341,16 +337,9 @@ async function quitApp() {
   }
 }
 
-$('open-controls').onclick = () => openLayer('controls');
-$('open-options').onclick = () => openLayer('options');
-$('open-help').onclick = () => openLayer('help');
-$('open-show-picker').onclick = () => openLayer('show-picker');
-document.querySelectorAll('[data-open]').forEach(el => { el.onclick = () => openLayer(el.dataset.open); });
-document.querySelectorAll('[data-close]').forEach(el => { el.onclick = () => closeLayer(); });
-$('scrim').onclick = () => closeLayer();
-document.querySelectorAll('.dialog-wrap').forEach(wrap => {
-  wrap.addEventListener('click', event => { if (event.target === wrap && wrap.id !== 'quit-overlay') closeLayer(); });
-});
+document.querySelectorAll('[data-nav]').forEach(button => { button.onclick = () => show(button.dataset.nav); });
+document.querySelectorAll('[data-close]').forEach(button => { button.onclick = () => closeDialog(); });
+['confirm-remove', 'update-dialog'].forEach(id => $(id).addEventListener('click', event => { if (event.target === $(id)) closeDialog(); }));
 
 document.querySelectorAll('input[name="connection-mode"]').forEach(input => {
   input.onchange = async () => {
@@ -363,6 +352,13 @@ document.querySelectorAll('input[data-option]').forEach(input => {
   input.onchange = async () => {
     const raw = input.checked ? input.dataset.on : input.dataset.off;
     const result = await call('set_option', input.name, /^\d+$/.test(raw) ? Number(raw) : raw);
+    if (!result?.ok && lastState) render(lastState);
+  };
+});
+
+document.querySelectorAll('select[data-option]').forEach(select => {
+  select.onchange = async () => {
+    const result = await call('set_option', select.name, Number(select.value));
     if (!result?.ok && lastState) render(lastState);
   };
 });
@@ -381,8 +377,8 @@ $('mapping-menu-button').onclick = event => {
 };
 document.addEventListener('click', event => { if (!$('mapping-menu').contains(event.target)) closeMenu(); });
 $('open-target').onclick = () => { closeMenu(); call('open_target'); };
-$('remove-mappings').onclick = () => { closeMenu(); openLayer('confirm-remove'); };
-$('confirm-remove-button').onclick = () => { closeLayer(); call('remove_mappings'); };
+$('remove-mappings').onclick = () => { closeMenu(); openDialog('confirm-remove'); };
+$('confirm-remove-button').onclick = () => { closeDialog(); call('remove_mappings'); };
 
 $('open-reference-browser').onclick = () => call('open_cheat_sheet');
 $('reference-fullscreen').onclick = async () => {
@@ -394,60 +390,30 @@ $('reference-fullscreen').onclick = async () => {
 };
 $('quit-app').onclick = quitApp;
 $('check-update').onclick = () => lastState?.update?.status === 'available'
-  ? showUpdateDetails(lastState.update.version)
-  : lastState?.installer?.available && !lastState.bridge?.running ? call('install_update') : call('check_for_updates', true);
-$('open-release').onclick = () => call('open_update_release', selectedUpdate);
-$('install-update').onclick = async () => {
-  const result = await call('install_update');
-  if (result?.ok && !$('update-dialog').hidden) closeLayer();
-};
-$('automatic-update').onchange = event => call('set_automatic_install', event.target.checked);
-$('update-dialog').onkeydown = event => {
-  if (event.key !== 'Tab') return;
-  const first = $('update-notes');
-  const install = $('install-update');
-  const last = install.hidden || install.disabled ? $('open-release') : install;
-  if ((event.shiftKey && document.activeElement === first) || (!event.shiftKey && document.activeElement === last)) {
-    event.preventDefault();
-    (event.shiftKey ? last : first).focus();
-  }
-};
+  ? showUpdateDetails(lastState.update.version) : call('check_for_updates', true);
+$('sidebar-update').onclick = () => showUpdateDetails(lastState.update.version);
+$('open-release').onclick = () => call('open_update_release', presentedUpdate);
+$('install-update').onclick = async () => { if ((await call('install_update'))?.ok) closeDialog(); };
 
 document.addEventListener('keydown', event => {
   const mod = event.metaKey || event.ctrlKey;
-  if (event.key === 'Tab' && !$('leds').hidden) {
-    const focusable = $('leds').querySelectorAll('button:not(:disabled), select, input');
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  } else if (event.key === 'Escape') {
+  if (event.key === 'Escape') {
     if (!$('mapping-menu').hidden) { closeMenu(); $('mapping-menu-button').focus(); }
-    else if (!quitting) closeLayer();
+    else if (!quitting && !closeDialog() && page === 'controls') show(previousPage);
   } else if (mod && event.key.toLowerCase() === 'k') {
     event.preventDefault();
-    if ($('controls').hidden) openLayer('controls'); else closeLayer();
+    show(page === 'controls' ? previousPage : 'controls');
   } else if (mod && event.key === ',') {
     event.preventDefault();
-    openLayer('options');
+    show('options');
   }
 });
 
-$('show-blurb').textContent = LightShow.BLURBS[0];
-window.addEventListener('pywebviewready', () => call('check_for_updates'), {once: true});
-setInterval(() => {
-  if (api() && !quitting && $('update-dialog').hidden) call('check_for_updates');
-}, 6 * 60 * 60 * 1000);
+const start = location.hash.slice(1);
+if (document.getElementById('page-' + start)) show(start);
+window.addEventListener('pywebviewready', () => { poll(); call('check_for_updates'); }, {once: true});
 setInterval(poll, 650);
 poll();
 setTimeout(() => {
-  if (!api()) {
-    $('status-eyebrow').textContent = 'Visual preview';
-    $('status-detail').textContent = 'Live detection runs inside the app. Controls and options can be browsed here.';
-  }
+  if (!api()) $('status-detail').textContent = 'Visual preview: live detection runs inside the app. Pages and options can be browsed here.';
 }, 1500);

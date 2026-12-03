@@ -15,7 +15,7 @@ TIMES = (0.3, 3.7, 12.9, 41.2, 77.7)
 class LightShowPortTests(unittest.TestCase):
     def test_preview_matches_python_engine(self):
         script = ("const L=require(process.argv[1]);const out={modes:L.MODES,blurbs:L.BLURBS.length,spots:L.SPOTS,frames:{}};"
-                  f"for(let m=0;m<=19;m++)for(const t of {list(TIMES)})out.frames[m+'@'+t]=L.frame(m,t);"
+                  f"for(let m=0;m<={len(mx2_light_show.MODES)};m++)for(const t of {list(TIMES)})out.frames[m+'@'+t]=L.frame(m,t);"
                   "console.log(JSON.stringify(out))")
         js = json.loads(subprocess.run(['node', '-e', script, str(ROOT / 'distribution/ui/light-show.js')],
                                        capture_output=True, text=True, check=True).stdout)
@@ -26,7 +26,7 @@ class LightShowPortTests(unittest.TestCase):
         self.assertEqual(js['blurbs'], len(mx2_light_show.MODES) + 1)
         self.assertEqual({int(k): tuple(v) for k, v in js['spots'].items()}, spots)
         differ = total = 0
-        for mode in range(20):
+        for mode in range(len(mx2_light_show.MODES) + 1):
             for t in TIMES:
                 python = mx2_light_show.frame(mode, t, spots)
                 port = js['frames'][f'{mode}@{t}']

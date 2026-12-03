@@ -132,6 +132,9 @@ kbd{font:600 10px Manrope,sans-serif;padding:2px 6px;border:1px solid var(--line
 .status-dot.midi{--dot:var(--amber)}
 
 .app-footer{height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 22px;color:var(--faint);font-size:10.5px;user-select:none}
+.footer-version{display:flex;align-items:center;gap:12px}
+.update-link{padding:3px 0;color:var(--accent-text);font-size:inherit;font-weight:650}
+.update-link:hover:not(:disabled){text-decoration:underline;text-underline-offset:2px}
 
 /* Layers: scrim, options sheet, dialogs, controls */
 .scrim{position:fixed;inset:0;z-index:40;background:var(--scrim);backdrop-filter:blur(3px);animation:fade .2s ease-out}
@@ -160,6 +163,10 @@ kbd{font:600 10px Manrope,sans-serif;padding:2px 6px;border:1px solid var(--line
 .dialog h2{font-size:22px}
 .dialog>p{margin:10px 0 20px;color:var(--muted);font-size:13px}
 .dialog-actions{display:flex;justify-content:flex-end;gap:8px}
+.release-dialog{width:min(590px,100%)}
+.release-dialog h3{margin-bottom:8px;font-size:14px}
+.release-notes{max-height:min(42vh,360px);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:13px;border:1px solid var(--line);border-radius:8px;font-size:13px;line-height:1.55}
+.release-dialog .dialog-actions{margin-top:16px}
 .dialog.wide{width:min(900px,100%);padding:0 0 8px}
 .help-grid{display:grid;grid-template-columns:1fr 1.2fr;gap:28px;padding:6px 22px 18px}
 .help-grid h3{margin:4px 0 12px;font-size:15px}

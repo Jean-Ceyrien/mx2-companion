@@ -171,6 +171,54 @@ class ColorTests(unittest.TestCase):
         self.router.show_requested = True
         self.assertEqual(self.leds.render(self.router, 1), self.leds.show_frame(1))
 
+    def test_interactive_light_show_keeps_filter_and_jogs_normal_outside_show(self):
+        router = Router({"controls": self.router.profile}, native=True)
+        router.apply_options({'interactive_show': 'on'})
+        self.leds.apply_options({'idle_show': 'on', 'show_mode': 1})
+        router.fx_mode = 1
+        router.input(0x94, [4, 127])
+        self.assertEqual(router.fx_mode, 4)
+        self.assertIn(('virtual', [0xb0, 20, 66]), router.input(0xb0, [19, 66]))
+        router.show_requested = True
+        self.leds.render(router, 1)
+        router.fx_mode = 1
+        self.assertEqual(router.input(0x94, [4, 127]), [])
+        self.assertEqual(router.input(0x84, [4, 0]), [])
+        self.assertEqual(router.live_show_mode, 17)
+        self.assertEqual(router.fx_mode, 1)
+        previous = self.leds.render(router, 1)
+        self.assertEqual(router.input(0xb0, [19, 72]), [])
+        self.assertNotEqual(self.leds.render(router, 1)[74:80], previous[74:80])
+        router.input(0x90, [29, 127])
+        self.leds.render(router, 2)
+        self.assertFalse(router.show_active)
+        self.assertIsNone(router.live_show_mode)
+
+    def test_native_mixer_light_shortcuts_keep_deck_fx_and_toggle_meter(self):
+        router = Router({"controls": self.router.profile}, native=True)
+        router.apply_options({'undercarriage_controls': 'on', 'layout': 'stems'})
+        router.input(0x90, [12, 127])
+        self.assertIn(('virtual', [0x90, 1, 127]), router.input(0x90, [1, 127]))
+        self.assertEqual(router.input(0x94, [0, 127]), [])
+        self.assertEqual(router.input(0x84, [0, 0]), [])
+        self.assertEqual(self.leds.render(router, 0)[74:80], [44] * 6)
+        self.assertEqual(router.input(0x94, [3, 127]), [])
+        self.assertFalse(router.under_solid)
+        self.leds.feedback(0xbe, [0, 64])
+        self.assertNotEqual(self.leds.render(router, 0)[74:80], [44] * 6)
+        router.input(0x84, [3, 0])
+        router.input(0x94, [3, 127])
+        self.assertTrue(router.under_solid)
+
+    def test_optional_peak_indicator_holds_and_releases(self):
+        self.leds.feedback(0xbe, [0, 120])
+        self.assertEqual(self.leds.render(self.router, 0)[86], 0)
+        self.leds.apply_options({'peak_led': 'on'})
+        self.assertEqual(self.leds.render(self.router, 1)[86], 6)
+        self.leds.feedback(0xbe, [0, 30])
+        self.assertEqual(self.leds.render(self.router, 1.2)[86], 6)
+        self.assertEqual(self.leds.render(self.router, 1.3)[86], 0)
+
     def test_idle_show_temporarily_overrides_synced_colors(self):
         self.router.feedback(0x96, [0, 71])
         self.leds.apply_options({'hotcue_sync': 'on', 'idle_show': 'on', 'show_mode': 1})

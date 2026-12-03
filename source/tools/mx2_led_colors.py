@@ -7,7 +7,7 @@ from pathlib import Path
 FILENAME = 'led_colors.json'
 COLORS = (1, 2, 3, 4, 5, 7, 9, 11, 13, 14, 15, 18)
 MODES = ('auto', 'bright', 'dim', 'off')
-LED_IDS = {str(index): index for index in range(86)}
+LED_IDS = {str(index): index for index in range(87)}
 MAX_PRESETS = 64
 
 

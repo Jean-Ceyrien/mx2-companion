@@ -31,7 +31,7 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
     lock.seek(0); lock.truncate(); lock.write(str(os.getpid())); lock.flush()
     try:
         profile = json.loads((resources / 'evidence/midi-profile.json').read_text())
-        router = Router(profile)
+        router = Router(profile, native=True)
         adapter = NativeInput(profile)
         leds = NativeLEDs(profile, json.loads((resources / 'evidence/native-protocol-map.json').read_text()))
         proc = subprocess.Popen(transport_command or [str(resources / 'tools/mx2-native-transport')], stdin=subprocess.PIPE,
@@ -56,7 +56,9 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
     status_path = state_dir / 'bridge-status.json'
     options_path = state_dir / 'options.json'
     colors_path = state_dir / mx2_led_colors.FILENAME
-    leds.apply_options(mx2_options.load(options_path))
+    options = mx2_options.load(options_path)
+    leds.apply_options(options)
+    router.apply_options(options)
 
     def record(row):
         with log_lock:

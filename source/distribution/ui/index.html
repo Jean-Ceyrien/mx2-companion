@@ -68,7 +68,7 @@
   </div>
  </section>
 
- <footer class="app-footer"><span id="footer-status">Watching for your MX2</span><span id="version">Version 0.8.0</span></footer>
+ <footer class="app-footer"><span id="footer-status">Watching for your MX2</span><div class="footer-version"><span id="update-message" role="status"></span><button type="button" class="update-link" id="check-update">Check for updates</button><span id="version"></span></div></footer>
 </main>
 
 <div class="scrim" id="scrim" hidden></div>
@@ -84,6 +84,9 @@
   <label class="option"><span><b>Sync Hot Cue colors with djay</b><small id="hotcue-sync-note">Native mode on macOS. Uses the Hot Cue Sync mapping.</small></span><input type="checkbox" role="switch" name="hotcue_sync" data-option data-on="on" data-off="off" aria-describedby="hotcue-sync-note"><i class="switch" aria-hidden="true"></i></label>
   <label class="option"><span><b>Level meter on the side lights</b><small>Deck level in blue, green, yellow, red along each side; the end LEDs keep loop and end warnings.</small></span><input type="checkbox" role="switch" name="jog_ring" data-option data-on="meter" data-off="status"><i class="switch" aria-hidden="true"></i></label>
   <label class="option"><span><b>Idle light show</b><small>After 10 idle minutes or SHIFT + MIC. Any control ends it.</small></span><input type="checkbox" role="switch" name="idle_show" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
+  <label class="option"><span><b>Interactive light show</b><small>Jog wheels animate the show. FILTER selects mode 17 while it plays. Enable Idle light show first.</small></span><input type="checkbox" role="switch" name="interactive_show" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
+  <label class="option"><span><b>Side light shortcuts</b><small>SHIFT + mixer FX 1–3 sets brightness. SHIFT + mixer FX 4 switches between solid and meter.</small></span><input type="checkbox" role="switch" name="undercarriage_controls" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
+  <label class="option"><span><b>Peak indicator</b><small>Lights under the volume knob near the top of either deck’s meter.</small></span><input type="checkbox" role="switch" name="peak_led" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
   <button class="show-card" id="open-show-picker" type="button">
    <canvas id="show-thumb" width="352" height="198" aria-hidden="true"></canvas>
    <span class="show-text"><small>Light show mode</small><b id="show-name">Shuffle</b><em id="show-blurb"></em></span>
@@ -93,6 +96,10 @@
   <label class="option"><span><b>Stems layout</b><small>FX buttons toggle stems (drums → vocals), FX knobs set their volume. SHIFT keeps the effects. By cslacks.</small></span><input type="checkbox" role="switch" name="layout" data-option data-on="stems" data-off="standard"><i class="switch" aria-hidden="true"></i></label>
   <label class="option"><span><b>SHIFT + FX knobs set dry/wet</b><small>Knobs 2–4 with SHIFT set each effect’s dry/wet.</small></span><input type="checkbox" role="switch" name="shift_knobs" data-option data-on="wetdry" data-off="parameters"><i class="switch" aria-hidden="true"></i></label>
   <label class="option"><span><b>Club library buttons</b><small>Knob push switches panels, ▶ loads, VIEW previews. By cslacks.</small></span><input type="checkbox" role="switch" name="library_buttons" data-option data-on="swapped" data-off="standard"><i class="switch" aria-hidden="true"></i></label>
+  <div id="automatic-update-option" hidden>
+   <h3>Updates</h3>
+   <label class="option"><span><b>Install updates on quit</b><small>Download signed releases in the background. Install when you close Companion.</small></span><input type="checkbox" role="switch" id="automatic-update"><i class="switch" aria-hidden="true"></i></label>
+  </div>
  </div>
 </aside>
 
@@ -126,6 +133,16 @@
   <div class="studio-stage"><canvas id="show-big" width="1280" height="720" aria-hidden="true"></canvas><div class="studio-caption"><span class="eyebrow" id="studio-eyebrow">Selected</span><b id="studio-name">Shuffle</b><span id="studio-blurb"></span></div></div>
   <div class="mode-grid" id="mode-grid" role="radiogroup" aria-label="Light show modes"></div>
   <p class="studio-note">Preview of the MX2 lights. The real show starts after 10 idle minutes, or with SHIFT + MIC.</p>
+ </section>
+</div>
+
+<div class="dialog-wrap" id="update-dialog" hidden>
+ <section class="dialog release-dialog" role="dialog" aria-modal="true" aria-labelledby="update-title">
+  <h2 id="update-title">Update available</h2>
+  <p id="update-versions"></p>
+  <h3 id="update-notes-title">What's changed</h3>
+  <div class="release-notes" id="update-notes" role="region" aria-labelledby="update-notes-title" tabindex="0"></div>
+  <div class="dialog-actions"><button class="secondary" data-close type="button">Later</button><button class="secondary" id="open-release" type="button">View release</button><button class="primary" id="install-update" type="button" hidden>Install update…</button></div>
  </section>
 </div>
 

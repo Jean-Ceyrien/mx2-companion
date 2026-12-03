@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Build on the destination OS. No cross-compilation or user-data collection."""
+import argparse
 import hashlib
 import importlib.metadata
 import sysconfig
@@ -13,10 +14,11 @@ import shutil
 import subprocess
 import sys
 import zipfile
+import sparkle_build
 
 ROOT = Path(__file__).resolve().parent.parent
-NAME = 'MX2 Companion'
-VERSION = '0.8.2'
+NAME = 'MX2 Companion Preview'
+VERSION = '0.8.3-test'
 
 
 def run(args):
@@ -32,11 +34,24 @@ def guide():
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sparkle_build.register(parser)
+    options = parser.parse_args()
+    version = options.version or VERSION
+    if options.version and not options.sparkle_archive:
+        parser.error('Overriding the version requires a Sparkle build.')
+    try:
+        sparkle = sparkle_build.configuration(options, version, sys.platform)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+    name = NAME if version.endswith('-test') else 'MX2 Companion'
     if sys.platform not in ('darwin', 'win32'):
         raise SystemExit('Build this application on macOS or Windows.')
     guide()
-    licenses = ROOT / 'distribution/licenses'
-    licenses.mkdir(exist_ok=True)
+    build_resources = tempfile.TemporaryDirectory(prefix='mx2-resources-')
+    resources = Path(build_resources.name)
+    licenses = resources / 'licenses'
+    shutil.copytree(ROOT / 'distribution/licenses', licenses)
     python_license = Path(sysconfig.get_path('stdlib')) / 'LICENSE.txt'
     if python_license.exists():
         shutil.copy2(python_license, licenses / 'Python-LICENSE.txt')
@@ -52,22 +67,22 @@ def main():
                     filename = package_name + '-' + '_'.join(entry.parts[-3:])
                     shutil.copy2(source, licenses / filename)
     release = ROOT / 'release'; release.mkdir(exist_ok=True)
-    stage = ROOT / 'build/desktop-resources'; stage.mkdir(parents=True, exist_ok=True)
+    stage = resources / 'stage'
     for folder in ['evidence', 'mappings', 'distribution/docs', 'tools']:
         (stage / folder).mkdir(parents=True, exist_ok=True)
-    for name in ['LICENSE', 'LICENSING.md']:
-        shutil.copy2(ROOT / name, stage / name)
-    for name in ['midi-profile.json', 'native-protocol-map.json']:
-        shutil.copy2(ROOT / 'evidence' / name, stage / 'evidence' / name)
-    for name in ['Traktor MX2 - Native RGB', 'Traktor MX2 - Windows RGB',
+    for filename in ['LICENSE', 'LICENSING.md']:
+        shutil.copy2(ROOT / filename, stage / filename)
+    for filename in ['midi-profile.json', 'native-protocol-map.json']:
+        shutil.copy2(ROOT / 'evidence' / filename, stage / 'evidence' / filename)
+    for mapping in ['Traktor MX2 - Native RGB', 'Traktor MX2 - Windows RGB',
                  'Traktor MX2 - Visual Complete', 'Traktor MX2 - Native RGB Hot Cue Sync']:
-        shutil.copy2(ROOT / 'mappings' / (name + '.djayMidiMapping'), stage / 'mappings')
+        shutil.copy2(ROOT / 'mappings' / (mapping + '.djayMidiMapping'), stage / 'mappings')
     shutil.copytree(licenses, stage / 'distribution/licenses', dirs_exist_ok=True)
     shutil.copytree(ROOT / 'distribution/ui', stage / 'distribution/ui', dirs_exist_ok=True)
     for path in (ROOT / 'distribution/docs').iterdir():
         if path.is_file(): shutil.copy2(path, stage / 'distribution/docs')
     dist_dir = Path(tempfile.mkdtemp(prefix='mx2-desktop-build-'))
-    args = [sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--windowed', '--onedir', '--name', NAME,
+    args = [sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--windowed', '--onedir', '--name', name,
             '--distpath', str(dist_dir), '--workpath', str(ROOT / 'build/pyinstaller'),
             '--specpath', str(ROOT / 'build'), '--icon', str(ROOT / 'distribution/ui/app-icon.png'), '--paths', str(ROOT / 'tools'), '--collect-all', 'webview', '--add-data', str(stage) + ':.' ]
     if sys.platform == 'darwin':
@@ -78,7 +93,7 @@ def main():
             run(['swiftc', '-target', platform.machine() + '-apple-macosx11.0', '-module-cache-path', ROOT / 'build/swift-cache', ROOT / 'tools' / source, '-o', binary])
             run([binary, '--self-test'])
             args += ['--add-binary', str(binary) + ':tools']
-        args += ['--osx-bundle-identifier', 'community.mx2fordjay.bridge']
+        args += ['--osx-bundle-identifier', sparkle_build.TEST_ID if version.endswith('-test') else sparkle_build.APP_ID]
     else:
         args += ['--hidden-import', 'mido.backends.rtmidi', '--collect-all', 'hid', '--collect-all', 'rtmidi']
     args += [str(ROOT / 'tools/mx2_desktop.py')]
@@ -86,17 +101,20 @@ def main():
         # Console-mode worker keeps JSON stdin/stdout; GUI spawns it with CREATE_NO_WINDOW.
         worker_args = list(args)
         worker_args.remove('--windowed')
-        worker_args[worker_args.index(NAME)] = 'MX2BridgeWorker'
+        worker_args[worker_args.index(name)] = 'MX2BridgeWorker'
         run(worker_args)
     run(args)
     if sys.platform == 'win32':
-        shutil.copytree(dist_dir / 'MX2BridgeWorker', dist_dir / NAME / 'MX2BridgeWorker', dirs_exist_ok=True)
+        shutil.copytree(dist_dir / 'MX2BridgeWorker', dist_dir / name / 'MX2BridgeWorker', dirs_exist_ok=True)
     tag = ('macOS-' if sys.platform == 'darwin' else 'Windows-') + platform.machine()
-    package = release / ('MX2-Companion-' + VERSION + '-' + tag)
+    package = release / ('MX2-Companion-' + version + '-' + tag)
     package.mkdir(exist_ok=True)
-    product = dist_dir / (NAME + '.app' if sys.platform == 'darwin' else NAME)
+    product = dist_dir / (name + '.app' if sys.platform == 'darwin' else name)
     destination = package / product.name
     if sys.platform == 'darwin':
+        if sparkle:
+            sparkle_build.embed(product, options.sparkle_archive, sparkle)
+            run(['/usr/bin/codesign', '--force', '--sign', '-', product])
         run(['/usr/bin/codesign', '--verify', '--deep', '--strict', product])
     if destination.exists():
         shutil.rmtree(destination)
@@ -105,9 +123,12 @@ def main():
     shutil.copytree(ROOT / 'distribution/ui', package / 'Cheat sheet', dirs_exist_ok=True)
     shutil.copytree(stage / 'mappings', package / 'Mappings', dirs_exist_ok=True)
     shutil.copytree(licenses, package / 'Licenses', dirs_exist_ok=True)
-    for name in ['LICENSE', 'LICENSING.md']:
-        shutil.copy2(ROOT / name, package / name)
-    (package / 'RELEASE-NOTES.txt').write_text('MX2 Companion ' + VERSION + '\nPlatform: ' + tag + '\nCommunity build. No Apple notarization or Windows Authenticode certificate.\nMac controller validation: djay5.6.9, arm64, original MIDI and native bridges. Packaged app verification is recorded separately.\nJog nudge route (0.6.0): checked on hardware in Native mode on 2026-12-02.\nOptions (0.7.0): Dimmed and Colorful LEDs, jog level meter, Stems layout, SHIFT dry/wet, Club library buttons and idle light show checked on hardware in Native mode on 2026-12-02; reinstall the djay mapping once (335 action rows).\nRedesign (0.8.0): single-screen window, light show picker with live previews, control reference that follows the options; no bridge or mapping change.\nHot Cue color sync (0.8.1): optional on macOS in Native mode. See Guide/HOT-CUE-SYNC.md.\nMaintenance (0.8.2): updated Python build dependencies.\nWindows: experimental until physical HID, MIDI feedback, audio and reconnect tests pass.\n')
+    if sparkle:
+        shutil.copy2(product / 'Contents/Resources/distribution/licenses/Sparkle-LICENSE.txt',
+                     package / 'Licenses')
+    for filename in ['LICENSE', 'LICENSING.md']:
+        shutil.copy2(ROOT / filename, package / filename)
+    (package / 'RELEASE-NOTES.txt').write_text('MX2 Companion ' + version + '\nPlatform: ' + tag + '\nCommunity build. No Apple notarization or Windows Authenticode certificate.\nMac controller validation: djay5.6.9, arm64, original MIDI and native bridges. Packaged app verification is recorded separately.\nJog nudge route (0.6.0): checked on hardware in Native mode on 2026-12-02.\nOptions (0.7.0): Dimmed and Colorful LEDs, jog level meter, Stems layout, SHIFT dry/wet, Club library buttons and idle light show checked on hardware in Native mode on 2026-12-02; reinstall the djay mapping once (335 action rows).\nRedesign (0.8.0): single-screen window, light show picker with live previews, control reference that follows the options; no bridge or mapping change.\nHot Cue color sync (0.8.1): optional on macOS in Native mode. See Guide/HOT-CUE-SYNC.md.\nMaintenance (0.8.2): updated Python build dependencies.\nWindows: experimental until physical HID, MIDI feedback, audio and reconnect tests pass.\n')
     archive = release / (package.name + '.zip')
     if sys.platform == 'darwin':
         run(['/usr/bin/ditto', '-c', '-k', '--norsrc', '--noextattr', '--keepParent', package, archive])
@@ -120,6 +141,7 @@ def main():
     else:
         shutil.make_archive(str(archive.with_suffix('')), 'zip', root_dir=release, base_dir=package.name)
     shutil.rmtree(dist_dir)
+    build_resources.cleanup()
     print(json.dumps({'package': str(package), 'zip': str(archive), 'sha256': hashlib.sha256(archive.read_bytes()).hexdigest()}))
 
 

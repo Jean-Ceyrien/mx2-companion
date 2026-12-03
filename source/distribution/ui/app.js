@@ -17,7 +17,7 @@ function toast(message) {
 }
 
 /* Layers: one open at a time (options sheet, help, confirm, controls); the light show picker opens over Options. */
-const LAYERS = '#options:not([hidden]), #help:not([hidden]), #confirm-remove:not([hidden]), #controls:not([hidden])';
+const LAYERS = '#options:not([hidden]), #help:not([hidden]), #confirm-remove:not([hidden]), #controls:not([hidden]), #update-dialog:not([hidden])';
 const openers = [];
 function openLayer(id) {
   if (id !== 'show-picker' && id !== 'leds') closeLayer(true);
@@ -121,6 +121,36 @@ async function call(name, ...args) {
   }
 }
 
+let updateLoading = false;
+let presentedUpdate = null;
+let selectedUpdate = null;
+
+function canShowUpdate() {
+  return !quitting && !document.querySelector(LAYERS) && $('show-picker').hidden;
+}
+
+async function showUpdateDetails(version) {
+  if (!api() || !canShowUpdate() || updateLoading) return;
+  updateLoading = true;
+  try {
+    const details = await api().get_update_details();
+    if (!details?.ok || details.version !== version || !canShowUpdate()) return;
+    selectedUpdate = version;
+    presentedUpdate = version;
+    $('update-versions').textContent = 'Installed: ' + lastState.version + ' · Available: ' + version;
+    const notes = $('update-notes');
+    // Release notes are remote text. Keep every line without interpreting HTML.
+    notes.textContent = details.notes.trim() || 'This release has no notes.';
+    openLayer('update-dialog');
+    notes.scrollTop = 0;
+  } catch (error) {
+    presentedUpdate = version;
+    toast('Could not open the release notes. Try again.');
+  } finally {
+    updateLoading = false;
+  }
+}
+
 /* One headline: the next thing the user has to do. */
 function status(state) {
   const hardware = state.hardware || {};
@@ -182,7 +212,7 @@ function render(state) {
   power.classList.toggle('running', bridge.running);
   power.classList.toggle('busy', bridge.running && (!bridge.ready || stopRequested));
   $('power-label').textContent = bridge.running ? (stopRequested ? 'Stopping…' : bridge.ready ? 'Stop connection' : 'Starting…') : 'Start connection';
-  power.disabled = stopRequested;
+  power.disabled = stopRequested || Boolean(state.installer?.busy);
 
   const installed = Boolean(state.mapping?.installed);
   const chip = $('mapping-chip');
@@ -201,11 +231,34 @@ function render(state) {
     ? (bridge.fresh ? 'Connected to djay' : 'Waiting for bridge status')
     : state.platform === 'win32' ? 'Create the loopMIDI port “MX2 for djay” before starting' : 'Watching for your MX2';
   $('version').textContent = 'Version ' + state.version;
+  const update = state.update || {};
+  const installer = state.installer || {};
+  const updateButton = $('check-update');
+  updateButton.disabled = update.status === 'checking' || Boolean(installer.busy);
+  $('install-update').hidden = !installer.available;
+  $('install-update').disabled = Boolean(bridge.running || installer.busy);
+  $('install-update').title = bridge.running ? 'Stop the bridge before installing an update.' : '';
+  $('automatic-update-option').hidden = !installer.available;
+  $('automatic-update').checked = Boolean(installer.automatic);
+  $('automatic-update').disabled = Boolean(installer.busy);
+  updateButton.textContent = update.status === 'available' ? 'Update ' + update.version + ' available'
+    : updateButton.disabled ? 'Checking for updates…' : 'Check for updates';
+  const message = update.manual && update.status === 'current' ? 'Up to date.'
+    : update.manual && update.status === 'unavailable' ? 'Could not check. Try again.' : '';
+  if ($('update-message').textContent !== message) {
+    $('update-message').textContent = message;
+  }
+  if (update.status === 'available' && update.version !== presentedUpdate && (!bridge.running || update.manual)) {
+    showUpdateDetails(update.version);
+  }
 
   document.querySelectorAll('input[data-option]').forEach(input => {
     const value = state.options?.[input.name];
     if (value !== undefined) input.checked = String(value) === input.dataset.on;
     if (input.name === 'hotcue_sync') input.disabled = !state.hotcue_sync_available;
+    if (['interactive_show', 'undercarriage_controls', 'peak_led'].includes(input.name)) {
+      input.disabled = state.connection_mode !== 'native';
+    }
   });
   $('hotcue-sync-note').textContent = state.hotcue_sync_available
     ? 'Uses the Hot Cue Sync mapping. Colorful LEDs still applies to the other buttons.'
@@ -340,6 +393,25 @@ $('reference-fullscreen').onclick = async () => {
   button.querySelector('span').textContent = result.fullscreen ? 'Exit full screen' : 'Full screen';
 };
 $('quit-app').onclick = quitApp;
+$('check-update').onclick = () => lastState?.update?.status === 'available'
+  ? showUpdateDetails(lastState.update.version)
+  : lastState?.installer?.available && !lastState.bridge?.running ? call('install_update') : call('check_for_updates', true);
+$('open-release').onclick = () => call('open_update_release', selectedUpdate);
+$('install-update').onclick = async () => {
+  const result = await call('install_update');
+  if (result?.ok && !$('update-dialog').hidden) closeLayer();
+};
+$('automatic-update').onchange = event => call('set_automatic_install', event.target.checked);
+$('update-dialog').onkeydown = event => {
+  if (event.key !== 'Tab') return;
+  const first = $('update-notes');
+  const install = $('install-update');
+  const last = install.hidden || install.disabled ? $('open-release') : install;
+  if ((event.shiftKey && document.activeElement === first) || (!event.shiftKey && document.activeElement === last)) {
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
+  }
+};
 
 document.addEventListener('keydown', event => {
   const mod = event.metaKey || event.ctrlKey;
@@ -367,7 +439,10 @@ document.addEventListener('keydown', event => {
 });
 
 $('show-blurb').textContent = LightShow.BLURBS[0];
-window.addEventListener('pywebviewready', poll);
+window.addEventListener('pywebviewready', () => call('check_for_updates'), {once: true});
+setInterval(() => {
+  if (api() && !quitting && $('update-dialog').hidden) call('check_for_updates');
+}, 6 * 60 * 60 * 1000);
 setInterval(poll, 650);
 poll();
 setTimeout(() => {

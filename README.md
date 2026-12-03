@@ -141,6 +141,7 @@ The original integration was tested on macOS with djay Pro 5.6.9. Hot Cue color 
 ## Credits
 
 - [cslacks](https://github.com/cslacks) shared the jog wheel fix, dimmer club lighting and the Colorful LED scheme in [issue #3](https://github.com/Jean-Ceyrien/mx2-companion/issues/3). They were rewritten and tested here; cslacks is co-author of those commits.
+- [cslacks](https://github.com/cslacks) also contributed the RGB LED editor and the ideas for interactive jog lighting, side-light shortcuts and the peak indicator in the [LED update](https://github.com/Jean-Ceyrien/mx2-companion/issues/3#issuecomment-7366853061).
 
 ## License and source code
 

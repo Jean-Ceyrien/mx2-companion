@@ -39,6 +39,8 @@ In a standalone source kit those documents are under `distribution/`.
 
 Manrope and Space Grotesk remain under SIL OFL 1.1. Python, pywebview,
 PyObjC, PyInstaller and other dependencies retain their documented terms.
+Mac builds with native updates include Sparkle. Its license is provided in
+`Licenses/Sparkle-LICENSE.txt` and inside the application bundle.
 The Native Instruments product photograph and third-party trademarks are
 excluded from this project's GPL grant. Their presence or attribution does
 not grant permission to reuse them. This is an independent community project,

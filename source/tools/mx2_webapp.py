@@ -1,9 +1,10 @@
-"""Desktop controller for the offline WebKit/WebView2 interface.
+"""Desktop controller for the bundled WebKit/WebView2 interface.
 
-Only fixed, local actions are exposed to the bundled interface. No arbitrary
+Only predefined actions are exposed to the bundled interface. No arbitrary
 paths, commands, URLs or incoming MIDI messages are accepted from JavaScript.
 """
 import json
+import logging
 import os
 import plistlib
 from pathlib import Path
@@ -14,14 +15,17 @@ import sys
 import threading
 import time
 
-from mx2_desktop import HOTCUE_MAPPING, command, open_item, resources, user_state, VERSION
+from mx2_desktop import HOTCUE_MAPPING, UPDATE_PREVIEW, command, open_item, resources, user_state, VERSION
 import mx2_led_colors
 import mx2_options
+import mx2_sparkle
+import mx2_updates
 
 
 class DesktopAPI:
-    def __init__(self, monitor=None):
+    def __init__(self, monitor=None, installer=None):
         self._monitor = monitor
+        self._installer = installer
         self._lock = threading.RLock()
         self._process = None
         self._log = None
@@ -35,6 +39,8 @@ class DesktopAPI:
         self._quit_progress = {'stage': 'idle', 'percent': 0, 'message': ''}
         self._window = None
         self._controls_fullscreen = False
+        self._update = {'status': 'idle', 'manual': False}
+        self._release_notes = ''
 
     def get_state(self):
         with self._lock:
@@ -71,7 +77,72 @@ class DesktopAPI:
                     'decode_errors': bridge.get('decode_errors', 0)}, 'mapping_opened': self._mapping_opened,
                     'mapping': self.mapping_status(), 'error': self._error,
                     'options': mx2_options.load(user_state() / 'options.json'),
-                    'hotcue_sync_available': self._hotcue_sync_available()}
+                    'hotcue_sync_available': self._hotcue_sync_available(),
+                    'update': dict(self._update),
+                    'installer': {'available': self._installer is not None,
+                                  'busy': bool(self._installer and self._installer.busy.is_set()),
+                                  'automatic': bool(self._installer and self._installer.automatic)}}
+
+    def install_update(self):
+        with self._lock:
+            if self._closed or self._quitting or self._installer is None:
+                return {'ok': False}
+            if self._process and self._process.poll() is None:
+                return {'ok': False, 'message': 'Stop the bridge before installing an update.'}
+            if not self._installer.busy.is_set():
+                self._installer.check()
+            return {'ok': True}
+
+    def set_automatic_install(self, enabled):
+        with self._lock:
+            if self._closed or self._quitting or self._installer is None or type(enabled) is not bool:
+                return {'ok': False}
+            self._installer.set_automatic(enabled)
+            return {'ok': True}
+
+    def check_for_updates(self, manual=False):
+        """Run the release lookup off the UI and bridge threads."""
+        if UPDATE_PREVIEW and self._installer:
+            return {'ok': True}
+        with self._lock:
+            if self._closed or self._quitting:
+                return {'ok': False}
+            if self._update['status'] == 'checking':
+                if manual is True:
+                    self._update['manual'] = True
+                return {'ok': True}
+            self._update = {'status': 'checking', 'manual': manual is True}
+            threading.Thread(target=self._check_release, name='MX2 update check', daemon=True).start()
+            return {'ok': True}
+
+    def _check_release(self):
+        try:
+            release = mx2_updates.latest_update(VERSION)
+            result = {'status': 'available', 'version': release.version} if release else {'status': 'current'}
+        except (OSError, ValueError):
+            release = None
+            result = {'status': 'unavailable'}
+        with self._lock:
+            self._update = dict(result, manual=self._update['manual'])
+            self._release_notes = release.notes if release else ''
+
+    def get_update_details(self):
+        with self._lock:
+            if self._closed or self._quitting or self._update['status'] != 'available':
+                return {'ok': False}
+            return {'ok': True, 'version': self._update['version'], 'notes': self._release_notes}
+
+    def open_update_release(self, version):
+        with self._lock:
+            if (self._closed or self._quitting or self._update['status'] != 'available'
+                    or version != self._update['version']):
+                return {'ok': False}
+            url = mx2_updates.release_url(version)
+        try:
+            open_item(url)
+        except OSError:
+            return {'ok': False, 'message': 'Could not open GitHub.'}
+        return {'ok': True}
 
     def get_led_colors(self):
         return {'ok': True, **mx2_led_colors.load(user_state() / mx2_led_colors.FILENAME)}
@@ -132,6 +203,8 @@ class DesktopAPI:
         with self._lock:
             if self._closed or self._quitting:
                 return {'ok': False, 'message': 'This window is closing.'}
+            if self._installer and self._installer.busy.is_set():
+                return {'ok': False, 'message': 'Finish or close the update window first.'}
             if self._process and self._process.poll() is None:
                 return {'ok': True}
             state = user_state()
@@ -352,7 +425,12 @@ def run():
     transport = (command('--portable-transport') if sys.platform == 'win32' else
                  [str(resources() / 'tools/mx2-native-transport')])
     monitor = DeviceMonitor(transport + ['--observe'])
-    api = DesktopAPI(monitor)
+    try:
+        installer = mx2_sparkle.make_installer()
+    except (RuntimeError, ValueError) as error:
+        logging.getLogger(__name__).error('Sparkle setup failed: %s', error)
+        installer = None
+    api = DesktopAPI(monitor, installer)
     monitor.start()
     window = webview.create_window('MX2 Companion for djay Pro', str(resources() / 'distribution/ui/index.html'),
                                    js_api=api, width=1240, height=840, min_size=(860, 650),

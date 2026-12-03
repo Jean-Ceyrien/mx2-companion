@@ -19,6 +19,9 @@ CHOICES = {
     'shift_knobs': ('parameters', 'wetdry'),
     'library_buttons': ('standard', 'swapped'),
     'idle_show': ('off', 'on'),
+    'interactive_show': ('off', 'on'),
+    'undercarriage_controls': ('off', 'on'),
+    'peak_led': ('off', 'on'),
     'show_mode': tuple(range(20)),  # 0 = shuffle, 1-16 = mx2_light_show.MODES
 }
 DEFAULTS = {name: values[0] for name, values in CHOICES.items()}

@@ -11,6 +11,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from mx2_webapp import DesktopAPI
+from mx2_updates import ReleaseUpdate
 
 
 class FakeMonitor:
@@ -54,7 +55,7 @@ class WebAppTests(unittest.TestCase):
                          'presets': {'Amber': {'21': {'color': 4, 'mode': 'bright'}}}}
         self.assertTrue(self.api.save_led_colors(configuration)['ok'])
         self.assertEqual(self.api.get_led_colors(), {'ok': True, **configuration})
-        for led, color in [('86', 3), ('21', True), ('21', -1)]:
+        for led, color in [('87', 3), ('21', True), ('21', -1)]:
             malformed = {'overrides': {led: {'color': color, 'mode': 'auto'}}, 'presets': {}}
             self.assertFalse(self.api.save_led_colors(malformed)['ok'])
         self.assertEqual(self.api.get_led_colors(), {'ok': True, **configuration})
@@ -65,6 +66,71 @@ class WebAppTests(unittest.TestCase):
                       feedback_messages=123, decode_errors=2)
         status.update(overrides)
         (self.state / 'bridge-status.json').write_text(json.dumps(status))
+
+    def test_native_install_waits_for_the_bridge_and_reserves_the_connection(self):
+        busy = threading.Event()
+        installer = SimpleNamespace(busy=busy, automatic=False, check=Mock(side_effect=busy.set))
+        self.api._installer = installer
+        process = self.process()
+
+        self.assertFalse(self.api.install_update()['ok'])
+        installer.check.assert_not_called()
+        process.poll.return_value = 0
+        self.assertTrue(self.api.install_update()['ok'])
+        self.assertTrue(self.api.install_update()['ok'])
+        installer.check.assert_called_once_with()
+        self.assertFalse(self.api.start_bridge()['ok'])
+
+    def test_automatic_install_requires_an_explicit_boolean(self):
+        self.assertFalse(self.api.set_automatic_install(True)['ok'])
+        installer = SimpleNamespace(set_automatic=Mock())
+        self.api._installer = installer
+        self.assertFalse(self.api.set_automatic_install('true')['ok'])
+        installer.set_automatic.assert_not_called()
+        self.assertTrue(self.api.set_automatic_install(True)['ok'])
+        installer.set_automatic.assert_called_once_with(True)
+
+    def test_update_check_is_nonblocking_and_opens_known_release(self):
+        started = threading.Event()
+        finish = threading.Event()
+        done = threading.Event()
+
+        def latest(_):
+            started.set()
+            finish.wait(2)
+            return ReleaseUpdate('0.9.0', '## Changes\n- Everything in the release notes')
+
+        check = self.api._check_release
+        def run_check():
+            check()
+            done.set()
+
+        with patch('mx2_webapp.mx2_updates.latest_update', side_effect=latest) as lookup, \
+                patch.object(self.api, '_check_release', side_effect=run_check), \
+                patch('mx2_webapp.open_item') as opening:
+            self.assertTrue(self.api.check_for_updates()['ok'])
+            self.assertTrue(started.wait(1))
+            self.assertEqual(self.api.get_state()['update']['status'], 'checking')
+            self.assertFalse(self.api.open_update_release('0.9.0')['ok'])
+            self.assertTrue(self.api.check_for_updates(True)['ok'])
+            finish.set()
+            self.assertTrue(done.wait(1))
+            self.assertEqual(self.api.get_state()['update'],
+                             {'status': 'available', 'version': '0.9.0', 'manual': True})
+            self.assertEqual(self.api.get_update_details(),
+                             {'ok': True, 'version': '0.9.0', 'notes': '## Changes\n- Everything in the release notes'})
+            lookup.assert_called_once()
+            self.assertFalse(self.api.open_update_release('0.9.1')['ok'])
+            self.assertTrue(self.api.open_update_release('0.9.0')['ok'])
+            opening.assert_called_once_with('https://github.com/Jean-Ceyrien/mx2-companion/releases/tag/v0.9.0')
+
+    def test_update_failure_does_not_change_bridge_status(self):
+        self.api._update['manual'] = True
+        with patch('mx2_webapp.mx2_updates.latest_update', side_effect=OSError):
+            self.api._check_release()
+        state = self.api.get_state()
+        self.assertEqual(state['update'], {'status': 'unavailable', 'manual': True})
+        self.assertIsNone(state['error'])
 
     def test_hotcue_checkbox_selects_mapping_only_in_native_on_mac(self):
         original = 'Traktor MX2 - Native RGB'

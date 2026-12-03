@@ -89,6 +89,8 @@ class NativeLEDs:
         self.hotcue_sync = False
         self.ring_meter = False
         self.idle_show = False
+        self.peak_led = False
+        self.peak_until = 0.0
         self.showing = False
         self.last_activity = (None, 0.0)  # (router.activity, time it last changed)
         self.show_mode = 0  # 0 = shuffle
@@ -101,6 +103,7 @@ class NativeLEDs:
         self.ring_meter = options.get('jog_ring') == 'meter'
         self.idle_show = options.get('idle_show') == 'on'
         self.show_mode = options.get('show_mode', 0)
+        self.peak_led = options.get('peak_led') == 'on'
 
     def feedback(self, status, data):
         if len(data) != 2 or status & 15 != 14:
@@ -146,11 +149,23 @@ class NativeLEDs:
         elif self.idle_show and now - since >= IDLE_SECONDS:
             self.showing = True
         self.showing = self.showing and self.idle_show
+        router.show_active = self.showing
+        if not self.showing:
+            router.live_show_mode = None
+            router.show_jog_ticks[:] = [0, 0]
+            router.show_jog_touch[:] = [False, False]
         return self.showing
 
-    def show_frame(self, now):
+    def show_frame(self, now, router=None):
+        mode = self.show_mode if router is None or router.live_show_mode is None else router.live_show_mode
         payload = [0] * 105
-        for led, pixel in mx2_light_show.frame(self.show_mode, now, self.spots).items():
+        for led, pixel in mx2_light_show.frame(mode, now, self.spots).items():
+            if router is not None and router.interactive_show and 74 <= led < 86:
+                deck, position = divmod(led - 74, 6)
+                offset = router.show_jog_ticks[deck] // 4
+                if offset or router.show_jog_touch[deck]:
+                    distance = (position - offset) % 6
+                    pixel = (mx2_light_show.RAINBOW[(offset + 3 * deck) % 8], distance == 0) if distance < 3 else None
             if pixel:
                 color, bright = pixel
                 level = self.level if bright else 0
@@ -166,18 +181,24 @@ class NativeLEDs:
                 deck, position = divmod(led - 74, 6)
                 if self.end_warning[deck] or router.feedback_cache.get((deck, 32), 0):
                     continue
-                if self.ring_meter and position not in (0, 5):
+                if self.side_meter(router) and position not in (0, 5):
                     continue
+            if led == 86 and (not self.peak_led or not payload[led]):
+                continue
             mode = spec['mode']
             if mode == 'off':
                 payload[led] = 0
             elif mode != 'auto' or payload[led]:
-                brightness = {'dim': 0, 'bright': self.level, 'auto': payload[led] & 3}[mode]
+                normal_level = self.level if led < 74 or led == 86 or router.under_level is None else router.under_level
+                brightness = {'dim': 0, 'bright': normal_level, 'auto': payload[led] & 3}[mode]
                 payload[led] = self.color(spec['color'], True, brightness)
+
+    def side_meter(self, router):
+        return self.ring_meter if router.under_solid is None else not router.under_solid
 
     def render(self, router, now):
         if self.light_show(router, now):
-            return self.show_frame(now)
+            return self.show_frame(now, router)
         payload = [0] * 105
         self.synced_pads.clear()
         for led_id, channel, number, name in self.buttons:
@@ -223,6 +244,8 @@ class NativeLEDs:
                     payload[led_id] = self.color(color, False)
                     continue
             payload[led_id] = self.color(color, True, self.level) if lit else 0
+        meter = self.side_meter(router)
+        side_level = self.level if router.under_level is None else router.under_level
         for deck in (0, 1):
             looping = router.feedback_cache.get((deck, 32), 0) > 0
             # Design priority: active loop green; app end-warning red blinking; else blue.
@@ -230,14 +253,20 @@ class NativeLEDs:
             visible = looping or not self.end_warning[deck] or int(now * 4) % 2 == 0
             base = 74 + deck * 6
             # Meter option: only the two corner LEDs carry the status; the middle four show the level.
-            for led_id in (base, base + 5) if self.ring_meter else range(base, base + 6):
-                payload[led_id] = self.color(color, True, self.level) if visible else 0
-            if self.ring_meter:
+            for led_id in (base, base + 5) if meter else range(base, base + 6):
+                level = self.level if looping or self.end_warning[deck] else side_level
+                payload[led_id] = self.color(color, True, level) if visible else 0
+            if meter:
                 lit = self.ring_count(self.meters[deck])
                 for step in range(4):
-                    payload[base + 4 - step] = self.color(RING_METER[step], True, self.level) if step < lit else 0
+                    payload[base + 4 - step] = self.color(RING_METER[step], True, side_level) if step < lit else 0
             count = self.meter_count(self.meters[deck])
             for segment in range(9):
                 payload[87 + deck * 9 + segment] = 124 + self.level if segment < count else 0
+        if self.peak_led:
+            if max(self.meters) >= 118:
+                self.peak_until = now + 0.25
+            if now < self.peak_until:
+                payload[86] = self.color(PALETTE['red'], True, self.level)
         self.apply_color_overrides(payload, router)
         return payload

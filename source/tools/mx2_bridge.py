@@ -23,7 +23,7 @@ LIBRARY = {30: 52, 6: 53, 7: 54}  # Swapped library buttons: knob push, preview,
 
 
 class Router:
-    def __init__(self, profile):
+    def __init__(self, profile, native=False):
         self.profile = profile['controls']
         self.names = {(c['channel'], c['family'], c['number']): n for n, c in self.profile.items()}
         self.shift = [False, False]
@@ -38,6 +38,17 @@ class Router:
         self.last_led = {}
         self.input_count = self.feedback_count = self.unknown_count = 0
         self.activity = 0  # Presses and moves only (releases don't count): ends the idle light show.
+        self.native = native
+        self.interactive_show = False
+        self.show_active = False
+        self.live_show_mode = None
+        self.show_jog_ticks = [0, 0]
+        self.show_jog_touch = [False, False]
+        self.lighting_held = set()
+        self.undercarriage_controls = False
+        self.under_level = None
+        self.under_solid = None
+        self.under_default_solid = True
         self.show_requested = False  # SHIFT + MIC asks the LED renderer to start the light show.
 
     def led(self, channel, number, value, force=False):
@@ -70,6 +81,11 @@ class Router:
     def apply_options(self, options):
         self.shift_wetdry = options.get('shift_knobs') == 'wetdry'
         self.library_swapped = options.get('library_buttons') == 'swapped'
+        self.interactive_show = self.native and options.get('interactive_show') == 'on'
+        self.undercarriage_controls = self.native and options.get('undercarriage_controls') == 'on'
+        self.under_default_solid = options.get('jog_ring') != 'meter'
+        if not self.undercarriage_controls:
+            self.under_level = self.under_solid = None
         return self.set_stems(options.get('layout') == 'stems')
 
     def set_stems(self, on):
@@ -89,6 +105,41 @@ class Router:
         dest = self.held.pop(key, None)
         return [] if dest is None else [('virtual', [0x80 | dest[0], dest[1], 0])]
 
+    def lighting_input(self, key, note, number, value, pressed):
+        channel = key[0]
+        if note and not pressed and key in self.lighting_held:
+            self.lighting_held.discard(key)
+            if channel < 2 and number == 33:
+                self.show_jog_touch[channel] = False
+            return True
+        if note and pressed and self.undercarriage_controls and channel == 4 and number < 4 and any(self.shift):
+            if key not in self.lighting_held:
+                if number == 3:
+                    solid = self.under_default_solid if self.under_solid is None else self.under_solid
+                    self.under_solid = not solid
+                else:
+                    self.under_level = number
+                self.lighting_held.add(key)
+            return True
+        if not (self.interactive_show and self.show_active):
+            return False
+        if channel < 2 and not note and number == 19:
+            self.show_jog_ticks[channel] = (self.show_jog_ticks[channel] + value - 64) % 192
+            return True
+        if not (note and pressed):
+            return False
+        if channel == 4 and number == 4:
+            self.live_show_mode = 17
+            self.show_jog_ticks[:] = [0, 0]
+        elif channel < 2 and number == 33:
+            self.show_jog_touch[channel] = True
+        elif channel < 2 and 20 <= number <= 27:
+            self.live_show_mode = 1 + channel * 8 + number - 20
+        else:
+            return False
+        self.lighting_held.add(key)
+        return True
+
     def input(self, status, data):
         family, channel = status & 0xf0, status & 0x0f
         if family not in (0x80, 0x90, 0xb0) or len(data) != 2:
@@ -102,6 +153,8 @@ class Router:
             return []
         self.input_count += 1
         pressed = family == 0x90 and value > 0
+        if self.lighting_input(key, note, number, value, pressed):
+            return []
         if pressed or not note:
             self.activity += 1
         if channel < 2:
@@ -209,6 +262,8 @@ class Router:
         for key in list(self.held):
             out += self.release(key)
         self.shift = [False, False]
+        self.lighting_held.clear()
+        self.show_jog_touch[:] = [False, False]
         for (ch, number), value in list(self.last_led.items()):
             if value:
                 out += self.led(ch, number, 0)

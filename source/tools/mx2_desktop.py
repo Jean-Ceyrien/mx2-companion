@@ -2,6 +2,7 @@
 """English desktop launcher. Frozen workers reuse the same signed app executable."""
 import json
 import os
+import plistlib
 from pathlib import Path
 import platform
 import signal
@@ -9,8 +10,15 @@ import subprocess
 import sys
 import time
 
-VERSION = '0.8.2'
+VERSION = '0.8.3-test'
 HOTCUE_MAPPING = 'Traktor MX2 - Native RGB Hot Cue Sync'
+UPDATE_PREVIEW = False
+
+if sys.platform == 'darwin' and getattr(sys, 'frozen', False):
+    with (Path(sys.executable).parent.parent / 'Info.plist').open('rb') as info:
+        metadata = plistlib.load(info)
+        VERSION = metadata.get('MX2CompanionVersion', VERSION)
+        UPDATE_PREVIEW = VERSION.endswith('-test') and bool(metadata.get('SUPublicEDKey'))
 
 
 def resources():
@@ -22,7 +30,7 @@ def user_state():
         base = Path(os.environ.get('LOCALAPPDATA', Path.home() / 'AppData/Local'))
     else:
         base = Path.home() / 'Library/Application Support'
-    return base / 'MX2 for djay'
+    return base / ('MX2 Companion Preview' if UPDATE_PREVIEW else 'MX2 for djay')
 
 
 def command(mode):
@@ -92,7 +100,12 @@ def self_check():
             result = subprocess.run([str(root / 'tools' / name), '--self-test'], capture_output=True)
             if result.returncode:
                 raise RuntimeError(result.stderr.decode())
-    return {'version': VERSION, 'platform': sys.platform, 'architecture': platform.machine(), 'resources': 'OK'}
+    result = {'version': VERSION, 'platform': sys.platform, 'architecture': platform.machine(), 'resources': 'OK'}
+    if sys.platform == 'darwin':
+        from mx2_sparkle import load_controller_class
+        if load_controller_class():
+            result['sparkle'] = 'OK'
+    return result
 
 
 def main():

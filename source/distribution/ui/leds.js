@@ -66,6 +66,8 @@
       w: 40,
       h: 14,
     })),
+    { ledId: 86, id: 'mixer.main.peak', label: 'Peak indicator',
+      deck: 'Mixer', x: 639, y: 148, shape: 'circle', w: 16, h: 16 },
   ];
 
   const BUILTIN_THEMES = {
@@ -416,7 +418,7 @@
         if (group === 'padsA' && item.ledId >= 20 && item.ledId <= 27) next.add(item.ledId);
         else if (group === 'padsB' && item.ledId >= 50 && item.ledId <= 57) next.add(item.ledId);
         else if (group === 'under' && item.ledId >= 74 && item.ledId <= 85) next.add(item.ledId);
-        else if (group === 'mixer' && item.ledId >= 60 && item.ledId <= 73) next.add(item.ledId);
+        else if (group === 'mixer' && ((item.ledId >= 60 && item.ledId <= 73) || item.ledId === 86)) next.add(item.ledId);
         else if (group === 'deckA' && item.ledId >= 0 && item.ledId <= 29) next.add(item.ledId);
         else if (group === 'deckB' && item.ledId >= 30 && item.ledId <= 59) next.add(item.ledId);
       }

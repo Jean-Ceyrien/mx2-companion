@@ -78,3 +78,18 @@ Windows uses Microsoft Edge WebView2 Runtime for the new interface. If missing, 
 Use Connection for the three setup steps, Controls for the interactive MX2 photograph, and Audio & help for routing and troubleshooting. Live status stays at the top. If the supplied mapping is already installed, Install djay mapping does not create another copy. Select MX2 for djay inside djay and close its MIDI editor after setup.
 
 If the crossfader follows a jog, check MIDI > Options > Crossfader Cutting Mode and disable it. Also ensure the direct Traktor MX2 MIDI connection is disabled. If the issue appears after importing a mapping, quit and reopen djay while keeping Companion running. This cleared the reported issue in the hardware retest. The captured jog MIDI contained no crossfader commands; the exact internal djay cause is not established.
+
+## Companion updates
+
+Companion checks the project's latest stable GitHub release when it opens and every six hours while it stays open. The update window shows the installed version, the new version and the release notes. During a live connection, Companion displays the update in the footer.
+
+On a Mac build with the signed update feed, **Install update** opens the macOS update window. Choose **Install and Relaunch** when the bridge is stopped. To download updates in the background and install them when you quit Companion, turn on **Install updates on quit** in Options. This setting starts off. **Later** closes the update window and **View release** opens the official release page. Builds without the native updater can check GitHub from the footer and install from the release page.
+
+
+## Native LED preview
+
+The RGB editor by cslacks is in **Options → Customize LED colors**. It supports deck mirroring and saved presets. Hot Cue Sync, active loop and end warnings, and the light show retain priority.
+
+- Enable **Idle light show** and **Interactive light show**. Use **SHIFT + MIC** to start the show. Jog wheels move the lights. The pads select modes 1–16 and the mixer **FILTER** button selects mode 17 while the show is running. Other controls exit the show.
+- Enable **Side light shortcuts**. Hold either SHIFT and press the **mixer** FX buttons 1, 2 or 3 for side-light brightness. SHIFT + mixer FX 4 switches between solid side lights and a deck level meter. The deck FX buttons keep their mapping.
+- Enable **Peak indicator** to light the LED below the main volume knob when either deck's level reaches the top of its range. It uses deck meter feedback.

@@ -17,6 +17,20 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 class DesktopRuntimeTests(unittest.TestCase):
+    def test_native_status_recovers_after_a_windows_sharing_error(self):
+        from mx2_native_bridge import write_status
+
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / 'bridge-status.json'
+            self.assertTrue(write_status(path, {'ready': False}))
+            blocked = PermissionError('Reader holds the existing status file')
+            blocked.winerror = 5
+            with patch.object(Path, 'replace', side_effect=blocked):
+                self.assertFalse(write_status(path, {'ready': True}))
+            self.assertEqual(json.loads(path.read_text()), {'ready': False})
+            self.assertTrue(write_status(path, {'ready': True}))
+            self.assertEqual(json.loads(path.read_text()), {'ready': True})
+
     def test_native_worker_persists_transport_exit_details(self):
         import mx2_native_bridge
 

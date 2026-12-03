@@ -17,6 +17,19 @@ import mx2_options
 from summarize_midi import Stream
 
 
+def write_status(path, state):
+    """Keep the previous snapshot when a Windows reader blocks atomic replacement."""
+    temporary = path.with_suffix('.json.tmp')
+    temporary.write_text(json.dumps(state, indent=2) + '\n')
+    try:
+        temporary.replace(path)
+    except PermissionError as error:
+        if getattr(error, 'winerror', None) not in (5, 32, 33):
+            raise
+        return False
+    return True
+
+
 def main(resource_root=None, state_root=None, transport_command=None, feedback_decode=None):
     resources = Path(resource_root) if resource_root else ROOT
     state_dir = Path(state_root) if state_root else ROOT / 'evidence'
@@ -86,12 +99,12 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
                          last_hid_age_seconds=age, native_mode_confirmed=age is not None and age < 2,
                          hid_frames=frame_count, decode_errors=adapter.decoder.errors,
                          meter_levels=list(leds.meters), end_warning=list(leds.end_warning))
-        temporary = status_path.with_suffix('.json.tmp')
-        temporary.write_text(json.dumps(state, indent=2) + '\n'); temporary.replace(status_path)
+        return write_status(status_path, state)
 
     def lights_and_health():
         previous = None; last_sent = 0; last_status = 0; warned = False; options_stamp = None
         colors_stamp = None
+        status_blocked = False
         while not stopping.wait(0.05):
             request = state_dir / 'stop.request'
             try:
@@ -130,7 +143,11 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
                     with state_lock:
                         leds.color_overrides = colors
                 if now - last_status > 1:
-                    publish(True); last_status = now
+                    written = publish(True)
+                    if not written and not status_blocked:
+                        record({'event': 'status_write_deferred'})
+                    status_blocked = not written
+                    last_status = now
                     if silent and not warned:
                         print('No HID input: MX2 must be in native mode (press both SHIFT buttons together once to switch mode).', flush=True)
                     if warned and not silent:

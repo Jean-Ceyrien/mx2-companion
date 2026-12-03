@@ -46,29 +46,29 @@ class DesktopAPI:
         with self._lock:
             process = self._process
             alive = process is not None and process.poll() is None
+            report = {}
+            if process is not None:
+                try:
+                    state = json.loads((user_state() / 'bridge-status.json').read_text())
+                    if state.get('pid') == process.pid and state.get('updated_unix_time', 0) >= self._started:
+                        report = state
+                except (OSError, ValueError):
+                    pass
             if process is not None and not alive:
                 if process.returncode:
-                    self._error = 'The bridge stopped. Close any other MX2 bridge and try again.'
+                    self._error = report.get('error') or 'The bridge stopped. Close any other MX2 bridge and try again.'
                 self._process = None
                 if self._log:
                     self._log.close(); self._log = None
             hardware = self._monitor.snapshot() if self._monitor else {
                 'running': False, 'connected': False, 'mode': 'unknown', 'error': 'Device monitor is unavailable.'}
             bridge = {}
-            if alive:
-                try:
-                    state = json.loads((user_state() / 'bridge-status.json').read_text())
-                    if (state.get('pid') == process.pid and state.get('running')
-                            and state.get('updated_unix_time', 0) >= self._started
-                            and 0 <= time.time() - state['updated_unix_time'] < 4):
-                        bridge = state
-                        bridge['fresh'] = time.time() - state['updated_unix_time'] < 4
-                        if bridge['fresh'] and bridge.get('hid_connected'):
-                            hardware['connected'] = True
-                            if bridge.get('native_mode_confirmed'):
-                                hardware.update(mode='native', stale=False, last_observed_mode='native')
-                except (OSError, ValueError, KeyError):
-                    pass
+            if alive and report.get('running') and 0 <= time.time() - report['updated_unix_time'] < 4:
+                bridge = dict(report, fresh=True)
+                if bridge.get('hid_connected'):
+                    hardware['connected'] = True
+                    if bridge.get('native_mode_confirmed'):
+                        hardware.update(mode='native', stale=False, last_observed_mode='native')
             return {'version': VERSION, 'platform': sys.platform,
                     'connection_mode': self._connection_mode,
                     'midi_available': sys.platform == 'darwin',
@@ -209,9 +209,9 @@ class DesktopAPI:
                 self._log = (state / 'launcher.log').open('a', encoding='utf-8')
                 options = {'creationflags': subprocess.CREATE_NO_WINDOW} if sys.platform == 'win32' else {'start_new_session': True}
                 worker_mode = '--bridge-worker-midi' if self._connection_mode == 'midi' else '--bridge-worker'
+                self._started = time.time()
                 self._process = subprocess.Popen(command(worker_mode), stdout=self._log,
                                                  stderr=self._log, **options)
-                self._started = time.time()
                 self._error = None
                 return {'ok': True}
             except OSError as error:

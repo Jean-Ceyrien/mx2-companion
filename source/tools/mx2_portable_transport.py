@@ -51,7 +51,7 @@ def resolve_port(requested, names):
         return requested
     matches = [n for n in names if re.fullmatch(re.escape(requested) + r' \d+', n)]
     if len(matches) != 1:
-        raise ValueError(f'Expected one MIDI port named {requested!r}; start loopMIDI and create the configured port')
+        raise ValueError(f'Expected one virtual MIDI port named {requested!r}. Create or enable it in your Windows MIDI loopback tool, then start the bridge again.')
     return matches[0]
 
 

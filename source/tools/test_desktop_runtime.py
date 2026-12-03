@@ -17,6 +17,20 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 class DesktopRuntimeTests(unittest.TestCase):
+    def test_native_worker_persists_transport_exit_details(self):
+        import mx2_native_bridge
+
+        with tempfile.TemporaryDirectory() as temporary:
+            state = Path(temporary)
+            command = [sys.executable, '-c',
+                       'import json; print(json.dumps(dict(event="error", operation="transport", '
+                       'message="Virtual MIDI port missing.")), flush=True); raise SystemExit(2)']
+            with patch('mx2_native_bridge.signal.signal'):
+                self.assertEqual(mx2_native_bridge.main(ROOT, state, command), 2)
+            status = json.loads((state / 'bridge-status.json').read_text())
+            self.assertFalse(status['running'])
+            self.assertEqual(status['error'], 'Virtual MIDI port missing.')
+
     def test_source_and_frozen_subcommands(self):
         with patch.object(sys, 'frozen', False, create=True):
             command = desktop.command('--bridge-worker')

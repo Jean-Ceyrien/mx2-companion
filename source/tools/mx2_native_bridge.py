@@ -46,6 +46,7 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
     log_lock = threading.RLock()
     stopping = threading.Event()
     ready = False
+    failure = None
     connected = False
     initialized = False
     last_hid = None
@@ -66,7 +67,7 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
 
     def send(messages):
         with send_lock:
-            if proc.stdin.closed:
+            if proc.stdin.closed or proc.poll() is not None:
                 return
             for target, data in messages:
                 if target == 'hardware':
@@ -79,7 +80,7 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
     def publish(running):
         with state_lock:
             age = None if last_hid is None else round(time.monotonic() - last_hid, 3)
-            state = dict(router.snapshot(), running=running, ready=ready, mode='native',
+            state = dict(router.snapshot(), running=running, ready=ready, error=failure, mode='native',
                          pid=os.getpid(), transport_pid=proc.pid, virtual_endpoint='MX2 for djay',
                          updated_unix_time=time.time(), hid_connected=connected,
                          last_hid_age_seconds=age, native_mode_confirmed=age is not None and age < 2,
@@ -162,10 +163,13 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
         try:
             with state_lock:
                 send(router.panic() + router.reset_jogs())
+        except (OSError, ValueError):
+            pass
+        try:
             with send_lock:
                 if not proc.stdin.closed:
                     proc.stdin.close()
-        except (BrokenPipeError, ValueError):
+        except (OSError, ValueError):
             pass
 
     signal.signal(signal.SIGINT, stop); signal.signal(signal.SIGTERM, stop)
@@ -205,6 +209,8 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
                         record(row)
                 elif event in ('hid_connected', 'hid_removed', 'hardware_unavailable', 'ready_native', 'seed_status', 'error', 'stopped'):
                     record(row); print(json.dumps(row), flush=True)
+                    if event == 'error' and row.get('operation') == 'transport':
+                        failure = row.get('message')
                     if event == 'hid_connected':
                         connected = True; adapter.reset(); last_hid = None
                         if ready:

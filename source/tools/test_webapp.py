@@ -67,6 +67,20 @@ class WebAppTests(unittest.TestCase):
         status.update(overrides)
         (self.state / 'bridge-status.json').write_text(json.dumps(status))
 
+    def test_exited_bridge_shows_its_own_transport_error(self):
+        process = self.process()
+        process.poll.return_value = process.returncode = 2
+        self.write_status(running=False, ready=False, error='Virtual MIDI port missing.')
+        state = self.api.get_state()
+        self.assertFalse(state['bridge']['running'])
+        self.assertEqual(state['error'], 'Virtual MIDI port missing.')
+
+    def test_exited_bridge_ignores_another_process_report(self):
+        process = self.process()
+        process.poll.return_value = process.returncode = 2
+        self.write_status(pid=1, running=False, error='Old failure.')
+        self.assertNotEqual(self.api.get_state()['error'], 'Old failure.')
+
     def test_native_install_waits_for_the_bridge_and_reserves_the_connection(self):
         busy = threading.Event()
         installer = SimpleNamespace(busy=busy, automatic=False, check=Mock(side_effect=busy.set))

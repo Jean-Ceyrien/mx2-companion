@@ -75,7 +75,7 @@ Left controls operate deck A; right controls operate deck B. The middle section 
 
 ## Mapping description
 
-Use the matching djay mapping with Companion or the Classic MIDI bridge running. These tables show the default controls. The Companion options below change the listed assignments and lighting. The Companion mappings have 349 rows (293 in Classic MIDI), including SHIFT layers, effect macros and light outputs; they are not a count of physical controls. Hold only the SHIFT button on the side you are using. Pressing both SHIFT buttons together switches hardware mode.
+Use the matching djay mapping with Companion or the Classic MIDI bridge running. These tables show the default controls. The Companion options below change the listed assignments and lighting. The Companion mappings have 437 rows (293 in Classic MIDI), including SHIFT layers, effect macros and light outputs; they are not a count of physical controls. Hold only the SHIFT button on the side you are using. Pressing both SHIFT buttons together switches hardware mode.
 
 ### Playback & jogs
 

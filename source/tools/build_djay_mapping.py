@@ -16,15 +16,33 @@ FACTORY = Path('/Applications/djay Pro.app/Contents/Resources/MIDI Mappings')
 # back to the single physical button, avoiding conflicting slot LED writers.
 MACRO_ADDRESSES = {(typ, ch, number) for ch in (0, 1) for typ, number in ((1, 0), (3, 32))}
 MACRO_ADDRESSES |= {(3, ch, 32) for ch in (2, 3)}
+# djay enables a Settings > MIDI option only when the mapping cites its global switch.
+SHIFT_PLAY = 'GlobalReplaceShiftPlayWithSchedulePlayback'
+PAD_STEMS = 'GlobalPadModeToReplaceWithNeuralMix'
+# Bridge echoes HOTCUES/STEMS/PATTERN/FLUX LOOP as deck notes 16-19. djay's "Pad mode for Stems"
+# values (factory mappings): 13 = Sampler, 8 = Bounce Loop, the banks it may hand to stems.
+PAD_MODES = {16: ('padModeHotCue', None), 17: ('padModeUnmixer', None),
+             18: ('padModeSampler', 13), 19: ('padModeBounceLoop', 8)}
+STEMS_REPLACES = {2: 13, 3: 8}  # Bridge pad bank -> option value.
+# Bridge also sends notes 56-59 so djay's on-screen deck tool follows the bank (declared in
+# MidiModelMetadata.plist, unused by factory mappings). PATTERN shows stems only when it plays them.
+TOOLS = {56: [('selectTool1CuePointsSection', None)], 57: [('selectTool1UnmixerSection', None)],
+         58: [('selectTool1UnmixerSection', '== 13')],
+         59: [('selectTool1LoopingSection', '!= 8'), ('selectTool1UnmixerSection', '== 8')]}
+GLOBAL_CONDITION = re.compile(r'^Global(ReplaceShiftPlayWithSchedulePlayback|PadModeToReplaceWithNeuralMix) [=!]= \d+$')
 
 
 def canonical(path):
-    return re.sub(r'^turntable[1-4]\.', 'turntable.', path)
+    return re.sub(r'^(sampler\.)?turntable[1-4]\.', r'\1turntable.', path)
 
 
 def target_inventory():
     capabilities = json.loads(CAPABILITIES.read_text())
     valid = set(capabilities['metadata']) | set(capabilities['labels'])
+    try:  # Installed djay's own model list (6.x dropped some targets from factory mappings).
+        valid |= set(plistlib.loads((FACTORY.parent / 'MidiModelMetadata.plist').read_bytes()))
+    except (OSError, plistlib.InvalidFileException):
+        pass
     for file in FACTORY.glob('*.djayMidiMapping'):
         try:
             data = plistlib.loads(file.read_bytes())
@@ -62,6 +80,10 @@ def build():
                        15: 'matchKey' if shift else 'key', 8: 'deckSlipToggle',
                        9: 'reverse' if shift else 'censor', 31: 'loopInOut', 32: 'autoLoopOnOff'}
             for note, action in actions.items():
+                if shift and note == 29:  # djay's "Shift + Play" option picks one row (as Mixtrack Pro).
+                    add(channel, note, deck+'.'+action, condition=SHIFT_PLAY+' == 0')
+                    add(channel, note, deck+'.playPauseScheduled', feedback=False, condition=SHIFT_PLAY+' == 1')
+                    continue
                 add(channel, note, deck+'.'+action, hold=action=='censor')
             add(channel, 4, 'musicLibrary.focusSources' if shift else 'musicLibrary.focusQueue', feedback=False)
             add(channel, 5, 'musicLibrary.unmarkSelectedSongs' if shift else 'musicLibrary.markSelectedSongs', feedback=False)
@@ -117,6 +139,17 @@ def build():
             add(normal, 48 + stem, deck+f'.unmixerFourTrackChannel{4 - stem}Active')
             add(normal, 48 + stem, deck+f'.unmixerFourTrackChannel{4 - stem}Volume', cc=True)
             add(normal, 56 + stem, deck+f'.unmixerFourTrackChannel{4 - stem}VolumeEQ', cc=True)
+        # Pad mode buttons: djay follows the bridge's bank, and may swap PATTERN/FLUX LOOP for stems.
+        for note, (target, value) in PAD_MODES.items():
+            if value is None:
+                add(normal, note, deck+'.'+target, feedback=False)
+                continue
+            add(normal, note, deck+'.'+target, feedback=False, condition=f'{PAD_STEMS} != {value}')
+            add(normal, note, deck+'.padModeUnmixer', feedback=False, condition=f'{PAD_STEMS} == {value}')
+        for note, rows in TOOLS.items():
+            for target, test in rows:
+                add(normal, note, deck+'.'+target, feedback=False,
+                    **({'condition': f'{PAD_STEMS} {test}'} if test else {}))
         for shifted_pad in (False, True):
             pad_channel = side + (8 if shifted_pad else 6)
             for pad in range(8):
@@ -124,12 +157,18 @@ def build():
                 stem = 4 - (pad % 4)
                 # Normal upper pads mute, lower pads toggle solo; shifted inverses.
                 solo = (pad >= 4) != shifted_pad
-                add(pad_channel, 16 + pad, deck+f'.unmixerFourTrackChannel{stem}'+('Solo' if solo else 'Muted'))
+                stem_target = deck+f'.unmixerFourTrackChannel{stem}'+('Solo' if solo else 'Muted')
+                add(pad_channel, 16 + pad, stem_target)
                 sample = f'sampler.turntable{side + 1}.player{pad + 1}'
-                add(pad_channel, 32 + pad, sample+('.paused' if shifted_pad else '.playingConsideringHoldSetting'))
                 size = ['003125', '00625', '0125', '025', '05', '1', '2', '4'][pad]
                 action = f'autoLoop{size}BeatInterval' if shifted_pad else f'bounceLoop{size}BeatInterval'
-                add(pad_channel, 48 + pad, deck+'.'+action, hold=not shifted_pad)
+                banks = {2: (sample+('.paused' if shifted_pad else '.playingConsideringHoldSetting'), False),
+                         3: (deck+'.'+action, not shifted_pad)}
+                for bank, (target, hold) in banks.items():
+                    value = STEMS_REPLACES[bank]
+                    add(pad_channel, 16 * bank + pad, target, hold=hold, condition=f'{PAD_STEMS} != {value}')
+                    # ponytail: pad LED keeps the bank's own feedback (one writer per address).
+                    add(pad_channel, 16 * bank + pad, stem_target, feedback=False, condition=f'{PAD_STEMS} == {value}')
     for cc, target in [(32, 'mixer.masterLevel'), (33, 'mixer.monitorMix'), (34, 'mixer.monitorLevel'), (40, 'mixer.crossfade')]:
         add(15, cc, target, cc=True)
     add(15, 5, 'microphone.active')
@@ -147,10 +186,15 @@ def validate(mapping, valid=None):
             raise ValueError('Unproven target: '+target)
         if not (0 <= row['midiChannel'] <= 15 and 0 <= row['midiData'] <= 127):
             raise ValueError('Invalid MIDI address')
-        if row.get('condition') or row.get('modifier'):
-            raise ValueError('Bridge handles modes; no native class conditions/modifiers allowed')
+        if row.get('modifier') or ('condition' in row and not GLOBAL_CONDITION.match(row['condition'])):
+            raise ValueError('Bridge handles modes; only djay Global option conditions allowed')
         addresses[(row['midiMessageType'], row['midiChannel'], row['midiData'])].append(row)
     for address, rows in addresses.items():
+        conditions = [row.get('condition') for row in rows]
+        if len(rows) > 1 and all(conditions):
+            if len(set(conditions)) != len(rows) or sum('output' in row for row in rows) > 1:
+                raise ValueError(f'Option rows must be exclusive with one feedback writer {address}')
+            continue
         if len(rows) > 1:
             if address not in MACRO_ADDRESSES or len(rows) != 3:
                 raise ValueError(f'Unintended duplicate address {address}')

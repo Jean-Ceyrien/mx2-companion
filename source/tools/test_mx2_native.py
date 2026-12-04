@@ -491,6 +491,46 @@ class StemsLayoutTests(unittest.TestCase):
         rows = {(r['midiMessageType'], r['midiChannel'], r['midiData']): r['keyPath'] for r in build_djay_mapping.build()['controls']}
         self.assertEqual([rows[(3, 2, 48 + n)] for n in (1, 2, 3)], [f'turntable1.fx{n}WetDryValue' for n in (1, 2, 3)])
 
+    def test_shift_play_unlocks_djay_phrase_option(self):
+        import build_djay_mapping
+        import build_djay_windows_mapping
+        router = Router(json.loads((ROOT / 'evidence/midi-profile.json').read_text()))
+        router.input(0x90, [12, 127])  # Left SHIFT held.
+        self.assertEqual(router.input(0x90, [29, 127]), [('virtual', [0x92, 29, 127])])
+        for mapping in (build_djay_mapping.validate(build_djay_mapping.build()), build_djay_windows_mapping.build()):
+            for deck in (1, 2):
+                rows = {r['keyPath']: r for r in mapping['controls'] if (r['midiChannel'], r['midiData']) == (deck + 1, 29)}
+                self.assertEqual(rows[f'turntable{deck}.gotoBeginningAndPause']['condition'],
+                                 'GlobalReplaceShiftPlayWithSchedulePlayback == 0')
+                scheduled = rows[f'turntable{deck}.playPauseScheduled']
+                self.assertEqual(scheduled['condition'], 'GlobalReplaceShiftPlayWithSchedulePlayback == 1')
+                self.assertNotIn('output', scheduled)
+        bad = build_djay_mapping.build()
+        bad['controls'][0]['condition'] = 'modifier1 == 1'
+        self.assertRaises(ValueError, build_djay_mapping.validate, bad)
+
+
+    def test_pad_mode_buttons_unlock_djay_stems_pad_option(self):
+        import build_djay_mapping
+        router = Router(json.loads((ROOT / 'evidence/midi-profile.json').read_text()))
+        out = router.input(0x91, [18, 127])  # Right PATTERN.
+        self.assertEqual(out[:4], [('virtual', [0x91, 18, 127]), ('virtual', [0x81, 18, 0]),
+                                   ('virtual', [0x91, 58, 127]), ('virtual', [0x81, 58, 0])])
+        self.assertEqual(router.pad_mode, [0, 2])
+        self.assertEqual([m for m in router.input(0x81, [18, 0]) if m[0] == 'virtual'], [])
+        rows = build_djay_mapping.validate(build_djay_mapping.build())['controls']
+        def at(channel, number):
+            return {(r['keyPath'], r.get('condition')) for r in rows
+                    if (r['midiMessageType'], r['midiChannel'], r['midiData']) == (1, channel, number)}
+        self.assertEqual(at(1, 18), {('turntable2.padModeSampler', 'GlobalPadModeToReplaceWithNeuralMix != 13'),
+                                     ('turntable2.padModeUnmixer', 'GlobalPadModeToReplaceWithNeuralMix == 13')})
+        self.assertEqual(at(0, 16), {('turntable1.padModeHotCue', None)})
+        self.assertEqual(at(1, 58), {('turntable2.selectTool1UnmixerSection', 'GlobalPadModeToReplaceWithNeuralMix == 13')})
+        # FLUX LOOP pad 1 swaps bounce loop for the bank-1 stem action under value 8.
+        self.assertEqual(at(6, 48), {('turntable1.bounceLoop003125BeatInterval', 'GlobalPadModeToReplaceWithNeuralMix != 8'),
+                                     ('turntable1.unmixerFourTrackChannel4Muted', 'GlobalPadModeToReplaceWithNeuralMix == 8')})
+
+
     def test_idle_light_show_starts_and_any_press_ends_it(self):
         import mx2_native
         profile = json.loads((ROOT / 'evidence/midi-profile.json').read_text())

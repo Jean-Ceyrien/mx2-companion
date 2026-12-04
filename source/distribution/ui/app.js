@@ -14,7 +14,7 @@ function applyAppearance(choice = appearance) {
   appearance = choice || 'system';
   const theme = appearance === 'system' ? (systemLight.matches ? 'light' : 'dark') : appearance;
   document.querySelectorAll('[data-appearance]').forEach(button =>
-    button.setAttribute('aria-pressed', String(button.dataset.appearance === appearance)));
+    button.setAttribute('aria-checked', String(button.dataset.appearance === appearance)));
   if (document.documentElement.dataset.theme === theme && applyAppearance.sent === theme) return;
   document.documentElement.dataset.theme = theme;
   applyAppearance.sent = theme;

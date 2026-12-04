@@ -16,7 +16,7 @@ import sys
 import threading
 import time
 
-from mx2_desktop import HOTCUE_MAPPING, WINDOWS_HOTCUE_MAPPING, UPDATE_PREVIEW, command, open_item, resources, user_state, VERSION
+from mx2_desktop import DJAY_PADS_MAPPING, HOTCUE_MAPPING, WINDOWS_DJAY_PADS_MAPPING, WINDOWS_HOTCUE_MAPPING, UPDATE_PREVIEW, command, open_item, resources, user_state, VERSION
 import mx2_led_colors
 import mx2_options
 from mx2_pickup import mapping_folders
@@ -181,9 +181,9 @@ class DesktopAPI:
         with self._lock:
             if name == 'run_in_background' and self._tray is None:
                 return {'ok': False, 'message': 'The Companion status icon is unavailable.'}
-            if name == 'hotcue_sync' and not self._hotcue_sync_available():
-                return {'ok': False, 'message': 'Hot Cue color sync requires Native mode.'}
-            before = self._mapping_name() if name == 'hotcue_sync' else None
+            if name in ('hotcue_sync', 'pad_engine') and not self._hotcue_sync_available():
+                return {'ok': False, 'message': 'This option requires Native mode.'}
+            before = self._mapping_name() if name in ('hotcue_sync', 'pad_engine') else None
             try:
                 mx2_options.save(user_state() / 'options.json', name, value)
             except (OSError, ValueError) as error:
@@ -194,7 +194,9 @@ class DesktopAPI:
                 self._installer.set_automatic(value == 'on')
             if name == 'run_in_background':
                 self._tray.set_visible(value == 'on')
-            return {'ok': True}
+            install = name == 'pad_engine' and before != self._mapping_name()
+        # One click: switching who manages the pads opens the matching mapping in djay right away.
+        return self.import_mapping() if install else {'ok': True}
 
     def _register_tray(self, tray):
         with self._lock:
@@ -364,8 +366,8 @@ class DesktopAPI:
         try:
             expected = plistlib.loads(source.read_bytes())
             keys = ('endpointName', 'controls', 'outputs')
-            if name in (HOTCUE_MAPPING, WINDOWS_HOTCUE_MAPPING):
-                keys += ('userInfo',)
+            if name in (HOTCUE_MAPPING, WINDOWS_HOTCUE_MAPPING, DJAY_PADS_MAPPING, WINDOWS_DJAY_PADS_MAPPING):
+                keys += ('userInfo', 'customClassName', 'padConfiguration')
             for folder in folders:
                 for candidate in folder.glob(name + '*.djayMidiMapping'):
                     try:
@@ -431,7 +433,10 @@ class DesktopAPI:
         return {'ok': True, 'message': f'Removed {len(moved)} MX2 mapping(s) from djay. Quit and reopen djay, then install it again.'}
 
     def _mapping_name(self):
-        if self._hotcue_sync_available() and mx2_options.load(user_state() / 'options.json')['hotcue_sync'] == 'on':
+        options = mx2_options.load(user_state() / 'options.json')
+        if self._hotcue_sync_available() and options['pad_engine'] == 'djay':
+            return WINDOWS_DJAY_PADS_MAPPING if sys.platform == 'win32' else DJAY_PADS_MAPPING
+        if self._hotcue_sync_available() and options['hotcue_sync'] == 'on':
             return WINDOWS_HOTCUE_MAPPING if sys.platform == 'win32' else HOTCUE_MAPPING
         if sys.platform == 'win32':
             return 'Traktor MX2 - Windows RGB'

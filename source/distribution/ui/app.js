@@ -353,13 +353,14 @@ function render(state) {
     const value = input.name === 'jog_ring' && typeof state.side_meter === 'boolean'
       ? (state.side_meter ? 'meter' : 'status') : state.options?.[input.name];
     if (value !== undefined) input.checked = String(value) === input.dataset.on;
-    if (input.name === 'hotcue_sync') input.disabled = !state.hotcue_sync_available;
+    if (input.name === 'hotcue_sync') input.disabled = !state.hotcue_sync_available || state.options?.pad_engine === 'djay';
+    if (input.name === 'pad_engine') input.disabled = !state.hotcue_sync_available;
     if (input.name === 'stems_eq') input.disabled = state.options?.layout !== 'stems';
     if (['interactive_show', 'undercarriage_controls', 'peak_led'].includes(input.name)) input.disabled = !native;
   });
-  $('hotcue-sync-note').textContent = state.hotcue_sync_available
-    ? 'Uses the Hot Cue Sync mapping. The selected LED color scheme still applies to the other buttons.'
-    : 'Available in Native mode.';
+  $('hotcue-sync-note').textContent = !state.hotcue_sync_available ? 'Available in Native mode.'
+    : state.options?.pad_engine === 'djay' ? 'Included with djay pad modes.'
+    : 'Uses the Hot Cue Sync mapping. The selected LED color scheme still applies to the other buttons.';
   applyAppearance(state.options?.appearance);
   if (state.options?.led_colors) $('led-scheme').value = state.options.led_colors;
   document.querySelectorAll('select[data-option]').forEach(select => {

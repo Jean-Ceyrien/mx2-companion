@@ -114,7 +114,8 @@ def main():
         shutil.copy2(ROOT / 'evidence' / filename, stage / 'evidence' / filename)
     for mapping in ['Traktor MX2 - Native RGB', 'Traktor MX2 - Windows RGB',
                  'Traktor MX2 - Visual Complete', 'Traktor MX2 - Native RGB Hot Cue Sync',
-                 'Traktor MX2 - Windows RGB Hot Cue Sync']:
+                 'Traktor MX2 - Windows RGB Hot Cue Sync', 'Traktor MX2 - Native RGB djay Pads',
+                 'Traktor MX2 - Windows RGB djay Pads']:
         shutil.copy2(ROOT / 'mappings' / (mapping + '.djayMidiMapping'), stage / 'mappings')
     shutil.copytree(licenses, stage / 'distribution/licenses', dirs_exist_ok=True)
     shutil.copytree(ROOT / 'distribution/ui', stage / 'distribution/ui', dirs_exist_ok=True)

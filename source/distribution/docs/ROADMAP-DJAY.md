@@ -1,6 +1,6 @@
 # Roadmap djay : options grisées et prochaines intégrations
 
-Dernière mise à jour : 2026-12-04 (étape 2 codée). Cible : djay Pro 6.0.1 (macOS), MX2 piloté par Companion (passerelle « MX2 for djay »).
+Dernière mise à jour : 2026-12-04 (étape 3 codée, test matériel en attente). Cible : djay Pro 6.0.1 (macOS), MX2 piloté par Companion (passerelle « MX2 for djay »).
 
 ## État pour reprendre (lire d'abord)
 
@@ -8,7 +8,7 @@ Dernière mise à jour : 2026-12-04 (étape 2 codée). Cible : djay Pro 6.0.1 (m
 |---|---|
 | 1. Shift + Play pré-aligné | **Fait, sur `main`** (PR #22). Option activable et vérifiée sur la MX2, Mac et Windows |
 | 2. Pad modes visibles par djay | **Fait, sur `main`** (PR #22). « Mode de pad pour Stems » activable : Sampler → pads PATTERN, Loop Roll → pads FLUX LOOP. Stems, écran de djay et LEDs des pads vérifiés sur les deux platines, Mac et Windows |
-| 3. Pads gérés par djay | À décider (demande une classe native, voir plus bas) |
+| 3. Pads gérés par djay | **Codé sur `research/djay-software-pads`** : option Companion « djay pad modes » (`pad_engine`). Tests verts. Test sur la MX2 à faire |
 | 4. Pistes ultérieures | À évaluer |
 
 Validation du 2026-12-04, Companion 0.9.2 construit depuis la branche :
@@ -95,6 +95,57 @@ Le mapping officiel du S2 MK3 utilise `padConfiguration` avec `layeringMechanism
 - Pertes : Companion ne maîtrise plus les banques (LEDs par banque, Pad Memory, Hot Cue Sync).
 - Proposer une option « Pads gérés par djay » sans retirer le mode actuel.
 - **Testé le 2026-12-04 : non.** But : l'onglet ▦ « pads du contrôleur » (capture d'un DDJ-FLX4 : quatre onglets ↷ ⟲ FX ▦, avec « Neural Mix Drums… Solo » sur les pads). Le binaire le masque sans « hardware pad device » (`hideNodeWithoutSelectableHardwarePadDevice`, `selectTool1HardwarePadSectionOrToggle`). Essai : `padConfiguration` en `layeringMechanism: hardware` calqué sur le FLX4 (4 pages, activation note 16 + banque sur le canal de la platine, pads canal 6 à la note banque × 16, `activationMidiChannelOffset` et `padMidiChannelOffset` à 1). djay a chargé le mapping, mais l'onglet n'est pas apparu (piste chargée, HOTCUES puis PATTERN pressés), et le menu de l'onglet Neural Mix ne propose que FX manuels / Instant FX / Pad FX / Neural Mix. Conclusion : il faut une classe native (`customClassName`), ce qui n'est pas faisable (voir en bas). Essai retiré du builder. Reste possible : `layeringMechanism: software` (pas essayé), mais lui aussi n'existe qu'avec une classe native dans les mappings officiels.
+
+**Essai du 2026-12-04 (après fusion de la PR #22) : ça marche avec une classe MIDI.**
+
+Recensement : les 92 mappings officiels qui ont une `padConfiguration` déclarent tous un `customClassName` (56 en `hardware`, 36 en `software`). Mais beaucoup de ces classes servent des contrôleurs en MIDI pur, contrairement au S2 MK3 HID. Le **Reloop Buddy** a 8 pads par platine en 2 × 4, comme la MX2.
+
+Binaire (otool + Ghidra 12.1.4 headless) :
+- `ReloopBuddyProcessor` hérite de `ARMidiPacketProcessor` et n'ajoute que `setup`, `processEvent:` et `updatePadModeForPad:channel:updatingUI:` ;
+- les pads passent par `ARMidiPacketProcessor.padMappingHandler` (`ARMidiPadMappingHandler`, `ARMidiPadMappingTurntableSoftware`, `ARMidiPadMappingTurntableSet keyPathForMessage:controlMappings:`) ;
+- `ARMidiPacketSender` lit la palette `padColorsActive`, `padColorsDimmed`, `padColorWhiteActive`, `padColorWhiteDimmed` et `padColorOff` dans `userInfo`.
+
+Essais avec un port virtuel « MX2 for djay » (petit outil Swift qui envoie et journalise du MIDI), djay 6.0.1 :
+
+| Variante | Résultat |
+|---|---|
+| A. `ReloopBuddy` + `padConfiguration` software sur nos pads HOTCUE (canaux 6/7, notes 0–7), sans lignes sur ces notes | djay accepte (libellés « ≫ mute / solo » sous les stems), mais les pads ne font rien |
+| B. Même chose sur le brochage exact du Buddy (canaux 4/5, notes 20–27) | Les pads ne font rien. djay allume les LEDs de mode du Buddy (canal 4, notes 0, 2, 8, 9, 11, 15, 17, 18) : le `Sender` est câblé pour le Buddy |
+| C. Brochage MX2 + les 8 lignes par pad du Buddy (une par mode), **sans** classe | djay ignore la `padConfiguration` et exécute la première ligne (hot cue) quel que soit le mode |
+| D. C + `ReloopBuddy` | **Fonctionne.** Pad 3 en mode hot cue → saut au cue 3. Note de mode Buddy « Neural Mix » (canal 4, note 8), puis pad 1 → stem Vocals coupé. djay renvoie les couleurs des pads sur canal 6, notes 0–7 (palette de `userInfo`) et la LED du mode actif sur canal 4 |
+
+Conditions trouvées :
+1. `customClassName: ReloopBuddy` ;
+2. `padConfiguration` software 2 × 4 sur les notes de pad de la MX2 ;
+3. pour chaque pad, 8 lignes (hot cue, auto loop, instant FX, sampler, slicer, bounce loop, Neural Mix, looper), copiées du Buddy ;
+4. **les boutons de mode doivent arriver aux notes du Buddy** (canal 4/5 : 0 hot cue, 17 auto loop, 2 instant FX, 11 sampler, 15 slicer, 9 bounce loop, 8 Neural Mix, 18 looper). Nos lignes `padMode*` (notes 16–19) changent l'écran, mais pas le mode des pads.
+
+Travail pour l'implémenter (option « Pads gérés par djay », sans retirer le mode actuel) :
+- **Mapping** : variante à part (classe, `padConfiguration`, 8 lignes par pad, palette `userInfo` choisie pour la MX2). Libérer les notes du canal 4/5 que le Buddy intercepte : nos lignes FX y occupent 0–3 et 40–47. Revoir le validateur (les lignes du Buddy utilisent `modifier1 == 0`).
+- **Pont** :
+  - en mode djay, les pads envoient toujours la banque 0 ;
+  - HOTCUES / STEMS / PATTERN / FLUX LOOP envoient les notes de mode du Buddy ; SHIFT + mode pourrait atteindre slicer, auto loop, looper…
+  - traduire la palette renvoyée (canal 6/7, notes 0–7) en RGB de la MX2, et la LED de mode (canal 4/5) vers les boutons de mode.
+- **Risques à vérifier** :
+  - effets de bord de `ReloopBuddySender` : `automaticallyAppliesAudioConfiguration`, `systemVolumeOverride`, LEDs Buddy en dur ;
+  - comportement de `processEvent:` sur les autres notes du canal 4/5 ;
+  - nom de l'appareil affiché dans djay ;
+  - Windows.
+- Pertes connues : Pad Memory, LEDs personnalisées par banque et Hot Cue Sync, en mode djay seulement.
+
+**Implémenté le 2026-12-04 (branche `research/djay-software-pads`).**
+
+Binaire désassemblé (llvm-objdump ; le décompilateur Ghidra n'a pas de binaire natif arm64 ici) :
+- `ReloopBuddyProcessor.processEvent:` ne traite que les canaux 4/5. Table des modes `[0, 17, 2, 11, 15, 9, 8, 18]`, table des pads `[20…27]`. Le mode choisi devient `modifier1` (chaîne `modifier%d`).
+- LED de mode : **0x5c = actif**, 0x70 = inactif, envoyée sur chaque note de mode.
+- `ReloopBuddySender` : au `setup`, envoie le SysEx `F0 00 20 7F 00 F7` (identifiant Reloop, ignoré par la passerelle) ; `userDefaultOverrides` = `{DJAutoPlay: NO}` ; observe `enableUnmixerEQ`. Aucun appel de volume système vu dans `setup`. `automaticallyAppliesAudioConfiguration` renvoie YES : sans carte son Buddy, rien à appliquer (à confirmer au test).
+
+Ce qui a été fait :
+- `tools/build_djay_pads_mapping.py` : variantes « Traktor MX2 - Native RGB djay Pads » et « … Windows RGB djay Pads », construites depuis les mappings Hot Cue Sync. Les canaux 6/7 et 8/9 sont remplacés par 8 lignes par pad (`modifier1 == 0…7`) et des lignes SHIFT (supprimer le cue, arrêter le sample). La ligne FX1 en double sur la note 0 du canal 4/5 est retirée (note 41 identique). Platine 2 : `modifier2` (le Buddy garde un mode par platine) et pistes looper 5–8. SHIFT + pad : cue selon le réglage Shift + Hot Cue de djay, auto loop et stems programmés à la phrase suivante (`…Scheduled`, `…ScheduleActive`), sample arrêté, sinon action normale. Couleurs des modes encodées dans la palette hot cue (vert auto loop, magenta instant FX, orange sampler, jaune slicer, cyan bounce, violet Neural Mix, bleu looper). 497 lignes.
+- Passerelle (`Router`, option `pad_engine == 'djay'`, Native et Windows) : HOTCUE = Hot Cues / SHIFT Auto Loop ; STEMS = Neural Mix / SHIFT Instant FX ; PATTERN = Sampler / SHIFT Looper ; FLUX LOOP = Bounce Loop / SHIFT Slicer (disposition revue après le test de l'utilisateur). Couleurs des pads selon le bouton : bleu (auto loop), violet/magenta, orange/jaune, vert/cyan. Chaque changement de mode envoie aussi la note d'onglet (56 cues, 57 Neural Mix, 58 FX, 59 boucles) : djay n'a pas d'onglet sampler ni looper pour un contrôleur. Les pads vont toujours sur canal 6/7 notes 0–7 (SHIFT 8/9). Le bouton mixeur FX1 passe de la note 0 à 41. Les LEDs de mode suivent le retour de djay (0x5c) ; sous Windows (pas de retour canal 4/5), elles suivent l'appui.
+- LEDs natives : toutes les couleurs de pads sont décodées avec la palette hot cue.
+- Companion : interrupteur « djay pad modes » (Options › Controls). Un clic enregistre l'option et ouvre aussitôt le bon mapping dans djay (anciens mappings MX2 déplacés dans « Removed mappings »). Même port « MX2 for djay » : pas de changement de MIDI. Il reste à importer dans djay puis à le relancer une fois, comme pour tout mapping.
+- Tests : `test_djay_pads.py` (mapping, routage, LEDs) et un test webapp ; 151 tests verts.
 
 ### 4. Ensuite
 - Éditeur de mapping djay 6 : enregistrer un mapping depuis l'éditeur et comparer ses clés aux nôtres. La couche SHIFT native (`modifier`) pourrait simplifier la passerelle.

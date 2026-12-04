@@ -13,6 +13,8 @@ import time
 VERSION = '0.9.2'
 HOTCUE_MAPPING = 'Traktor MX2 - Native RGB Hot Cue Sync'
 WINDOWS_HOTCUE_MAPPING = 'Traktor MX2 - Windows RGB Hot Cue Sync'
+DJAY_PADS_MAPPING = 'Traktor MX2 - Native RGB djay Pads'
+WINDOWS_DJAY_PADS_MAPPING = 'Traktor MX2 - Windows RGB djay Pads'
 UPDATE_PREVIEW = False
 
 if sys.platform == 'darwin' and getattr(sys, 'frozen', False):
@@ -83,7 +85,8 @@ def self_check():
         raise RuntimeError('Both decks must keep FAV, star, Preview and View lit.')
     for name, rows in [('Traktor MX2 - Native RGB', 437), ('Traktor MX2 - Windows RGB', 437),
                        ('Traktor MX2 - Visual Complete', 437), (HOTCUE_MAPPING, 437),
-                       (WINDOWS_HOTCUE_MAPPING, 437)]:
+                       (WINDOWS_HOTCUE_MAPPING, 437), (DJAY_PADS_MAPPING, 497),
+                       (WINDOWS_DJAY_PADS_MAPPING, 497)]:
         mapping = plistlib.loads((root / 'mappings' / (name + '.djayMidiMapping')).read_bytes())
         assert len(mapping['controls']) == rows
     for filename in ['index.html', 'app.js', 'app-icon.png', 'style.css',

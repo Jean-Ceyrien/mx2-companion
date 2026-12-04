@@ -4,27 +4,20 @@ Dernière mise à jour : 2026-12-04 (étape 2 codée). Cible : djay Pro 6.0.1 (m
 
 ## État pour reprendre (lire d'abord)
 
-| Étape | Statut | Où en est le code |
-|---|---|---|
-| 1. Shift + Play pré-aligné | **Fait** (option activable dans djay, retour utilisateur positif le 2026-12-04) | Fait dans ce worktree (`feature/sidebar-redesign`), **pas commité, pas sur `main`** |
-| 2. Pad modes visibles par djay | **Option activable dans djay, vérifié** (propose Sampler et Loop Roll). Sur le MX2 : remplacement par les stems **vérifié** avec Sampler (pads PATTERN) et Loop Roll (pads FLUX LOOP). L'écran de djay **suit** les boutons de mode (cibles `selectTool1…Section`, notes 56–59) | Même worktree, pas commité (423 commandes) |
-| 3. Pads gérés par djay | À faire (à décider) | — |
-| 4. Pistes ultérieures | À évaluer | — |
+| Étape | Statut |
+|---|---|
+| 1. Shift + Play pré-aligné | **Fait, sur `main`** (PR #22). Option activable et vérifiée sur la MX2, Mac et Windows |
+| 2. Pad modes visibles par djay | **Fait, sur `main`** (PR #22). « Mode de pad pour Stems » activable : Sampler → pads PATTERN, Loop Roll → pads FLUX LOOP. Stems, écran de djay et LEDs des pads vérifiés sur les deux platines, Mac et Windows |
+| 3. Pads gérés par djay | À décider (demande une classe native, voir plus bas) |
+| 4. Pistes ultérieures | À évaluer |
 
-**Report sur `main` : fait le 2026-12-04, commité sur `feature/djay-options` (PR à relire).** Les étapes 1 et 2 sont reportées sur la branche `feature/djay-options`, partie de `main` (`b6b42da`, v0.9.1). On y trouve :
-- le builder et la passerelle, plus les 2 tests djay ;
-- les comptes 349 → 437 (`mx2_desktop.py`, `test_desktop_runtime.py`, `README.md`, `docs/index.html`, `docs/site.js`) ;
-- les sections djay de `VALIDATION.md` et cette roadmap ;
-- les 5 mappings régénérés (437 commandes chacun, Windows Hot Cue Sync compris).
+Validation du 2026-12-04, Companion 0.9.2 construit depuis la branche :
+- 143 tests et CI verts ;
+- sur Mac : les deux options activables dans djay 6, étapes A (PATTERN / Sampler, SHIFT + PLAY) et B (FLUX LOOP / Loop Roll) sur les deux platines ;
+- sous Windows (VM Parallels, MX2 branchée sur la VM) : contrôle A/B, les options restent grisées avec l'ancien mapping et deviennent actives avec le nouveau ; test sur la MX2 confirmé par l'utilisateur ;
+- LEDs des pads : conformes à l'état des stems (retour utilisateur).
 
-Un seul conflit : sur `main`, les **CC** 56–59 servent au volume EQ des stems, et les **notes** 56–59 servent à la sélection d'outil. Les types de message diffèrent, donc pas de collision ; les deux blocs sont gardés. Résultat : 141 tests OK, et aucune ligne de `main` ne disparaît (66 reçoivent une condition, 88 sont ajoutées). La branche `feature/sidebar-redesign` garde l'ancienne version non commitée : ce n'est plus lui qu'il faut livrer.
-
-**Patch posé à la main pour l'étape 2 (2026-12-04, 14 h 21).** Le mapping installé `~/Music/djay/MIDI Mappings/Traktor MX2 - Native RGB Hot Cue Sync.djayMidiMapping` est la version 423 commandes de ce worktree. Sauvegardes durables : hors du dépôt, sur la machine de test (mapping de l'app 0.9.1, puis version 351 avec Shift + Play) ; leur emplacement est noté dans le journal de reprise local. Companion affiche « Not installed » : **ne pas cliquer sur « Install »**, sinon on revient au mapping de l'app. La connexion de Companion a été arrêtée, et la passerelle de ce worktree tourne à la place (`mx2_native_bridge.main(source, ~/Library/Application Support/MX2 for djay, [transport natif de l'app])`, même verrou `bridge.lock`). Pour revenir à la normale : arrêter ce processus, puis « Start connection » dans Companion.
-
-**Prochaine action concrète.**
-1. Test matériel de l'étape 2. **Fait le 2026-12-04, option sur Aucun : l'écran de djay ne suit pas les boutons de mode** (passerelle en PATTERN, djay affiche toujours les hot cues). Les cibles `padMode*` ne pilotent sans doute l'affichage qu'avec `padConfiguration` (étape 3). **Option sur Sampler : les pads PATTERN coupent ou isolent bien les stems selon le pad (retour utilisateur, 2026-12-04).** **Loop Roll avec les pads FLUX LOOP : vérifié aussi.** **L'écran suit maintenant le mode** : la passerelle envoie aussi les notes 56–59, reliées à `selectTool1CuePointsSection` / `selectTool1UnmixerSection` / `selectTool1LoopingSection` (déclarées dans `MidiModelMetadata.plist`, utilisées par aucun mapping officiel). Vérifié sur la platine gauche : HOTCUES → hot cues, FLUX LOOP → boucles, STEMS → Neural Mix. PATTERN avec l'option sur Sampler : **vérifié** (HOTCUES puis PATTERN → Neural Mix). À vérifier aussi : FLUX LOOP avec Loop Roll, la platine droite. Reste à faire : regarder les LEDs de ces pads quand l'option est active.
-2. Si l'écran suit et que les stems marchent, envisager de donner le feedback aux lignes stems (voir étape 2).
-3. Report sur `main` : **fait** dans `feature/djay-options` (voir plus haut). Reste à relire et fusionner la PR, reconstruire l'app depuis ce worktree, la réinstaller, cliquer sur « Install » dans Companion et vérifier dans djay que Shift + Play et Mode de pad pour Stems restent activables. Ensuite, arrêter la passerelle Python de l'ancien worktree et revenir à « Start connection ».
+Rappel technique : sur `main`, les **CC** 56–59 servent au volume EQ des stems et les **notes** 56–59 à la sélection d'outil. Les types de message diffèrent, donc pas de collision.
 
 ## Pourquoi djay grise les options
 
@@ -58,7 +51,7 @@ Relevé du 2026-12-04, passerelle Companion en marche (Native), appareils « MX2
 | Continuer la lecture après la fin | jog mappé | actif | actif | — |
 | Inverser Crossfader / Cutting Mode | `mixer.crossfade` | actif | actif | — |
 | Pitch bend pendant la lecture | jog | actif | actif | — |
-| Aligner Needle Search sur les sections | needle search / bande tactile | grisé | grisé | Le MX2 n'en a pas, piste en étape 4 |
+| Aligner Needle Search sur les sections | needle search / bande tactile | grisé | grisé | Sans objet : la MX2 n'a pas de bande tactile |
 | Démarrage instantané | platine motorisée | grisé | grisé | Hors périmètre |
 
 Avec la passerelle arrêtée, djay ne voit que le port matériel « Traktor MX2 », associé à une configuration utilisateur **vide**, et toutes les options sont grisées. Pour tout relevé, démarrer d'abord la connexion dans Companion.
@@ -67,7 +60,7 @@ Pour ouvrir l'écran : menu MIDI › Réglages… de djay. La fenêtre ne s'ouvr
 
 ## Étapes
 
-### 1. Shift + Play pré-aligné : fait (à reporter sur `main`)
+### 1. Shift + Play pré-aligné : fait (sur `main`)
 
 Changements faits dans ce worktree, à reporter tels quels sur `main` :
 - `source/tools/build_djay_mapping.py`
@@ -81,7 +74,7 @@ Changements faits dans ce worktree, à reporter tels quels sur `main` :
 - Note ajoutée en fin de `distribution/docs/VALIDATION.md`.
 - La passerelle n'a pas changé : SHIFT + PLAY arrivait déjà sur le canal SHIFT, note 29.
 
-### 2. Pad modes visibles par djay, approche hybride : option activable vérifiée, test matériel à faire
+### 2. Pad modes visibles par djay, approche hybride : fait (sur `main`)
 
 Fait dans ce worktree (pas commité) :
 - `source/tools/mx2_bridge.py`, `Router.input()` : un appui sur HOTCUES / STEMS / PATTERN / FLUX LOOP envoie en plus à djay une note on puis off sur le canal du deck, notes 16 à 19. La passerelle garde ses banques et leurs LEDs.
@@ -105,8 +98,7 @@ Le mapping officiel du S2 MK3 utilise `padConfiguration` avec `layeringMechanism
 
 ### 4. Ensuite
 - Éditeur de mapping djay 6 : enregistrer un mapping depuis l'éditeur et comparer ses clés aux nôtres. La couche SHIFT native (`modifier`) pourrait simplifier la passerelle.
-- Needle Search par sections : chercher la cible utilisée par la bande tactile dans les mappings officiels, et voir si SHIFT + un encodeur pourrait la piloter. Peu prioritaire.
-- Windows : les étapes 1 à 3 s'appliquent au mapping Windows RGB, généré automatiquement, mais doivent être contrôlées sur une vraie machine Windows.
+- Windows : les étapes 1 et 2 sont validées en VM Parallels (ARM64). Une étape 3 éventuelle serait à contrôler de la même façon, et idéalement sur un PC physique.
 - Mettre à jour `evidence/djay-capabilities.json`, encore basé sur djay 5.6.9.
 
 ## Ce qui n'est pas faisable

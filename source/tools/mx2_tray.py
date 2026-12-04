@@ -101,12 +101,13 @@ def mac_tray(window, api, dispatch):
 
 def windows_tray(window, api, dispatch):
     from System.Drawing import Icon
-    from System.Windows.Forms import CloseReason, ContextMenuStrip, FormWindowState, NotifyIcon, ToolStripMenuItem
+    # ContextMenu (.NET Framework) is a real Win32 menu: system font, DPI, theme and placement.
+    from System.Windows.Forms import CloseReason, ContextMenu, FormWindowState, MenuItem, NotifyIcon
 
     form = window.native
     icon = Icon.ExtractAssociatedIcon(sys.executable)
     tray = NotifyIcon()
-    menu = ContextMenuStrip()
+    menu = ContextMenu()
 
     def show(sender, event):
         window.show()
@@ -131,13 +132,15 @@ def windows_tray(window, api, dispatch):
     try:
         tray.Icon = icon
         tray.Text = 'MX2 Companion'
-        tray.ContextMenuStrip = menu
-        open_item = ToolStripMenuItem('Open MX2 Companion')
+        tray.ContextMenu = menu
+        open_item = MenuItem('Open MX2 Companion')
+        open_item.DefaultItem = True  # Bold, like the double-click action it matches.
         open_item.Click += show
-        quit_item = ToolStripMenuItem('Stop connection and quit')
+        quit_item = MenuItem('Stop connection and quit')
         quit_item.Click += quit_app
-        menu.Items.Add(open_item)
-        menu.Items.Add(quit_item)
+        menu.MenuItems.Add(open_item)
+        menu.MenuItems.Add('-')
+        menu.MenuItems.Add(quit_item)
         tray.DoubleClick += show
         form.FormClosing += closing
         form.FormClosed += dispose

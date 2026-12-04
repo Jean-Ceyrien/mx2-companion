@@ -175,6 +175,7 @@ class NativeLEDs:
             self.previous_show_frame = None
             router.show_jog_ticks[:] = [0, 0]
             router.show_jog_touch[:] = [False, False]
+            router.show_jog_reach[:] = [0.0, 0.0]
         return self.showing
 
     def show_frame(self, now, router=None):
@@ -185,8 +186,9 @@ class NativeLEDs:
         mode = self.show_mode if router is None or router.live_show_mode is None else router.live_show_mode
         payload = [0] * 105
         palette = mx2_light_show.RAINBOW
-        if router is not None and router.interactive_show and self.previous_show_frame is not None:
-            self.show_time_offset += max(0.0, now - self.previous_show_frame) * (router.show_speed - 1)
+        elapsed = 0.0 if self.previous_show_frame is None else max(0.0, now - self.previous_show_frame)
+        if router is not None and router.interactive_show:
+            self.show_time_offset += elapsed * (router.show_speed - 1)
         self.previous_show_frame = now
         show_time = now + self.show_time_offset
         pattern = mx2_light_show.mode_at(mode, show_time)
@@ -200,8 +202,12 @@ class NativeLEDs:
                         router.show_jog_ticks[deck] = 0
                         router.show_jog_touch[deck] = False
             router.active_show_mode = pattern
-        for led, pixel in mx2_light_show.frame(pattern, show_time, self.spots).items():
-            if router is not None and router.interactive_show and 74 <= led < 86:
+        reach = None
+        if router is not None and router.interactive_show:
+            router.show_jog_reach[:] = [max(0.0, value - elapsed * 0.9) for value in router.show_jog_reach]
+            reach = router.show_jog_reach if any(router.show_jog_reach) else None
+        for led, pixel in mx2_light_show.frame(pattern, show_time, self.spots, reach).items():
+            if router is not None and router.interactive_show and 74 <= led < 86 and pattern != 22:  # Ripple uses the jogs.
                 deck, position = divmod(led - 74, 6)
                 offset = router.show_jog_ticks[deck] // 4
                 if offset or router.show_jog_touch[deck]:

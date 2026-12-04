@@ -5,8 +5,8 @@ const LightShow = (() => {
   const MODES = ['Rainbow sweep', 'Shockwave', 'V comet', 'Color bounce', 'Solid color sweep', 'Galaxy vortex',
     'Matrix rain', 'Heartbeat', 'Pendulum scanner', 'Aurora', 'Fire and embers', 'Kaleidoscope',
     'Ocean tide', 'Strobe chase', 'Spectrum', 'Starfield', 'Plasma prism', 'Standby woosh', 'K2000',
-    'Red scanner', 'Main stage'];
-  const BLURBS = ['A new mode every 8 seconds, all 21 in turn.',
+    'Red scanner', 'Main stage', 'Jog ripple'];
+  const BLURBS = ['A new mode every 8 seconds, all 22 in turn.',
     'The full rainbow rolls from left to right.',
     'A ring bursts out of the mixer, white at its front, a new color each time.',
     'A comet dives in a V from both sides into the center.',
@@ -27,7 +27,8 @@ const LightShow = (() => {
     'Calm dim colors, and a slow wave gliding along both ends.',
     'A K2000 red scanner runs down the side lights and back up, the pads following, its trail fading.',
     'A red laser line sweeps the whole deck with a white-hot core, each end flaring as it hits.',
-    'A 124 BPM club groove in blue and white: pumping side lights, bouncing meters, a build and a drop every 8 bars.'];
+    'A 124 BPM club groove in blue and white: pumping side lights, bouncing meters, a build and a drop every 8 bars.',
+    'A cyan disc swells from the left jog and a magenta one from the right, twinkling where they meet. With interactive lights, turning a jog grows its disc.'];
   const SHUFFLE_SECONDS = 8;
   const RAINBOW = [1, 3, 5, 7, 9, 11, 14, 15];
   const [RED, ORANGE, YELLOW, GREEN, CYAN, BLUE, PURPLE, MAGENTA, WHITE] = [1, 3, 5, 7, 9, 11, 14, 15, 18];
@@ -229,6 +230,15 @@ const LightShow = (() => {
       }
       if (led < 4 || (led >= 30 && led < 34)) return 0.5 <= f && f < 0.7 ? [CYAN, true] : null;
       return led >= 60 && led < 74 ? [BLUE, false] : null;
+    }
+    if (mode === 22) {
+      const cycle = mod(t * 0.45, 2.2), reach = Math.min(cycle, 2.2 - cycle) * 1.82;
+      const lit = [[0, CYAN], [1, MAGENTA]].map(([deck, color]) => {
+        const inside = reach - hypot((x - JOGS[deck][0]) * ASPECT, y - JOGS[deck][1]) * 0.9;
+        return inside > 0 ? [color, inside > 0.8] : null;
+      }).filter(Boolean);
+      if (lit.length === 2) return lit[sin(t * 9 + led * 1.7) < 0 ? 1 : 0];
+      return lit[0] || null;
     }
     return null;
   }

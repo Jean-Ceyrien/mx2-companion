@@ -58,6 +58,7 @@ class Router:
         self.last_show_jog = [0.0, 0.0]
         self.show_jog_ticks = [0, 0]
         self.show_jog_touch = [False, False]
+        self.show_jog_reach = [0.0, 0.0]  # Jog ripple: grows as a jog turns, shrinks in show_frame.
         self.show_speed = 1.0
         self.show_palette = 0
         self.show_brightness = 1  # 0 low (all dim), 1 normal, 2 high (trails lit too).
@@ -181,6 +182,7 @@ class Router:
                 self.show_palette = (self.show_palette + ticks) % len(mx2_light_show.RAINBOW)
             else:
                 self.show_jog_ticks[channel] = (self.show_jog_ticks[channel] + ticks) % 192
+                self.show_jog_reach[channel] = min(2.0, self.show_jog_reach[channel] + abs(ticks) * 0.02)
                 self.last_show_jog[channel] = time.monotonic()
             return True
         if not (note and pressed):

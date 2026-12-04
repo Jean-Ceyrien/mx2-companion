@@ -8,6 +8,13 @@ from mx2_bridge import Router, ROOT
 from test_decode_mx2 import frame
 
 
+def validated_djay_mapping():
+    """Validate against the mapping's own targets: CI has no djay to prove them."""
+    import build_djay_mapping as b
+    mapping = b.build()
+    return b.validate(mapping, {b.canonical(r['keyPath']) for r in mapping['controls']})
+
+
 class NativeTests(unittest.TestCase):
     def setUp(self):
         self.profile = json.loads((ROOT / 'evidence/midi-profile.json').read_text())
@@ -497,7 +504,7 @@ class StemsLayoutTests(unittest.TestCase):
         router = Router(json.loads((ROOT / 'evidence/midi-profile.json').read_text()))
         router.input(0x90, [12, 127])  # Left SHIFT held.
         self.assertEqual(router.input(0x90, [29, 127]), [('virtual', [0x92, 29, 127])])
-        for mapping in (build_djay_mapping.validate(build_djay_mapping.build()), build_djay_windows_mapping.build()):
+        for mapping in (validated_djay_mapping(), build_djay_windows_mapping.build()):
             for deck in (1, 2):
                 rows = {r['keyPath']: r for r in mapping['controls'] if (r['midiChannel'], r['midiData']) == (deck + 1, 29)}
                 self.assertEqual(rows[f'turntable{deck}.gotoBeginningAndPause']['condition'],
@@ -507,7 +514,8 @@ class StemsLayoutTests(unittest.TestCase):
                 self.assertNotIn('output', scheduled)
         bad = build_djay_mapping.build()
         bad['controls'][0]['condition'] = 'modifier1 == 1'
-        self.assertRaises(ValueError, build_djay_mapping.validate, bad)
+        self.assertRaises(ValueError, build_djay_mapping.validate, bad,
+                          {build_djay_mapping.canonical(r['keyPath']) for r in bad['controls']})
 
 
     def test_pad_mode_buttons_unlock_djay_stems_pad_option(self):
@@ -518,7 +526,7 @@ class StemsLayoutTests(unittest.TestCase):
                                    ('virtual', [0x91, 58, 127]), ('virtual', [0x81, 58, 0])])
         self.assertEqual(router.pad_mode, [0, 2])
         self.assertEqual([m for m in router.input(0x81, [18, 0]) if m[0] == 'virtual'], [])
-        rows = build_djay_mapping.validate(build_djay_mapping.build())['controls']
+        rows = validated_djay_mapping()['controls']
         def at(channel, number):
             return {(r['keyPath'], r.get('condition')) for r in rows
                     if (r['midiMessageType'], r['midiChannel'], r['midiData']) == (1, channel, number)}

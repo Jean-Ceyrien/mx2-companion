@@ -1,0 +1,151 @@
+"""Pads managed by djay: mapping variant, bridge routing and pad colors."""
+import json
+import plistlib
+import unittest
+from pathlib import Path
+
+from build_djay_pads_mapping import build, build_windows
+from mx2_bridge import DJAY_PAD_MODES, Router
+from mx2_desktop import DJAY_PADS_MAPPING, HOTCUE_MAPPING, WINDOWS_DJAY_PADS_MAPPING, WINDOWS_HOTCUE_MAPPING
+from mx2_native import NativeLEDs, PALETTE
+from mx2_windows_feedback import decode_feedback
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def load(name):
+    return plistlib.loads((ROOT / 'mappings' / (name + '.djayMidiMapping')).read_bytes())
+
+
+def note(router, channel, number, pressed=True):
+    return router.input((0x90 if pressed else 0x80) | channel, [number, 127 if pressed else 0])
+
+
+class MappingTests(unittest.TestCase):
+    def test_mac_mapping_layers_eight_modes_on_the_pad_notes(self):
+        base, mapping = load(HOTCUE_MAPPING), build(load(HOTCUE_MAPPING))
+        self.assertEqual(mapping, load(DJAY_PADS_MAPPING))  # The shipped file is up to date.
+        self.assertEqual(mapping['customClassName'], 'ReloopBuddy')
+        self.assertEqual(mapping['padConfiguration'][0]['layeringMechanism'], 'software')
+        pads = [r for r in mapping['controls'] if r['midiChannel'] in (6, 7)]
+        self.assertEqual(len(pads), 2 * 8 * 8)
+        for deck in (6, 7):
+            for pad in range(8):
+                for layer in (deck, deck + 2):  # Normal and SHIFT pads: one row per mode of this deck.
+                    modes = sorted(r['condition'] for r in mapping['controls']
+                                   if (r['midiChannel'], r['midiData']) == (layer, pad))
+                    self.assertEqual(modes, [f'modifier{deck - 5} == {m}' for m in range(8)])
+        keys = {r['keyPath'] for r in mapping['controls']}
+        # Deck 2 has its own looper tracks; SHIFT + stem pad schedules the stem change like Shift-click in djay.
+        self.assertIn('looper.track5.sample1.trigger', keys)
+        self.assertIn('turntable2.unmixerGenericChannel1ScheduleActive', keys)
+        self.assertIn('turntable1.autoLoop1BeatIntervalScheduled', keys)
+        shift_bounce = [r['keyPath'] for r in mapping['controls']
+                        if r['midiChannel'] == 8 and r.get('condition') == 'modifier1 == 5']
+        self.assertEqual(shift_bounce[0], 'turntable1.bounceLoop1BeatInterval')
+        # SHIFT + LOOP SIZE push: the loop of the size set by turning starts at the next section.
+        shift_push = [r for r in mapping['controls'] if (r['midiChannel'], r['midiData'], r['midiMessageType']) == (3, 32, 1)]
+        self.assertEqual([r['keyPath'] for r in shift_push], ['turntable2.autoLoopOnOffScheduled'])
+        # Nothing else answers djay's mode notes; every other control is unchanged.
+        mode_notes = [r for r in mapping['controls'] if r['midiChannel'] in (4, 5)
+                      and r['midiMessageType'] == 1 and r['midiData'] in DJAY_PAD_MODES]
+        self.assertEqual(mode_notes, [])
+        kept = [r for r in base['controls'] if r['midiChannel'] not in (6, 7, 8, 9)
+                and not (r['midiChannel'] in (4, 5) and r['midiMessageType'] == 1 and r['midiData'] == 0)
+                and not (r['midiChannel'] in (0, 1) and r['midiMessageType'] == 1 and 56 <= r['midiData'] <= 59)]
+        changed = lambda r: (r['midiChannel'], r['midiData'], r['midiMessageType']) in ((2, 32, 1), (3, 32, 1))
+        self.assertEqual([r for r in mapping['controls'][:len(kept)] if not changed(r)],
+                         [r for r in kept if not changed(r)])
+        self.assertEqual(mapping['userInfo'], base['userInfo'])
+        cue = next(r for r in pads if r['keyPath'] == 'turntable1.cueOrJumpIfAlreadySet1')
+        tools = {(r['midiChannel'], r['midiData']): r['keyPath'] for r in mapping['controls']
+                 if r['midiChannel'] < 2 and r['midiMessageType'] == 1 and 56 <= r['midiData'] <= 59}
+        self.assertEqual(tools[(1, 58)], 'turntable2.selectTool1EffectsSection')
+        self.assertEqual(len(tools), 8)
+        self.assertEqual(cue['output'], {})  # djay's own cue colors (userInfo palette).
+
+    def test_windows_mapping_moves_pad_feedback_to_the_loopback_channel(self):
+        mapping = build_windows(load(WINDOWS_HOTCUE_MAPPING))
+        self.assertEqual(mapping, load(WINDOWS_DJAY_PADS_MAPPING))
+        for row in mapping['controls']:
+            if row['midiChannel'] in (6, 7):
+                out = row['output']
+                self.assertEqual(out['midiChannel'], 14)
+                self.assertEqual(decode_feedback(0x90 | 14, [out['midiData'], 1]),
+                                 (0x90 | row['midiChannel'], [row['midiData'], 1]))
+
+
+class RouterTests(unittest.TestCase):
+    def setUp(self):
+        self.router = Router(json.loads((ROOT / 'evidence/midi-profile.json').read_text()), native=True)
+        self.router.apply_options({'pad_engine': 'djay'})
+
+    def virtual(self, out):
+        return [m for kind, m in out if kind == 'virtual']
+
+    def test_mode_buttons_select_djay_modes_with_shift_for_the_second_mode(self):
+        # STEMS: Neural Mix, and djay's screen shows the Neural Mix tool (deck note 57).
+        self.assertEqual(self.virtual(note(self.router, 0, 17)),
+                         [[0x94, 8, 127], [0x84, 8, 0], [0x90, 57, 127], [0x80, 57, 0]])
+        note(self.router, 0, 17, False)
+        note(self.router, 1, 12)  # Right SHIFT.
+        self.assertEqual(self.virtual(note(self.router, 1, 18)), [[0x95, 18, 127], [0x85, 18, 0]])  # Looper: no tool.
+        note(self.router, 1, 18, False)
+        self.assertEqual(self.virtual(note(self.router, 1, 19))[:2], [[0x95, 15, 127], [0x85, 15, 0]])  # Slicer.
+        self.assertEqual(self.router.djay_mode, [6, 4])
+        self.assertEqual(self.router.pad_mode, [0, 0])
+
+    def test_pads_always_play_the_djay_pad_notes(self):
+        note(self.router, 0, 18)
+        self.assertEqual(self.virtual(note(self.router, 0, 23)), [[0x96, 3, 127]])
+        note(self.router, 0, 23, False)
+        note(self.router, 0, 12)
+        self.assertEqual(self.virtual(note(self.router, 0, 23)), [[0x98, 3, 127]])
+
+    def test_mode_leds_follow_djay_and_fx1_moves_off_the_mode_note(self):
+        self.router.feedback(0x95, [DJAY_PAD_MODES[4], 0x5c])  # djay: right deck in Slicer.
+        self.assertEqual(self.router.djay_mode[1], 4)
+        self.assertEqual(self.router.last_led[(1, 19)], 127)  # FLUX LOOP (Bounce Loop / SHIFT: Slicer).
+        self.assertEqual(self.router.last_led[(1, 16)], 0)
+        self.router.feedback(0x95, [DJAY_PAD_MODES[4], 0x70])  # Inactive LEDs change nothing.
+        self.assertEqual(self.router.djay_mode[1], 4)
+        self.router.feedback(0x94, [0, 0x5c])  # Mode LED on note 0 must not light the mixer FX1 button.
+        self.assertEqual(self.router.last_led.get((2, 0), 0), 0)
+        self.router.feedback(0x94, [41, 127])
+        self.assertEqual(self.router.last_led[(2, 0)], 127)
+        self.assertEqual(self.virtual(note(self.router, 2, 0)), [[0x94, 41, 127]])
+
+    def test_live_switch_relights_modes_from_djay_state(self):
+        router = Router(json.loads((ROOT / 'evidence/midi-profile.json').read_text()), native=True)
+        note(router, 0, 18)  # Companion PATTERN bank.
+        router.feedback(0x94, [DJAY_PAD_MODES[5], 0x5c])  # djay already in Bounce Loop.
+        out = router.apply_options({'pad_engine': 'djay'})
+        self.assertIn(('hardware', [0x90, 19, 127]), out)  # FLUX LOOP lit right away.
+        self.assertIn(('hardware', [0x90, 18, 0]), out)
+        self.assertEqual(router.djay_mode[0], 5)
+
+    def test_companion_pads_unchanged_when_off(self):
+        self.router.apply_options({'pad_engine': 'companion'})
+        note(self.router, 0, 18)
+        self.assertEqual(self.router.pad_mode[0], 2)
+        self.assertEqual(self.virtual(note(self.router, 0, 23)), [[0x96, 35, 127]])
+        self.assertEqual(self.virtual(note(self.router, 2, 0)), [[0x94, 0, 127]])
+
+
+class ColorTests(unittest.TestCase):
+    def test_every_mode_shows_djay_pad_colors(self):
+        profile = json.loads((ROOT / 'evidence/midi-profile.json').read_text())
+        native_map = json.loads((ROOT / 'evidence/native-protocol-map.json').read_text())
+        router, leds = Router(profile, native=True), NativeLEDs(profile, native_map)
+        options = {'pad_engine': 'djay'}
+        router.apply_options(options)
+        leds.apply_options(options)
+        green = next(r for r in build(load(HOTCUE_MAPPING))['controls']  # Bounce Loop: green like FLUX LOOP.
+                     if r['keyPath'] == 'turntable1.bounceLoop1BeatInterval')['output']
+        router.feedback(0x96, [0, green['midiMaxValue']])
+        led = next(i for i, ch, number, name in leds.buttons if name == 'left.pads.1')
+        self.assertEqual(leds.render(router, 0)[led], leds.color(PALETTE['green'], True, leds.level))
+
+
+if __name__ == '__main__':
+    unittest.main()

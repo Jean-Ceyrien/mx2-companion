@@ -25,6 +25,14 @@ STEMS_EQ = 56
 STEMS = 48  # Deck-channel notes/CCs 48-51: stems 1-4 rows of the mapping (Stems layout).
 RIPPLE_PER_TICK = 0.004  # Jog ripple growth per jog tick: about a quarter turn to cover the deck (tune on hardware).
 LIBRARY = {30: 52, 6: 53, 7: 54}  # Swapped library buttons: knob push, preview, view -> notes 52-54.
+# Pads managed by djay (ReloopBuddy class): djay's mode notes on channels 4/5, in its modifier1 order:
+# hot cue, auto loop, instant FX, sampler, slicer, bounce loop, Neural Mix, looper.
+DJAY_PAD_MODES = (0, 17, 2, 11, 15, 9, 8, 18)
+DJAY_MODE_BUTTONS = {16: (0, 1), 17: (6, 2), 18: (3, 7), 19: (5, 4)}  # Mode button: (mode, SHIFT mode).
+# Deck note that shows the mode's tool on djay's screen (mapping: 56 cues, 57 Neural Mix, 58 FX, 59 loops).
+# djay has no sampler or looper tool for a controller.
+DJAY_MODE_TOOLS = (56, 59, 58, None, 59, 59, 57, None)
+DJAY_MODE_ACTIVE = 0x5c  # djay lights the active mode note with 0x5c, the others with 0x70.
 
 
 class Router:
@@ -37,6 +45,8 @@ class Router:
         self.game_buttons = {}
         self.game_held = set()
         self.pad_mode = [0, 0]
+        self.djay_pads = False  # Option: djay manages the pads; pad_mode stays 0.
+        self.djay_mode = [0, 0]
         self.vinyl = [True, True]
         self.fx_mode = 4  # Filter
         self.stems = False  # Stems layout: deck FX buttons/knobs 1-4 drive djay's stems instead.
@@ -88,7 +98,8 @@ class Router:
             out += self.led(d, 10, self.vinyl[d])
             out += self.led(d, 11, not self.vinyl[d])
             for mode in range(4):
-                out += self.led(d, 16 + mode, self.pad_mode[d] == mode)
+                lit = self.djay_mode[d] in DJAY_MODE_BUTTONS[16 + mode] if self.djay_pads else self.pad_mode[d] == mode
+                out += self.led(d, 16 + mode, lit)
             for pad in range(8):
                 key = (6 + d, self.pad_mode[d] * 16 + pad)
                 # A held pad remains visibly active until its corresponding release.
@@ -111,6 +122,14 @@ class Router:
         self.shift_wetdry = options.get('shift_knobs') == 'wetdry'
         self.fixed_eq = options.get('mixer_eq') == 'fixed'
         self.library_swapped = options.get('library_buttons') == 'swapped'
+        djay_pads = self.native and options.get('pad_engine') == 'djay'
+        switched = djay_pads != self.djay_pads
+        self.djay_pads = djay_pads
+        if switched and djay_pads:
+            self.pad_mode = [0, 0]
+            for d in range(2):  # djay keeps its mode; read its last mode LED.
+                active = [m for m, n in enumerate(DJAY_PAD_MODES) if self.feedback_cache.get((4 + d, n)) == DJAY_MODE_ACTIVE]
+                self.djay_mode[d] = active[0] if active else 0
         self.interactive_show = self.native and options.get('interactive_show') == 'on'
         self.undercarriage_controls = self.native and options.get('undercarriage_controls') == 'on'
         self.jog_show_reset = options.get('jog_show_reset', 'both')
@@ -127,7 +146,7 @@ class Router:
         if self.stems_eq != eq:
             self.pickup.relock(STEM_ADDRESSES | AMOUNT_ADDRESSES)
         self.stems_eq = eq
-        return self.set_stems(options.get('layout') == 'stems')
+        return self.set_stems(options.get('layout') == 'stems') + (self.refresh_modes() if switched else [])
 
     def set_stems(self, on):
         """Switch the deck FX unit between FX and stems; relight its buttons from djay's last state."""
@@ -256,6 +275,13 @@ class Router:
                         out += [('virtual', [0x80 | d, n, 0]) for n in (34, 35)]
                         if not self.vinyl[d]:
                             out += self.release((d, 0x90, 33))
+                    elif self.djay_pads:
+                        self.djay_mode[d] = DJAY_MODE_BUTTONS[number][self.shift[d]]
+                        mode_note = DJAY_PAD_MODES[self.djay_mode[d]]
+                        out += [('virtual', [0x94 + d, mode_note, 127]), ('virtual', [0x84 + d, mode_note, 0])]
+                        tool = DJAY_MODE_TOOLS[self.djay_mode[d]]
+                        if tool is not None:
+                            out += [('virtual', [0x90 | d, tool, 127]), ('virtual', [0x80 | d, tool, 0])]
                     else:
                         self.pad_mode[d] = number - 16
                         # Tell djay too (padMode* rows): unlocks its "Pad mode for Stems" option.
@@ -312,6 +338,8 @@ class Router:
                     dest_number = 49 + self.fx_mode  # Stems: SHIFT + AMOUNT moves the FX slider (deck knobs are stems).
             if note and number == 2:
                 dest_number = 40 + (0 if self.fx_mode == 4 else self.fx_mode + 1)
+            if self.djay_pads and note and number == 0:
+                dest_number = 41  # Note 0 selects djay's hot cue mode; 41 is the same FX1 toggle.
         else:
             if note and number < 5:
                 if pressed and self.fx_mode != number:
@@ -363,6 +391,14 @@ class Router:
             d = ch - 6
             if number // 16 == self.pad_mode[d] and number % 16 < 8:
                 return self.led(d, 20 + number % 16, value)
+        if ch in (4, 5) and self.djay_pads:
+            if number in DJAY_PAD_MODES:
+                if value != DJAY_MODE_ACTIVE:
+                    return []
+                self.djay_mode[ch - 4] = DJAY_PAD_MODES.index(number)
+                return self.refresh_modes()
+            if number == 41:
+                return self.led(ch - 2, 0, value) + self.led(ch - 2, 2, self.channel_fx_light(ch))
         if ch in (4, 5):
             if number in (0, 1, 3):
                 return self.led(ch - 2, number, value)

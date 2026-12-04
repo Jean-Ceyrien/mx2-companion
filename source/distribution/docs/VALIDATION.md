@@ -189,3 +189,12 @@ Checked on 2026-12-04 with Companion 0.9.2 built from `feature/djay-options` (PR
 - Windows 11 25H2 (ARM64 Parallels VM), djay Pro for Windows, MX2 attached to the VM: both options stay greyed out with the previous Windows RGB Hot Cue Sync mapping and become available with the new one. Hardware test of both steps confirmed by the user.
 - Pad LEDs in both stems-replacement modes: confirmed correct by the user.
 - Needle Search alignment stays greyed out and is out of scope: the MX2 has no touch strip. Controller stem order also stays greyed out.
+
+## djay pad modes (unreleased, `research/djay-software-pads`)
+
+Checked on 2026-12-04 on macOS, djay 6.0.1, MX2 in Native mode, both decks, Options › Controls › djay pad modes (497-row mapping, `ReloopBuddy` class):
+- HOTCUE: Hot Cues / SHIFT Auto Loop. STEMS: Neural Mix / SHIFT Instant FX. PATTERN: Sampler / SHIFT Looper. FLUX LOOP: Bounce Loop / SHIFT Slicer. Each deck keeps its own mode; pad colors and mode LEDs follow djay.
+- SHIFT + pad: stems and auto loops are scheduled for the next section, hot cues follow djay's Shift + Hot Cue setting.
+- SHIFT + LOOP SIZE push starts the loop of the size set by turning at the next section.
+- djay has no controller tab for the sampler or looper, so its screen only follows the other modes.
+- Not yet checked: Windows.

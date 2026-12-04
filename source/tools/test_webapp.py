@@ -187,6 +187,28 @@ class WebAppTests(unittest.TestCase):
             self.assertTrue(self.api.set_option('hotcue_sync', 'off')['ok'])
             self.assertEqual(self.api.get_state()['mapping']['name'], 'Traktor MX2 - Windows RGB')
 
+    def test_djay_pads_switch_installs_its_mapping_in_one_click(self):
+        with patch('mx2_webapp.sys.platform', 'darwin'), \
+                patch.object(self.api, 'import_mapping', return_value={'ok': True, 'message': 'Opened'}) as install:
+            result = self.api.set_option('pad_engine', 'djay')
+            self.assertEqual(result, {'ok': True, 'message': 'Opened'})
+            install.assert_called_once()
+            self.assertEqual(self.api.get_state()['mapping']['name'], 'Traktor MX2 - Native RGB djay Pads')
+            self.assertTrue(self.api.set_option('hotcue_sync', 'on')['ok'])  # djay Pads already include cue colors.
+            self.assertEqual(self.api.get_state()['mapping']['name'], 'Traktor MX2 - Native RGB djay Pads')
+            self.assertTrue(self.api.set_connection_mode('midi')['ok'])
+            self.assertFalse(self.api.set_option('pad_engine', 'companion')['ok'])
+            self.assertEqual(self.api.get_state()['mapping']['name'], 'Traktor MX2 - Visual Complete')
+            self.assertTrue(self.api.set_connection_mode('native')['ok'])
+            install.reset_mock()
+            self.assertTrue(self.api.set_option('pad_engine', 'companion')['ok'])
+            install.assert_called_once()
+            self.assertEqual(self.api.get_state()['mapping']['name'], 'Traktor MX2 - Native RGB Hot Cue Sync')
+        with patch('mx2_webapp.sys.platform', 'win32'), \
+                patch.object(self.api, 'import_mapping', return_value={'ok': True}):
+            self.assertTrue(self.api.set_option('pad_engine', 'djay')['ok'])
+            self.assertEqual(self.api.get_state()['mapping']['name'], 'Traktor MX2 - Windows RGB djay Pads')
+
     def test_open_target_only_opens_djay(self):
         with patch('mx2_webapp.sys.platform', 'darwin'), \
                 patch('mx2_webapp.Path.exists', return_value=True), \

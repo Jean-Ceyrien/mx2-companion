@@ -17,6 +17,34 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 class DesktopRuntimeTests(unittest.TestCase):
+    def test_native_status_recovers_after_a_windows_sharing_error(self):
+        from mx2_native_bridge import write_status
+
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / 'bridge-status.json'
+            self.assertTrue(write_status(path, {'ready': False}))
+            blocked = PermissionError('Reader holds the existing status file')
+            blocked.winerror = 5
+            with patch.object(Path, 'replace', side_effect=blocked):
+                self.assertFalse(write_status(path, {'ready': True}))
+            self.assertEqual(json.loads(path.read_text()), {'ready': False})
+            self.assertTrue(write_status(path, {'ready': True}))
+            self.assertEqual(json.loads(path.read_text()), {'ready': True})
+
+    def test_native_worker_persists_transport_exit_details(self):
+        import mx2_native_bridge
+
+        with tempfile.TemporaryDirectory() as temporary:
+            state = Path(temporary)
+            command = [sys.executable, '-c',
+                       'import json; print(json.dumps(dict(event="error", operation="transport", '
+                       'message="Virtual MIDI port missing.")), flush=True); raise SystemExit(2)']
+            with patch('mx2_native_bridge.signal.signal'):
+                self.assertEqual(mx2_native_bridge.main(ROOT, state, command), 2)
+            status = json.loads((state / 'bridge-status.json').read_text())
+            self.assertFalse(status['running'])
+            self.assertEqual(status['error'], 'Virtual MIDI port missing.')
+
     def test_source_and_frozen_subcommands(self):
         with patch.object(sys, 'frozen', False, create=True):
             command = desktop.command('--bridge-worker')
@@ -33,8 +61,9 @@ class DesktopRuntimeTests(unittest.TestCase):
                 self.assertEqual(Path(result[0]), Path('/Apps/MX2BridgeWorker/MX2BridgeWorker.exe'))
                 self.assertEqual(result[1], '--bridge-worker')
             with patch.object(sys, 'executable', '/Apps/MX2BridgeWorker/MX2BridgeWorker.exe'):
-                self.assertEqual(desktop.command('--portable-transport'),
-                                 ['/Apps/MX2BridgeWorker/MX2BridgeWorker.exe', '--portable-transport'])
+                executable, mode = desktop.command('--portable-transport')
+                self.assertEqual(Path(executable), Path('/Apps/MX2BridgeWorker/MX2BridgeWorker.exe'))
+                self.assertEqual(mode, '--portable-transport')
 
     def test_windowed_worker_opens_diagnostic_stream(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -128,7 +157,7 @@ class DesktopRuntimeTests(unittest.TestCase):
     def test_windows_mapping_control_inputs_are_feedback_disjoint(self):
         native = plistlib.loads((ROOT / 'mappings/Traktor MX2 - Native RGB.djayMidiMapping').read_bytes())
         windows = plistlib.loads((ROOT / 'mappings/Traktor MX2 - Windows RGB.djayMidiMapping').read_bytes())
-        self.assertEqual(len(windows['controls']), 335)
+        self.assertEqual(len(windows['controls']), 349)  # 343 + six fixed-EQ rows (equalizerEQ High/Mid/Low).
         self.assertNotEqual(windows['uuid'], native['uuid'])
         self.assertEqual(windows['endpointName'], 'MX2 for djay')
         address_mapping = {}

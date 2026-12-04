@@ -1,56 +1,49 @@
-"""Idle light show for the native MX2 LEDs (16 modes, idea by cslacks, GitHub issue 3).
+"""Idle light show for the native MX2 LEDs (idea by cslacks, GitHub issue 3).
 
-Each mode maps (x, y, time, led) to None (off) or (color enum, bright). Positions are a rough
-layout of the controller, 0..1 left to right and top to bottom; they only need to look right.
+Each mode maps (x, y, time, led) to None (off) or (color enum, bright), with x, y the LED's real place on the MX2.
 """
 import math
 
 MODES = ('Rainbow sweep', 'Shockwave', 'V comet', 'Color bounce', 'Solid color sweep', 'Galaxy vortex',
          'Matrix rain', 'Heartbeat', 'Pendulum scanner', 'Aurora', 'Fire and embers', 'Kaleidoscope',
-         'Ocean tide', 'Strobe chase', 'Spectrum', 'Starfield', 'Plasma prism', 'Standby woosh', 'Red scanner')
+         'Ocean tide', 'Strobe chase', 'Spectrum', 'Starfield', 'Plasma prism', 'Standby woosh', 'K2000',
+         'Red scanner', 'Main stage', 'Jog ripple', 'Quantum collider')
 SHUFFLE_SECONDS = 8
 RAINBOW = (1, 3, 5, 7, 9, 11, 14, 15)
 RED, ORANGE, YELLOW, GREEN, CYAN, BLUE, PURPLE, MAGENTA, WHITE = 1, 3, 5, 7, 9, 11, 14, 15, 18
 
-DECK = {'browse.favorite': (0.08, 0.15), 'browse.add_to_list': (0.14, 0.15),
-        'browse.preview': (0.20, 0.15), 'browse.view': (0.26, 0.15), 'flux': (0.05, 0.30),
-        'reverse': (0.05, 0.36), 'mode.turntable': (0.05, 0.45), 'mode.jogwheel': (0.05, 0.50),
-        'sync': (0.36, 0.25), 'master': (0.36, 0.31), 'key_lock': (0.36, 0.37), 'shift': (0.05, 0.72),
-        'hotcues': (0.10, 0.74), 'stems': (0.17, 0.74), 'pattern': (0.24, 0.74), 'flux_loop': (0.31, 0.74),
-        'cue': (0.03, 0.85), 'play': (0.03, 0.93)}
-MIXER = {'deck_fx_assign.1': 0.10, 'deck_fx_assign.2': 0.15, 'channel_fx.on': 0.55, 'cue': 0.70}
-
-
-def position(name):
-    side, _, rest = name.partition('.')
-    if side in ('left', 'right'):
-        if rest.startswith('pads.'):
-            pad = int(rest[5:]) - 1
-            x, y = 0.10 + 0.07 * (pad % 4), 0.82 + 0.08 * (pad // 4)
-        elif rest.startswith('fx.buttons.'):
-            x, y = 0.08 + 0.06 * (int(rest[11:]) - 1), 0.05
-        else:
-            x, y = DECK.get(rest, (0.2, 0.5))
-        return (x, y) if side == 'left' else (1 - x, y)
-    if rest.startswith('channels.'):
-        channel, _, control = rest[9:].partition('.')
-        return (0.43 if channel == '1' else 0.57), MIXER.get(control, 0.5)
-    if rest.startswith('channel_fx.'):
-        order = ('fx1', 'fx2', 'fx3', 'fx4', 'filter')
-        return 0.42 + 0.04 * order.index(rest[11:]), 0.45
-    return 0.5, 0.05  # mic
+# Where each LED sits, 0..1 across the controller body (left to right, back to front), measured on mx2.png
+# (PHOTO in distribution/ui/light-show.js; test_light_show_port checks they agree). The decks are copies, not mirrors.
+# Side lights 74-85 run along the left and right ends, back to front; meters 87-104 rise beside MAIN.
+XY = {0: (0.053, 0.152), 1: (0.111, 0.152), 2: (0.169, 0.152), 3: (0.227, 0.152), 4: (0.313, 0.059),
+      5: (0.344, 0.059), 6: (0.313, 0.203), 7: (0.344, 0.203), 8: (0.065, 0.271), 9: (0.04, 0.327),
+      10: (0.332, 0.271), 11: (0.358, 0.328), 12: (0.053, 0.699), 13: (0.329, 0.699), 14: (0.36, 0.699),
+      15: (0.198, 0.746), 16: (0.125, 0.812), 17: (0.174, 0.812), 18: (0.223, 0.812), 19: (0.272, 0.812),
+      20: (0.124, 0.871), 21: (0.174, 0.871), 22: (0.222, 0.871), 23: (0.272, 0.871), 24: (0.124, 0.929),
+      25: (0.174, 0.929), 26: (0.222, 0.929), 27: (0.272, 0.929), 28: (0.054, 0.808), 29: (0.054, 0.912),
+      30: (0.657, 0.152), 31: (0.715, 0.152), 32: (0.773, 0.152), 33: (0.83, 0.152), 34: (0.917, 0.059),
+      35: (0.948, 0.059), 36: (0.917, 0.203), 37: (0.948, 0.203), 38: (0.668, 0.271), 39: (0.644, 0.327),
+      40: (0.936, 0.271), 41: (0.961, 0.328), 42: (0.657, 0.699), 43: (0.932, 0.699), 44: (0.963, 0.699),
+      45: (0.802, 0.746), 46: (0.728, 0.812), 47: (0.778, 0.812), 48: (0.827, 0.812), 49: (0.876, 0.812),
+      50: (0.728, 0.871), 51: (0.777, 0.871), 52: (0.826, 0.871), 53: (0.876, 0.871), 54: (0.728, 0.929),
+      55: (0.777, 0.929), 56: (0.826, 0.929), 57: (0.876, 0.929), 58: (0.658, 0.808), 59: (0.658, 0.912),
+      60: (0.419, 0.149), 61: (0.444, 0.149), 62: (0.431, 0.57), 63: (0.431, 0.645), 64: (0.559, 0.149),
+      65: (0.584, 0.149), 66: (0.57, 0.57), 67: (0.57, 0.645), 68: (0.487, 0.492), 69: (0.514, 0.492),
+      70: (0.487, 0.534), 71: (0.514, 0.534), 72: (0.501, 0.576), 73: (0.5, 0.644), 74: (0, 0.089), 75: (0, 0.251),
+      76: (0, 0.414), 77: (0, 0.576), 78: (0, 0.739), 79: (0, 0.901), 80: (1, 0.089), 81: (1, 0.251),
+      82: (1, 0.414), 83: (1, 0.576), 84: (1, 0.739), 85: (1, 0.901), 87: (0.477, 0.243), 88: (0.477, 0.229),
+      89: (0.477, 0.216), 90: (0.477, 0.202), 91: (0.477, 0.189), 92: (0.477, 0.175), 93: (0.477, 0.162),
+      94: (0.477, 0.148), 95: (0.477, 0.135), 96: (0.523, 0.243), 97: (0.523, 0.229), 98: (0.523, 0.216),
+      99: (0.523, 0.202), 100: (0.523, 0.189), 101: (0.523, 0.175), 102: (0.523, 0.162), 103: (0.523, 0.148),
+      104: (0.523, 0.135)}
+JOGS = ((0.198, 0.459), (0.802, 0.459))  # Jog wheel centers.
+ASPECT = 1.55  # The body is 1.55 times wider than deep: scales x so rings come out round.
 
 
 def layout(buttons):
-    """led id -> (x, y): buttons, side light strips (74-85, along the left and right edges) and deck meters (87-104)."""
-    spots = {led_id: position(name) for led_id, _, _, name in buttons}
-    for deck in (0, 1):
-        for i in range(6):
-            x = 0.10 + 0.04 * i
-            spots[74 + deck * 6 + i] = (x if deck == 0 else 1 - x, 0.62)
-        for segment in range(9):
-            spots[87 + deck * 9 + segment] = (0.47 if deck == 0 else 0.53, 0.80 - 0.06 * segment)
-    return spots
+    """led id -> (x, y): the button LEDs in the map, side lights and deck meters."""
+    ids = {led_id for led_id, _, _, _ in buttons}
+    return {led: spot for led, spot in XY.items() if led in ids or led >= 74}
 
 
 def noise(*values):
@@ -61,59 +54,76 @@ def noise(*values):
     return h % 100
 
 
-def pixel(mode, x, y, t, led):
+def pixel(mode, x, y, t, led, reach=None):
     hue = lambda v: RAINBOW[int(v) % 8]
-    if mode == 1:  # Horizontal rainbow sweep.
-        return hue(x * 8 - t * 3), True
-    if mode == 2:  # Center-outward radial shockwave.
-        wave = math.hypot(x - 0.5, y - 0.5) * 6 - t * 2
-        return (hue(wave), wave % 1 < 0.35) if wave % 1 < 0.6 else None
-    if mode == 3:  # Symmetric V-sweep comet.
-        gap = (t * 0.7) % 1.2 - (abs(x - 0.5) * 2 + y * 0.3)
-        return (hue(t / 2), gap < 0.08) if 0 <= gap < 0.3 else None
-    if mode == 4:  # Vertical color bounce with sparkle.
+    # Moving shapes follow Matrix rain: a white or bright head, a bright trail, then a dim one, in one color at a time.
+    if mode == 1:  # Rainbow sweep: wide color bands roll left to right, the back of each band dimmed.
+        band = x * 2.5 - t * 1.2
+        return hue(band), band % 1 > 0.3
+    if mode == 2:  # Shockwave: one ring per burst from the mixer, white front, its color changing each burst.
+        behind = (t % 1.6) * 0.75 - math.hypot((x - 0.5) * ASPECT, y - 0.5)
+        if not 0 <= behind < 0.35:
+            return None
+        return (WHITE, True) if behind < 0.06 else (hue(int(t / 1.6) * 3), behind < 0.18)
+    if mode == 3:  # V comet: dives from both ends into the center along a V, white head, fading tail.
+        behind = abs(x - 0.5) * 2 + y * 0.3 - (1.35 - (t % 1.8) * 0.9)
+        if not 0 <= behind < 0.4:
+            return None
+        return (WHITE, True) if behind < 0.06 else (hue(int(t / 1.8) * 3 + 2), behind < 0.2)
+    if mode == 4:  # Color bounce: a band bounces top to bottom, a new color each bounce, with white sparkles.
         if noise(led, int(t * 10)) < 3:
             return WHITE, True
-        return (hue(t), True) if abs(y - abs(math.sin(t * 1.8))) < 0.15 else None
+        d = abs(y - abs(math.sin(t * 1.8)))
+        return (hue(int(t * 1.8 / math.pi) * 3), d < 0.07) if d < 0.16 else None
     if mode == 5:  # Solid color sweep: off, dim, full; direction rotates every 4 seconds.
         axis = (x, y, 1 - x, 1 - y)[int(t / 4) % 4]
         phase = (t * 0.5 - axis * 0.5) % 1
         return None if phase < 0.33 else (hue(t / 4), phase > 0.66)
-    if mode == 6:  # Dual-arm galaxy vortex around each jog.
-        cx = 0.2 if x < 0.5 else 0.8
-        angle = math.atan2(y - 0.5, x - cx) / math.pi * 2 + math.hypot(x - cx, y - 0.5) * 6 - t * 2
-        return (hue(angle * 2), True) if angle % 2 < 0.8 else None
+    if mode == 6:  # Galaxy vortex: two spiral arms turn around each jog, cyan on deck A, magenta on deck B.
+        right = x >= 0.5
+        dx, dy = (x - JOGS[right][0]) * ASPECT, y - JOGS[right][1]
+        arm = (math.atan2(dy, dx) / math.pi * 2 + math.hypot(dx, dy) * 5 - t * 2) % 2
+        if arm >= 0.7:
+            return None
+        return ((MAGENTA, PURPLE) if right else (CYAN, BLUE))[arm >= 0.25], arm < 0.25
     if mode == 7:  # Matrix rain: columns falling at their own speed.
         column = int(x * 20)
         gap = (t * (0.4 + noise(column) / 200) + noise(column, 7) / 100) % 1.3 - y
         return (GREEN if gap > 0.06 else WHITE, gap < 0.15) if 0 <= gap < 0.35 else None
-    if mode == 8:  # Heartbeat: double-beat rings from both jogs.
+    if mode == 8:  # Heartbeat: lub-dub rings from both jogs, a strong beat then a softer one, then rest.
         beat = t % 1.2
-        if beat >= 0.6:
+        if beat < 0.3:
+            size, strong = beat * 2.2, True
+        elif 0.35 <= beat < 0.65:
+            size, strong = (beat - 0.35) * 1.8, False
+        else:
             return None
-        size = (beat % 0.3) * 2
-        d = min(math.hypot(x - 0.2, y - 0.5), math.hypot(x - 0.8, y - 0.5))
-        return (RED, True) if abs(d - size) < 0.08 else (RED, False) if d < size else None
+        d = min(math.hypot((x - cx) * ASPECT, y - cy) for cx, cy in JOGS)
+        return (RED, strong) if abs(d - size) < 0.07 else (RED, False) if strong and d < size else None
     if mode == 9:  # Pendulum scanner: white beam with colored halo.
         d = abs(x - (0.5 + 0.5 * math.sin(t * 1.5)))
         return (WHITE, True) if d < 0.05 else (hue(t / 3), d < 0.1) if d < 0.18 else None
-    if mode == 10:  # Aurora curtains.
-        edge = 0.35 + 0.25 * math.sin(x * 7 + t) + 0.1 * math.sin(x * 13 - t * 1.7)
-        return ((GREEN, CYAN, PURPLE, MAGENTA)[int(x * 4 + t / 3) % 4], y < edge - 0.15) if y < edge else None
+    if mode == 10:  # Aurora: curtains hang from the back, a shimmering green fringe, cyan then purple above.
+        depth = 0.45 + 0.2 * math.sin(x * 5 + t * 0.8) + 0.08 * math.sin(x * 11 - t * 1.3) - y
+        if depth < 0:
+            return None
+        if depth < 0.1:
+            return GREEN, math.sin(x * 17 - t * 2.5) > -0.5
+        return (CYAN, False) if depth < 0.25 else (PURPLE, False)
     if mode == 11:  # Fire and embers rising from the bottom.
         heat = y + noise(led, int(t * 8)) / 250 - 0.35
         if heat < 0:
             return (ORANGE, False) if noise(led, int(t * 5), 3) < 4 else None
         return (YELLOW if heat > 0.5 else ORANGE if heat > 0.25 else RED), heat > 0.15
-    if mode == 12:  # Kaleidoscope: four mirrored quadrants.
-        u, v = abs(x - 0.5), abs(y - 0.5)
-        band = (u + v) * 8 + math.sin(u * 9 - v * 7 + t) * 2 - t
-        return (hue(band), band % 2 < 1) if band % 2 < 1.5 else None
-    if mode == 13:  # Ocean tide with foam crests.
-        crest = 0.55 + 0.18 * math.sin(x * 8 - t * 1.6)
-        if abs(y - crest) < 0.05:
+    if mode == 12:  # Kaleidoscope: four mirrored quarters, wide bands folding toward the center.
+        u, v = abs(x - 0.5) * ASPECT, abs(y - 0.5)
+        band = (u + v) * 3 + math.sin(u * 6 - v * 5 + t) * 0.8 + t * 0.8
+        return (hue(band), band % 1 < 0.6) if band % 1 < 0.85 else None
+    if mode == 13:  # Ocean tide: the water rises and falls over the deck, waves on top with white foam.
+        d = y - (0.5 + 0.18 * math.sin(t * 0.45) + 0.09 * math.sin(x * 7 - t * 1.8))
+        if abs(d) < 0.05:
             return WHITE, True
-        return ((BLUE if y > crest + 0.2 else CYAN), y > crest + 0.1) if y > crest else None
+        return ((CYAN, True) if d < 0.15 else (BLUE, d < 0.35)) if d > 0 else None
     if mode == 14:  # Club strobe chase: left, mixer, right in turn.
         step = int(t * 6)
         zone = 0 if x < 0.4 else 1 if x < 0.6 else 2
@@ -125,8 +135,9 @@ def pixel(mode, x, y, t, led):
         return (GREEN if rise < 0.4 else YELLOW if rise < 0.7 else RED, True) if rise < height else None
     if mode == 16:  # Starfield twinkle with a supernova every 6 seconds.
         cx, cy = noise(int(t / 6)) / 100, noise(int(t / 6), 1) / 100
-        if abs(math.hypot(x - cx, y - cy) - (t % 6) * 0.4) < 0.05:
-            return hue(t / 2), True
+        behind = (t % 6) * 0.5 - math.hypot((x - cx) * ASPECT, y - cy)
+        if 0 <= behind < 0.3:
+            return (WHITE, True) if behind < 0.06 else (hue(int(t / 6) * 3 + 1), behind < 0.18)
         twinkle = noise(led, int(t * 3))
         return (WHITE, twinkle < 4) if twinkle < 12 else None
     if mode == 17:  # Plasma prism: drifting four-wave plasma, shimmer, Lissajous comet, counter-spinning jogs.
@@ -147,30 +158,101 @@ def pixel(mode, x, y, t, led):
         return (hue(v * 2 + t * 1.5), shimmer > 0) if shimmer > -0.6 else None
     if mode == 18:  # Standby woosh: calm dim buttons, slow eased wave across both jog strips.
         calm = (BLUE, CYAN, PURPLE, MAGENTA)
-        if 74 <= led < 86:
-            head = 0.5 - 0.5 * math.cos(t * 0.9)  # Eased ping-pong, 0..1 and back, about 7 s per round trip.
-            d = abs(x - (0.08 + head * 0.84))
-            if d < 0.05:
-                return WHITE if d < 0.02 else calm[int(t / 7) % 4], True
-            return calm[int(t / 7 + 1) % 4], d < 0.1  # Trail bright near the head, dim glow elsewhere.
+        if 74 <= led < 86:  # Both ends together, back to front and back: eased, about 7 s per round trip.
+            d = abs((led - 74) % 6 / 5 - (0.5 - 0.5 * math.cos(t * 0.9)))
+            if d < 0.12:
+                return WHITE if d < 0.05 else calm[int(t / 7) % 4], True
+            return calm[int(t / 7 + 1) % 4], d < 0.3  # Trail bright near the head, dim glow elsewhere.
         if led >= 87:  # Meters breathe slowly.
             return (WHITE, False) if (led - 87) % 9 < 2 + 1.5 * math.sin(t * 0.7) else None
         return calm[int(x * 3 + t / 5) % 4], False
-    if mode == 19:  # Red scanner: a red bar sweeps back and forth with a fading trail behind it.
-        if not (74 <= led < 86 or y > 0.8):  # Jog strips and pads only; the rest stays dark.
+    if mode == 19:  # K2000: a red scanner runs along the side lights and back, its trail fading behind.
+        if 74 <= led < 86:  # The 12 side lights as one strip: down the left end, then up the right end.
+            i = (led - 74) % 6
+            slot = i if led < 80 else 11 - i
+        elif 20 <= led < 30 or 50 <= led < 60:  # Pads, CUE and PLAY echo it, column by column.
+            right, k = divmod(led - 20, 30)
+            column = k % 4 if k < 8 else -1
+            slot = 11 - 1.75 * column if right else 1.75 * column
+        else:
             return None
-        slot = (x - 0.10) / 0.04 if x < 0.5 else 6 + (x - 0.70) / 0.04  # 12 jog LEDs as one strip, gap closed.
         phase = t / 1.8 % 2  # 1.8 s per sweep.
         head = 11 * (0.5 - 0.5 * math.cos(math.pi * (phase if phase < 1 else 2 - phase)))
         behind = (head - slot) if phase < 1 else (slot - head)  # Distance behind the head, in its wake.
         if abs(slot - head) < 0.6:
             return RED, True
         return (RED, False) if 0 < behind < 3.5 else None
+    if mode == 20:  # Red scanner: a laser line sweeps the whole deck, white-hot core, red trail, each end flaring.
+        if led >= 87:  # Meters only show blue and orange: kept dark.
+            return None
+        phase = t / 2.4 % 2
+        head = 1.04 * (phase if phase < 1 else 2 - phase) - 0.02  # Linear, turning just past each end: no stall.
+        if 74 <= led < 86:  # An end flares white then red when the beam hits it, then cools down.
+            since = (t - (2.4 if led >= 80 else 0)) % 4.8
+            return (WHITE, True) if since < 0.08 else (RED, since < 0.35) if since < 0.9 else None
+        if abs(x - head) < 0.012:
+            return WHITE, True
+        behind = (head - x) if phase < 1 else (x - head)
+        return (RED, behind < 0.07) if -0.03 < behind < 0.3 else None
+    if mode == 21:  # Main stage: a 124 BPM club groove in blue and white, 8-bar phrases ending in a build and a drop.
+        b = t * 124 / 60
+        beat, f = int(b), b % 1
+        step = beat % 32  # 8 bars of 4 beats.
+        if step >= 24:  # Build: light fills in from both ends, meters climb, 16th-note strobe on the last bar.
+            p = (step - 24 + f) / 8
+            if led >= 87:
+                return (WHITE, True) if (led - 87) % 9 < 2 + 7 * p else None
+            if step >= 28 and b * 4 % 1 >= 0.5:
+                return None
+            return (CYAN, True) if abs(x - 0.5) * 2 >= 1 - p else None
+        if step == 0:  # Drop: everything white, fading over the beat.
+            return WHITE, f < 0.5
+        if led >= 87:  # Meters jump with the kick and fall back, a little differently per side.
+            return (WHITE, True) if (led - 87) % 9 < 9 * (1 - f) ** 2 * (0.75 + noise(beat, int(led >= 96)) / 400) else None
+        if 74 <= led < 86:  # Side lights pump on the kick.
+            return BLUE, f < 0.3
+        if 20 <= led < 30 or 50 <= led < 60:
+            k = (led - 20) % 30
+            if k < 8:  # Pads: a white chase steps through the four columns, one per beat.
+                return (WHITE, f < 0.6) if k % 4 == beat % 4 else (BLUE, False)
+            return (GREEN, f < 0.5) if k == 9 and beat % 4 == 0 else None  # PLAY marks the downbeat.
+        if led < 4 or 30 <= led < 34:  # Top FX rings: hi-hats on the off-beats.
+            return (CYAN, True) if 0.5 <= f < 0.7 else None
+        return (BLUE, False) if 60 <= led < 74 else None  # Mixer: a calm blue base.
+    if mode == 22:  # Jog ripple (cslacks, issue 18): a disc swells from each jog, cyan on A, magenta on B.
+        if reach is None:  # Not driven by the jogs: both swell out and back by themselves.
+            cycle = t * 0.45 % 2.2
+            reach = (min(cycle, 2.2 - cycle) * 1.82,) * 2
+        lit = []
+        for deck, color in ((0, CYAN), (1, MAGENTA)):
+            inside = reach[deck] - math.hypot((x - JOGS[deck][0]) * ASPECT, y - JOGS[deck][1]) * 0.9
+            if inside > 0:
+                lit.append((color, inside > 0.8))  # Bright core, dim rim.
+        if len(lit) == 2:  # Where they overlap, each LED twinkles between the two.
+            return lit[math.sin(t * 9 + led * 1.7) < 0]
+        return lit[0] if lit else None
+    if mode == 23:  # Quantum collider (cslacks, issue 18): cyan and magenta beams race to the mixer, then a white shockwave.
+        cycle = t * 0.85 % 2.0
+        if cycle < 0.72:  # Beams accelerate in from both ends.
+            p = cycle / 0.72
+            gap = abs(abs(x - 0.5) - 0.48 * (1 - p * p))
+            return ((CYAN if x < 0.5 else MAGENTA), gap < 0.06) if gap < 0.16 else None
+        dx, dy = (x - 0.5) * ASPECT, y - 0.5
+        gap = abs(math.hypot(dx, dy) - (cycle - 0.72) / 1.28 * 1.18)
+        if gap < 0.10:
+            return WHITE, True
+        if gap < 0.25:  # Behind the white front, the ring splits into cyan and magenta sectors.
+            return (CYAN if math.sin(math.atan2(dy, dx) * 4 + t * 8) >= 0 else MAGENTA), gap < 0.17
+        return None
     return None
 
 
-def frame(mode, t, spots):
-    """led id -> (color enum, bright) or None. Mode 0 = shuffle every 8 seconds."""
-    if mode == 0:
-        mode = 1 + int(t / SHUFFLE_SECONDS) % len(MODES)
-    return {led: pixel(mode, x, y, t, led) for led, (x, y) in spots.items()}
+def mode_at(mode, t):
+    return mode or 1 + int(t / SHUFFLE_SECONDS) % len(MODES)
+
+
+def frame(mode, t, spots, reach=None):
+    """led id -> (color enum, bright) or None. Mode 0 = shuffle every 8 seconds.
+    reach: how far each jog has pushed Jog ripple, None to let it swell by itself."""
+    mode = mode_at(mode, t)
+    return {led: pixel(mode, x, y, t, led, reach) for led, (x, y) in spots.items()}

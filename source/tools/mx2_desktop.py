@@ -2,6 +2,7 @@
 """English desktop launcher. Frozen workers reuse the same signed app executable."""
 import json
 import os
+import plistlib
 from pathlib import Path
 import platform
 import signal
@@ -9,8 +10,16 @@ import subprocess
 import sys
 import time
 
-VERSION = '0.8.2'
+VERSION = '0.9.1'
 HOTCUE_MAPPING = 'Traktor MX2 - Native RGB Hot Cue Sync'
+WINDOWS_HOTCUE_MAPPING = 'Traktor MX2 - Windows RGB Hot Cue Sync'
+UPDATE_PREVIEW = False
+
+if sys.platform == 'darwin' and getattr(sys, 'frozen', False):
+    with (Path(sys.executable).parent.parent / 'Info.plist').open('rb') as info:
+        metadata = plistlib.load(info)
+        VERSION = metadata.get('MX2CompanionVersion', VERSION)
+        UPDATE_PREVIEW = VERSION.endswith('-preview') and bool(metadata.get('SUPublicEDKey'))
 
 
 def resources():
@@ -22,7 +31,7 @@ def user_state():
         base = Path(os.environ.get('LOCALAPPDATA', Path.home() / 'AppData/Local'))
     else:
         base = Path.home() / 'Library/Application Support'
-    return base / 'MX2 for djay'
+    return base / ('MX2 Companion Preview' if UPDATE_PREVIEW else 'MX2 for djay')
 
 
 def command(mode):
@@ -72,8 +81,9 @@ def self_check():
     lights = mx2_native.NativeLEDs(profile, native_map).render(Router(profile), 0)
     if any(lights[i] != 46 for i in (*range(4, 8), *range(34, 38))):
         raise RuntimeError('Both decks must keep FAV, star, Preview and View lit.')
-    for name, rows in [('Traktor MX2 - Native RGB', 335), ('Traktor MX2 - Windows RGB', 335),
-                       ('Traktor MX2 - Visual Complete', 335), (HOTCUE_MAPPING, 335)]:
+    for name, rows in [('Traktor MX2 - Native RGB', 349), ('Traktor MX2 - Windows RGB', 349),
+                       ('Traktor MX2 - Visual Complete', 349), (HOTCUE_MAPPING, 349),
+                       (WINDOWS_HOTCUE_MAPPING, 349)]:
         mapping = plistlib.loads((root / 'mappings' / (name + '.djayMidiMapping')).read_bytes())
         assert len(mapping['controls']) == rows
     for filename in ['index.html', 'app.js', 'app-icon.png', 'style.css',
@@ -92,7 +102,12 @@ def self_check():
             result = subprocess.run([str(root / 'tools' / name), '--self-test'], capture_output=True)
             if result.returncode:
                 raise RuntimeError(result.stderr.decode())
-    return {'version': VERSION, 'platform': sys.platform, 'architecture': platform.machine(), 'resources': 'OK'}
+    result = {'version': VERSION, 'platform': sys.platform, 'architecture': platform.machine(), 'resources': 'OK'}
+    if sys.platform == 'darwin':
+        from mx2_sparkle import load_controller_class
+        if load_controller_class():
+            result['sparkle'] = 'OK'
+    return result
 
 
 def main():
@@ -100,7 +115,7 @@ def main():
     run()
 
 
-if __name__ == '__main__':
+def dispatch(launch, check):
     if '--portable-transport' in sys.argv:
         from mx2_portable_transport import main as transport_main
         sys.exit(transport_main())
@@ -109,10 +124,14 @@ if __name__ == '__main__':
     elif '--bridge-worker-midi' in sys.argv:
         sys.exit(worker('midi'))
     elif '--self-check' in sys.argv:
-        result = self_check()
+        result = check()
         if '--check-output' in sys.argv:
             Path(sys.argv[sys.argv.index('--check-output') + 1]).write_text(json.dumps(result))
         elif sys.stdout is not None:
             print(json.dumps(result))
     else:
-        main()
+        launch()
+
+
+if __name__ == '__main__':
+    dispatch(main, self_check)

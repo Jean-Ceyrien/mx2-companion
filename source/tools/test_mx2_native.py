@@ -539,6 +539,40 @@ class StemsLayoutTests(unittest.TestCase):
                                      ('turntable1.unmixerFourTrackChannel4Muted', 'GlobalPadModeToReplaceWithNeuralMix == 8')})
 
 
+    def test_djay_option_rows_must_be_exclusive(self):
+        import build_djay_mapping as b
+        import build_djay_windows_mapping
+        def broken(edit):
+            mapping = b.build()
+            rows = [r for r in mapping['controls'] if (r['midiMessageType'], r['midiChannel'], r['midiData']) == (1, 1, 18)]
+            self.assertEqual(len(rows), 2)  # PATTERN: padModeSampler / padModeUnmixer pair
+            edit(rows)
+            return mapping
+        targets = {b.canonical(r['keyPath']) for r in b.build()['controls']}
+        for edit in (lambda rows: rows[1].update(condition=rows[0]['condition']),  # same condition twice
+                     lambda rows: rows[1].update(condition=b.PAD_STEMS + ' != 8'),  # != 13 and != 8 both hold
+                     lambda rows: rows[1].update(condition=b.SHIFT_PLAY + ' == 13'),  # two different Globals
+                     lambda rows: rows[1].update(condition=b.PAD_STEMS + ' > 13'),  # not a djay option test
+                     lambda rows: [r.update(output={}) for r in rows]):  # two LED writers
+            self.assertRaises(ValueError, b.validate, broken(edit), targets)
+        # Windows keeps the same conditioned inputs as the Mac mapping.
+        key = lambda r: (r['keyPath'], r['midiMessageType'], r['midiChannel'], r['midiData'], r.get('condition'))
+        mac = {key(r) for r in b.build()['controls'] if 'condition' in r}
+        self.assertEqual({key(r) for r in build_djay_windows_mapping.build()['controls'] if 'condition' in r}, mac)
+
+    def test_pad_mode_echo_reaches_djay_on_both_decks_with_or_without_shift(self):
+        for deck in (0, 1):
+            for shift in (False, True):
+                for number in (16, 17, 18, 19):
+                    router = Router(json.loads((ROOT / 'evidence/midi-profile.json').read_text()))
+                    if shift:
+                        router.input(0x90 | deck, [12, 127])
+                    out = router.input(0x90 | deck, [number, 127])
+                    self.assertEqual(out[:4], [('virtual', [0x90 | deck, number, 127]), ('virtual', [0x80 | deck, number, 0]),
+                                               ('virtual', [0x90 | deck, number + 40, 127]), ('virtual', [0x80 | deck, number + 40, 0])],
+                                     (deck, shift, number))
+                    self.assertEqual(router.pad_mode[deck], number - 16)
+
     def test_idle_light_show_starts_and_any_press_ends_it(self):
         import mx2_native
         profile = json.loads((ROOT / 'evidence/midi-profile.json').read_text())

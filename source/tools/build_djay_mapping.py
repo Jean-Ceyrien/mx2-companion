@@ -177,6 +177,19 @@ def build():
                 editor='MX2 calibrated virtual endpoint builder', controls=controls)
 
 
+
+def exclusive(conditions):
+    """True when at most one condition can hold: one Global, and either a `!= v` / `== v`
+    pair or `== v` rows with distinct values."""
+    parsed = [c.split() for c in conditions]
+    if len({name for name, _, _ in parsed}) != 1:
+        return False
+    ops = sorted((op, value) for _, op, value in parsed)
+    if all(op == '==' for op, _ in ops):
+        return len({value for _, value in ops}) == len(ops)
+    return len(ops) == 2 and ops[0][0] == '!=' and ops[1][0] == '==' and ops[0][1] == ops[1][1]
+
+
 def validate(mapping, valid=None):
     valid = target_inventory() if valid is None else valid
     addresses = defaultdict(list)
@@ -192,7 +205,7 @@ def validate(mapping, valid=None):
     for address, rows in addresses.items():
         conditions = [row.get('condition') for row in rows]
         if len(rows) > 1 and all(conditions):
-            if len(set(conditions)) != len(rows) or sum('output' in row for row in rows) > 1:
+            if not exclusive(conditions) or sum('output' in row for row in rows) > 1:
                 raise ValueError(f'Option rows must be exclusive with one feedback writer {address}')
             continue
         if len(rows) > 1:

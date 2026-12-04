@@ -260,8 +260,8 @@ class Router:
                         self.pad_mode[d] = number - 16
                         # Tell djay too (padMode* rows): unlocks its "Pad mode for Stems" option.
                         # Notes 56-59: djay's on-screen tool follows the bank (selectTool1*Section).
-                        for note in (number, number + 40):
-                            out += [('virtual', [0x90 | d, note, 127]), ('virtual', [0x80 | d, note, 0])]
+                        for echo in (number, number + 40):
+                            out += [('virtual', [0x90 | d, echo, 127]), ('virtual', [0x80 | d, echo, 0])]
                 return out + self.refresh_modes()
             dest_channel, dest_number = d + (2 if self.shift[d] else 0), number
             if note and 20 <= number <= 27:

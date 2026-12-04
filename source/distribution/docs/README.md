@@ -4,7 +4,7 @@ Use a Native Instruments Traktor MX2 with djay through the companion bridge and 
 
 The mapping contains **343 action rows**, plus four dedicated meter/end-warning outputs. That count includes SHIFT actions and intentional effect macros; it is not a count of hardware buttons. A mapping file alone cannot provide this integration: keep the bridge running while you use djay.
 
-The native integration has been physically tested on macOS with djay 5.6.9 and an MX2. The Windows implementation requires separate validation; see [Validation and limitations](VALIDATION.md). This is a community integration, not an official Native Instruments or Algoriddim product.
+The native integration has been physically tested with an MX2 on macOS with djay 5.6.9, and on Windows 11 with djay Pro for Windows; see [Validation and limitations](VALIDATION.md). This is a community integration, not an official Native Instruments or Algoriddim product.
 
 ## First setup on Mac
 
@@ -32,13 +32,17 @@ Plug your headphones into the MX2. In djay's monitoring panel, turn automatic de
 
 At the MIX end of CUE MIX, the headphones play the main output. In the middle they blend the preview and main outputs. If you only hear the live track, check both this knob and the channels 3–4 monitor assignment.
 
-## Windows setup: testing required
+## First setup on Windows
 
-Extract the Windows workspace ZIP and open **MX2 Companion for Windows.exe** inside the app folder. Keep the app folder together with its worker and libraries. The Windows build uses its own resizable workspace with the controller above the color palette and a **Presets** dialog for saving and resetting colors. The supplied PowerShell script builds it on Windows. Native HID access, MIDI feedback routing and audio channels still need a Windows hardware test.
+Companion for Windows needs **Windows 11 25H2 or later** (64-bit). It creates the **MX2 for djay** MIDI port itself with the Windows MIDI loopback, so loopMIDI and other virtual MIDI drivers are not needed.
 
-Install and run loopMIDI. Create **one port named exactly `MX2 for djay`**, then start the Windows bridge. Click **Import mapping**, confirm the import, and select that virtual device with the supplied Windows-specific mapping in djay. The bridge uses the bus's matching input/output names and filters input echoes; the Windows mapping reserves separate MIDI channels for feedback. Use the Windows mapping included with that build, not the Mac file.
+1. Run **MX2-Companion-0.9.1-Windows-amd64-Setup.exe**. It installs Companion for your user account, without administrator rights. The installer is not code-signed: if SmartScreen appears, choose **More info**, then **Run anyway**.
+2. Connect the MX2 by USB and put it in Native mode (press both SHIFT buttons together once if Companion asks). Windows always uses Native mode.
+3. Open **MX2 Companion** and click **Start connection**.
+4. Next to **djay mapping**, click **Install** and confirm the import in djay. Then quit and reopen djay while the connection keeps running, and select **MX2 for djay** with **Traktor MX2 - Windows RGB** (or **Windows RGB Hot Cue Sync** with Hot Cue color sync).
+5. Turn off djay's direct **Traktor MX2** MIDI connection, then choose MX2 channels **1–2** for the main output and **3–4** for headphones.
 
-Virtual MIDI feedback on Windows remains a verification point: controls responding does not prove that RGB lights or meters work. Set up the MX2's main and headphone audio devices separately in djay; Windows audio-driver behavior is also unverified. Follow the [Windows release gate](VALIDATION.md#windows-release-gate) before sharing a Windows build as supported.
+Stop the connection before unplugging the MX2. To update, quit Companion and run the new installer. To remove it, use **Installed apps** in Windows Settings.
 
 ## Controls and lights
 
@@ -52,10 +56,10 @@ For the mixer selector's **FX4**, disable the effect's **HOLD** option inside dj
 |---|---|
 | No controls respond | Bridge is started, the MX2 mode matches Companion, and djay uses the virtual endpoint and matching mapping |
 | A button triggers twice | Disable the raw Traktor MX2 MIDI connection and stop any second bridge |
-| Controls work but lights do not | Check the selected mapping; on Windows also check the separate feedback output |
+| Controls work but lights do not | Check that djay uses the mapping that matches your platform: Native RGB on Mac, Windows RGB on Windows |
 | Headphones play only the live mix | Select monitor channels 3–4, turn off automatic selection, set CUE MIX toward CUE, and enable the intended deck's headphone button |
 | FX4 stays on after release | Turn off the instant effect's HOLD option in djay |
-| Some knobs need moving after reconnect | Move them carefully to the desired setting; the bridge has no pickup/soft-takeover function |
+| Some knobs jump when first touched | Turn on **Knob and fader pickup** in Options and reinstall the mapping |
 
 USB reconnect and a normal djay restart were tested successfully on the development Mac while the bridge stayed open. Recheck these behaviors on your own machine before a session. See [Validation and limitations](VALIDATION.md) for the exact scope.
 
@@ -63,9 +67,9 @@ USB reconnect and a normal djay restart were tested successfully on the developm
 
 Share the release archive with its companion app, mappings, and these guides together. Do not share just the `.djayMidiMapping` file as a stand-alone controller solution. Keep the mapping filenames and port names intact. The package does not require the developer's personal calibration recordings or session logs.
 
-## Testing in Parallels Desktop
+## Build on Windows
 
-Build the Windows package inside Windows, not in the Mac shared folder. Copy the source folder to your Windows desktop, install Python 3.12 (64-bit) with Tcl/Tk and the Python launcher, then run `distribution/BUILD-WINDOWS.ps1` from PowerShell. Install loopMIDI separately from its official author and create the `MX2 for djay` port. Connect the MX2 to the Windows virtual machine using Parallels USB controls; close the Mac bridge first. Test device access, PLAY/CUE, jog touch/release, lights/meters, audio main 1–2 and headphones 3–4, reconnect and app restart. Windows-on-ARM emulation and any audio drivers must be verified independently.
+Build the Windows package inside Windows, not in a shared Mac folder. Install Python 3.12 (64-bit) with Tcl/Tk and the Python launcher, and the .NET 10 SDK, then run `distribution/BUILD-WINDOWS.ps1` from PowerShell. The installer is written to `release`.
 
 ## Live device status and the interactive cheat sheet
 
@@ -75,7 +79,7 @@ Choose Cheat sheet from the navigation or press Command-K (Mac) / Ctrl-K (Window
 
 Companion supports djay Pro only. The **Stop & quit** action shows progress while stopping its bridge, then closes Companion. It does not close djay Pro.
 
-Windows uses Microsoft Edge WebView2 Runtime for the new interface. If missing, install it from Microsoft before opening the app. Windows and Intel Mac builds remain unvalidated.
+Windows uses Microsoft Edge WebView2 Runtime for the new interface. Windows 11 includes it. Intel Mac builds remain unvalidated.
 
 ## Companion 0.5 interface
 

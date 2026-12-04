@@ -1,17 +1,30 @@
 # Native Instruments MX2 Companion for Djay Pro
 
-A Mac companion for using the Traktor MX2 with djay Pro. Choose the app for its Native and MIDI modes, or run the original MIDI bridge from Terminal. This release does not include a complete standalone djay mapping for the physical MX2.
+Use the Traktor MX2 with djay Pro, on a Mac or a Windows PC. MX2 Companion turns the controller's native protocol into a djay mapping: every control, both touch-sensitive jogs, the pad banks and all the RGB lights.
 
-**[Open the website](docs/index.html)** · **[Mac app](https://github.com/Jean-Ceyrien/mx2-companion/releases/latest)** · **[Classic MIDI package](docs/downloads/MX2-Classic-MIDI-0.5.0.zip)**
+> **New in 0.9.1: MX2 Companion runs on Windows.** Windows 11 gets Companion in Native mode, with an installer, a notification-area icon and its own MIDI port. No loopMIDI or other driver to install.
 
-## Install the Mac app
+**[Download for Mac and Windows](https://github.com/Jean-Ceyrien/mx2-companion/releases/latest)** · **[Open the website](https://jean-ceyrien.github.io/mx2-companion/)** · **[Classic MIDI package](docs/downloads/MX2-Classic-MIDI-0.5.0.zip)**
 
-1. Open the DMG and drag MX2 Companion into Applications.
+## Install on Mac
+
+1. Download **MX2-Companion-0.9.1-macOS-arm64.dmg**, open it and drag MX2 Companion into Applications.
 2. Connect the MX2, choose Native or MIDI in Companion, and start the connection.
-3. Import the matching mapping in djay and select the virtual `MX2 for djay` device.
+3. Install the matching mapping in djay and select the virtual `MX2 for djay` device.
 
-The downloadable app is for Apple silicon Macs. In Native mode, turn on **Sync Hot Cue colors with djay** in Options and install the matching [Hot Cue Sync mapping](source/distribution/docs/HOT-CUE-SYNC.md).
-This build is not notarized by Apple. If macOS blocks the first launch, follow [Apple's Open Anyway steps](https://support.apple.com/en-ie/102445) after trying to open it.
+The Mac app is for Apple silicon Macs. It is not notarized by Apple. If macOS blocks the first launch, follow [Apple's Open Anyway steps](https://support.apple.com/en-ie/102445) after trying to open it.
+
+## Install on Windows
+
+1. Download and run **MX2-Companion-0.9.1-Windows-amd64-Setup.exe**. It needs Windows 11 25H2 or later and installs for your user account, without administrator rights. The installer is not code-signed: if SmartScreen appears, choose **More info**, then **Run anyway**.
+2. Connect the MX2 in Native mode, open MX2 Companion and click **Start connection**. Companion creates the `MX2 for djay` MIDI port itself.
+3. Click **Install** next to djay mapping and confirm in djay. Quit and reopen djay once while the connection runs, then select `MX2 for djay` with **Traktor MX2 - Windows RGB**.
+
+Closing the window can keep the connection running (**Run in background** in Options): the Companion icon in the notification area reopens it or stops the connection. Windows was checked with an MX2 on Windows 11 in Parallels Desktop; [report a problem](https://github.com/Jean-Ceyrien/mx2-companion/issues) if your PC behaves differently.
+
+## Upgrading from 0.9.x previews
+
+The previews installed a separate **MX2 Companion Preview** app on macOS. Install 0.9.1 from the DMG, then delete MX2 Companion Preview. The preview kept its own settings, so set your options and LED colors again. On Windows, run the 0.9.1 installer over the preview.
 
 ## Use Classic MIDI without the app
 
@@ -102,7 +115,7 @@ Each deck has eight pads and its own choice of four banks.
 
 Pads run 1–4 across the top, then 5–8 across the bottom. PATTERN uses djay’s sampler, not a step sequencer. STEMS follows djay’s four-part separation layout, in channel order 4, 3, 2, 1; check the Neural Mix panel to identify the parts.
 
-Native RGB pads use bank colors and state brightness by default. In Native mode on macOS, the optional Hot Cue Sync mapping uses the cue colors from djay.
+Native RGB pads use bank colors and state brightness by default. In Native mode, the optional Hot Cue Sync mapping uses the cue colors from djay.
 
 ### Mixer & monitoring
 
@@ -122,7 +135,7 @@ The centre FILTER / FX1–4 selector routes the large channel knobs and round FX
 
 For audio, select MX2 channels 1–2 for the main mix and 3–4 for headphones in djay. MAIN is separate from CUE VOL. Hardware gain can change the audible level without moving djay’s on-screen gain knob.
 
-The original integration was tested on macOS with djay Pro 5.6.9. Hot Cue color sync was confirmed on the MX2 with djay Pro 6.0.1 and the Companion 0.8.1 test build. Not every secondary gesture has been physically checked; Windows and Intel Mac builds remain unvalidated. See the [full control guide](source/distribution/docs/CONTROL-GUIDE.md) and [validation scope](source/distribution/docs/VALIDATION.md).
+The original integration was tested on macOS with djay Pro 5.6.9. Hot Cue color sync was confirmed on the MX2 with djay Pro 6.0.1 and the Companion 0.8.1 test build. Companion 0.9.1 was checked with an MX2 on Windows 11 in Parallels Desktop. Not every secondary gesture has been physically checked; Intel Mac builds remain unvalidated. See the [full control guide](source/distribution/docs/CONTROL-GUIDE.md) and [validation scope](source/distribution/docs/VALIDATION.md).
 
 ### Companion options
 
@@ -134,19 +147,22 @@ The original integration was tested on macOS with djay Pro 5.6.9. Hot Cue color 
 | Idle light show | In Native mode it starts after 10 minutes of inactivity or with either deck's SHIFT + MIC. The next controller input ends it. |
 | Colorful LEDs and Dimmed LEDs | In Native mode, Colorful LEDs sets fixed pad and button colors. Dimmed LEDs lowers the brightness. |
 | Side-light level meter | In Native mode, the inner side lights show the deck level. The corner lights keep the loop and end-of-track indications. |
-| Sync Hot Cue colors with djay | In Native mode on macOS, the Hot Cue Sync mapping uses the djay cue colors on the pads. Colorful LEDs still applies to other buttons. |
+| Sync Hot Cue colors with djay | In Native mode, the Hot Cue Sync mapping uses the djay cue colors on the pads. Colorful LEDs still applies to other buttons. |
+| Knob and fader pickup | Gain, EQ, filter, line faders, MAIN, channel FX and stem controls wait until the MX2 meets djay's value, so nothing jumps on first touch. Crossfader pickup is a separate option. |
+| Run in background | Closing the window keeps the connection running. The menu bar or notification-area icon reopens Companion or stops the connection. |
 
 [Compare the djay and MX2 color swatches](https://jean-ceyrien.github.io/mx2-companion/#hot-cue-colors) or view the [0.8.1 color table](source/distribution/docs/HOT-CUE-COLORS.md).
 
 ## Credits
 
 - [cslacks](https://github.com/cslacks) shared the jog wheel fix, dimmer club lighting and the Colorful LED scheme in [issue #3](https://github.com/Jean-Ceyrien/mx2-companion/issues/3). They were rewritten and tested here; cslacks is co-author of those commits.
+- [cslacks](https://github.com/cslacks) proposed knob and fader pickup, run in background and the Neural Mix EQ in [issue #18](https://github.com/Jean-Ceyrien/mx2-companion/issues/18).
 - [cslacks](https://github.com/cslacks) also contributed the RGB LED editor and the ideas for interactive jog lighting, side-light shortcuts and the peak indicator in the [LED update](https://github.com/Jean-Ceyrien/mx2-companion/issues/3#issuecomment-7366853061).
 
 ## License and source code
 
 Copyright (C) 2026 Jean-Ceyrien and contributors. Original project code is licensed under **GNU GPL version 3 only (GPL-3.0-only)**, without warranty. See [LICENSE](LICENSE) and [licensing scope](LICENSING.md). Third-party components and assets retain their own terms.
 
-**[Browse the 0.8.2 source](source/)** · **[Download the corresponding source](https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.8.2/MX2-Companion-0.8.2-source.zip)**
+**[Browse the 0.9.1 source](source/)** · **[Download the corresponding source](https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.9.1/MX2-Companion-0.9.1-source.zip)**
 
-The source kit includes the application, Classic MIDI bridge, Swift transports, mappings, interface resources, tests and build instructions. See [source README](source/README.md). Runtime sources match the archived release; packaging and licensing were updated on 22 October 2026.
+The source kit includes the Mac and Windows application, Classic MIDI bridge, Swift transports, the Windows MIDI port helper, mappings, interface resources, tests and build instructions. See [source README](source/README.md). Runtime sources match the archived release; packaging and licensing were updated on 22 October 2026.

@@ -89,7 +89,7 @@ Connection → Remove djay mappings (two clicks within 4 seconds) moves every `T
 ## Known limits
 
 - Windows (Windows 11 25H2, ARM64 Parallels VM): reconnecting the MX2 while Companion's MX2 for djay port exists stops the built-in Windows MIDI service (preview) until Windows restarts. The MX2's MIDI name becomes unreadable, and no port can be created or removed. Companion then asks for a restart. Unplugging or replugging without Companion running is not affected. Not yet checked on a physical PC.
-- Windows has not been physically tested. Supplying Windows source/build support does not establish working djay routing, HID permissions, RGB feedback, audio drivers, or installation.
+- Windows was checked with one physical MX2 on Windows 11 25H2 (ARM64) in Parallels Desktop, not yet on a physical Windows PC. See [Windows 0.9.1](#windows-091).
 - A single macOS test setup does not establish compatibility with every Mac architecture, OS version, or newer djay release. Inspect the build's architecture and deployment target.
 - Some secondary actions and SHIFT variants remain implemented but not individually exercised: library shortcuts, loop in/out, key/master/quantize/slip/reverse variants, all-FX macros, channel FX assignment buttons, microphone, and all eight shifted-pad variants.
 - Gain was audibly confirmed on its own deck. djay documents that hardware and on-screen gain can be independent; a stationary on-screen knob alone is not a mapping failure.
@@ -111,6 +111,16 @@ Before calling a Windows build supported, test and record:
 5. Bilateral PLAY/CUE, jog touch/release and speed/direction, analog endpoints, SHIFT independence, held-pad release, all pad banks, effects, and audio preview.
 6. Meter and end-warning feedback, RGB bank colors, loop lights, and no MIDI feedback loop.
 7. Stop the connection before unplugging the MX2. Reconnect it, restart the connection, and check djay restart and a second Companion launch. Record recovery and any stuck notes or duplicated ports. Reconnecting with the port active has broken Windows MIDI in the Parallels test VM and required a Windows restart.
+
+## Windows 0.9.1
+
+Checked on 2026-12-04 with a physical MX2 connected to Windows 11 25H2 (ARM64) in Parallels Desktop, djay Pro for Windows and the published installer:
+
+- Installation and update over an earlier build, launch, and the notification-area icon menu.
+- Native HID input, the MX2 for djay port created by Companion, mapping install, controls on both decks and RGB feedback from djay. The bridge status showed 719 input messages, 423 feedback messages and no unmapped input.
+- The crossfader followed the jogs only when the MX2 for djay port appeared while djay was already open. Restarting djay fixed it; Companion now warns when the connection starts with djay open.
+
+Not yet checked: a physical Windows PC, an x64 processor, and the audio routing of the MX2's Windows driver.
 
 ## Recheck a shared release
 

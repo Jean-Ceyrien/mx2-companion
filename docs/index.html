@@ -15,7 +15,7 @@
   <header class="topbar">
     <a class="brand" href="#top" aria-label="MX2 Companion, home"><img src="assets/app-icon.png" width="34" height="34" alt=""><span>MX2 Companion</span></a>
     <nav aria-label="Main navigation"><a href="#choose">Choose a setup</a><a href="#controller-overview">Controller</a><a href="#mapping-description">Mapping</a><a href="#install">Install</a><a href="#questions">Questions</a></nav>
-    <a class="header-download" href="https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.8.2/MX2-Companion-0.8.2-macOS-arm64.dmg" download>Get the Mac app</a>
+    <a class="header-download" href="#install">Download</a>
   </header>
 
   <main id="main">
@@ -23,11 +23,11 @@
       <section class="tile name-tile">
         
         <h1>Your MX2.<br>Your djay.</h1>
-        <p class="hero-sub">Play, browse, cue and mix with the controller you already know.</p>
+        <p class="hero-sub">Play, browse, cue and mix with the controller you already know. Now on Mac and Windows.</p>
       </section>
       <figure class="tile controller-tile"><img src="assets/mx2.png" width="1200" height="750" alt="Traktor MX2 controller with two jog wheels, mixer and performance pads"></figure>
-      <div class="tile fact-tile"><strong>Two</strong><span>ways to connect</span><p>Use the Mac app, or run the original MIDI bridge from Terminal.</p></div>
-      <div class="tile action-tile"><a href="https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.8.2/MX2-Companion-0.8.2-macOS-arm64.dmg" download>Download for Mac</a><div class="download-details"><small>MX2 Companion 0.8.2 · Apple silicon · macOS 11 or later</small><a class="releases-link" href="https://github.com/Jean-Ceyrien/mx2-companion/releases">All releases</a></div></div>
+      <div class="tile fact-tile"><strong>New</strong><span>MX2 Companion for Windows</span><p>Windows 11 gets the same mapping, jogs and RGB lights, with an installer and its own MIDI port. No loopMIDI needed.</p></div>
+      <div class="tile action-tile"><div class="downloads"><a href="https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.9.1/MX2-Companion-0.9.1-macOS-arm64.dmg" download>Download for Mac</a><a href="https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.9.1/MX2-Companion-0.9.1-Windows-amd64-Setup.exe" download>Download for Windows</a></div><div class="download-details"><small>MX2 Companion 0.9.1 · Mac: Apple silicon, macOS 11 or later · Windows 11 25H2 or later</small><a class="releases-link" href="https://github.com/Jean-Ceyrien/mx2-companion/releases">All releases</a></div></div>
       <div class="tile status-tile"><p class="status-lead">Built around the actual controls.</p><p>Native and MIDI modes in one app. A searchable reference for 116 controls.</p></div>
     </div>
 
@@ -39,7 +39,7 @@
       </div>
       <div class="route-content" aria-live="polite">
         <div class="route-number" id="route-number">335</div>
-        <div class="route-details"><h3 id="route-heading">Full MX2 integration.</h3><p id="route-copy">Companion translates the MX2’s controls for djay, manages deck and pad modes, and provides native RGB feedback. Choose Native or MIDI in the app, then use the matching mode on the controller.</p><ul id="route-points"><li>Virtual device: MX2 for djay</li><li>Mapping: Native RGB, Hot Cue Sync or Visual Complete</li><li>SHIFT layers, four pad banks and guided setup</li></ul><a id="route-download" class="route-download" href="https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.8.2/MX2-Companion-0.8.2-macOS-arm64.dmg" download>Download the Mac app</a></div>
+        <div class="route-details"><h3 id="route-heading">Full MX2 integration.</h3><p id="route-copy">Companion translates the MX2’s controls for djay, manages deck and pad modes, and provides native RGB feedback. Choose Native or MIDI in the app, then use the matching mode on the controller.</p><ul id="route-points"><li>Virtual device: MX2 for djay</li><li>Mapping: Native RGB, Hot Cue Sync or Visual Complete</li><li>SHIFT layers, four pad banks and guided setup</li></ul><a id="route-download" class="route-download" href="https://github.com/Jean-Ceyrien/mx2-companion/releases/latest">Download for Mac or Windows</a></div>
         <p class="route-foot" id="route-foot">Mapping actions with Companion</p>
       </div>
       <noscript><p class="no-script">For the original MIDI setup without the app, <a href="downloads/MX2-Classic-MIDI-0.5.0.zip">download the Classic MIDI package</a>. It includes the mapping, Terminal launcher and setup guide.</p></noscript>
@@ -78,7 +78,7 @@
                 <tr><th scope="row">Idle light show</th><td>In Native mode it starts after 10 minutes of inactivity or with either deck&#x27;s SHIFT + MIC. The next controller input ends it.</td></tr>
                 <tr><th scope="row">Colorful LEDs and Dimmed LEDs</th><td>In Native mode, Colorful LEDs sets fixed pad and button colors. Dimmed LEDs lowers the brightness.</td></tr>
                 <tr><th scope="row">Side-light level meter</th><td>In Native mode, the inner side lights show the deck level. The corner lights keep the loop and end-of-track indications.</td></tr>
-                <tr><th scope="row">Sync Hot Cue colors with djay</th><td>In Native mode on macOS, the Hot Cue Sync mapping uses the djay cue colors on the pads. Colorful LEDs still applies to other buttons.</td></tr>
+                <tr><th scope="row">Sync Hot Cue colors with djay</th><td>In Native mode, the Hot Cue Sync mapping uses the djay cue colors on the pads. Colorful LEDs still applies to other buttons.</td></tr>
               </tbody>
             </table>
           </div>
@@ -88,7 +88,7 @@
       <details class="mapping-group" id="hot-cue-colors" open>
         <summary><span>Hot Cue colors</span><span class="mapping-summary-note">djay → MX2 · 0.8.1</span></summary>
         <div class="mapping-group-content">
-          <p>In Native mode on macOS, enable <strong>Sync Hot Cue colors with djay</strong> in Companion and select the <strong>Native RGB Hot Cue Sync</strong> mapping. Color sync takes priority on Hot Cue pads. Colorful LEDs still applies to other buttons, and the light show takes over until the next hardware input.</p>
+          <p>In Native mode, enable <strong>Sync Hot Cue colors with djay</strong> in Companion and select the <strong>Native RGB Hot Cue Sync</strong> mapping (<strong>Windows RGB Hot Cue Sync</strong> on Windows). Color sync takes priority on Hot Cue pads. Colorful LEDs still applies to other buttons, and the light show takes over until the next hardware input.</p>
           <div class="mapping-table-wrap" role="region" aria-label="Hot Cue color correspondence" tabindex="0">
             <table class="mapping-table hotcue-table">
               <thead><tr><th scope="col">djay swatch</th><th scope="col">MX2 LED palette</th></tr></thead>
@@ -116,7 +116,7 @@
           <p class="mapping-note">The MX2 swatches illustrate its fixed palette. The physical LEDs can look different.</p>
         </div>
       </details>
-      <div class="mapping-validation"><p><strong>About these assignments.</strong> The original integration was tested with djay Pro 5.6.9. Hot Cue color sync was confirmed on the MX2 with djay Pro 6.0.1 and the Companion 0.8.1 test build on macOS. Some secondary gestures are implemented but have not each been physically checked. Native RGB lighting belongs to the Native setup; Windows and Intel Mac builds remain unvalidated.</p><a href="https://github.com/Jean-Ceyrien/mx2-companion/blob/main/source/distribution/docs/VALIDATION.md">Read validation &amp; limitations</a></div>
+      <div class="mapping-validation"><p><strong>About these assignments.</strong> The original integration was tested with djay Pro 5.6.9. Hot Cue color sync was confirmed on the MX2 with djay Pro 6.0.1 and the Companion 0.8.1 test build on macOS. Some secondary gestures are implemented but have not each been physically checked. Native RGB lighting belongs to the Native setup. Companion 0.9.1 was checked with an MX2 on Windows 11 in Parallels Desktop; Intel Mac builds remain unvalidated.</p><a href="https://github.com/Jean-Ceyrien/mx2-companion/blob/main/source/distribution/docs/VALIDATION.md">Read validation &amp; limitations</a></div>
     </section>
 
     <section id="inside" class="inside-section" aria-labelledby="inside-title">
@@ -131,7 +131,8 @@
     <section id="install" class="install-section" aria-labelledby="install-title">
       <div class="section-intro"><h2 id="install-title">Install and play.</h2><p>Choose the path that matches your setup. The first run takes only a few steps.</p></div>
       <div class="install-board">
-        <article class="install-card"><h3>With Companion</h3><div class="drop-visual" aria-hidden="true"><span class="drop-app"><img src="assets/app-icon.png" width="72" height="72" alt="">MX2 Companion</span><span class="drop-arrow">→</span><span class="drop-folder">Applications</span></div><ol><li>Open the DMG and drag MX2 Companion into Applications.</li><li>Connect the MX2, choose Native or MIDI in Companion, then start the connection.</li><li>Import the matching mapping in djay and select the virtual <b>MX2 for djay</b> device.</li></ol></article>
+        <article class="install-card"><h3>Mac</h3><div class="drop-visual" aria-hidden="true"><span class="drop-app"><img src="assets/app-icon.png" width="72" height="72" alt="">MX2 Companion</span><span class="drop-arrow">→</span><span class="drop-folder">Applications</span></div><ol><li>Open the DMG and drag MX2 Companion into Applications.</li><li>Connect the MX2, choose Native or MIDI in Companion, then start the connection.</li><li>Install the matching mapping in djay and select the virtual <b>MX2 for djay</b> device.</li></ol></article>
+        <article class="install-card"><h3>Windows</h3><ol><li>Run <b>MX2-Companion-0.9.1-Windows-amd64-Setup.exe</b>. It installs for your account, without administrator rights. If SmartScreen appears, choose More info, then Run anyway.</li><li>Connect the MX2 in Native mode, open MX2 Companion and start the connection. Companion creates the <b>MX2 for djay</b> port itself.</li><li>Install the mapping, confirm in djay, then quit and reopen djay once. Select <b>MX2 for djay</b> with <b>Traktor MX2 - Windows RGB</b>.</li></ol><p class="limits">Needs Windows 11 25H2 or later. Checked with an MX2 on Windows 11 in Parallels Desktop; not yet on a physical PC.</p></article>
         <article class="install-card direct-card"><h3>Classic MIDI</h3><p class="large-note">The working setup before the app. Requires the Terminal bridge.</p><ol><li>Switch the MX2 to MIDI mode.</li><li>Run <b>DEMARRER-MX2.command</b> and keep its Terminal window open.</li><li>Import <b>Visual Complete</b> in djay and select the virtual <b>MX2 for djay</b> device.</li></ol><p class="limits">The mapping file alone is not a complete direct MX2 mapping. The included bridge drives its SHIFT layers, pad modes and feedback. Disable djay’s physical Traktor MX2 MIDI input to avoid duplicate commands.</p><a href="downloads/MX2-Classic-MIDI-0.5.0.zip" download>Download Classic MIDI</a></article>
       </div>
     </section>
@@ -143,14 +144,14 @@
         <details><summary>Is there a complete mapping that works without an app or Terminal?</summary><p>Not in this release. Visual Complete requires Companion or the included MIDI bridge. Importing that file directly for the physical Traktor MX2 will not provide its SHIFT layers, four pad banks or feedback.</p></details>
         <details><summary>Which audio channels should I choose?</summary><p>Set the MX2 main output to channels 1–2 and headphones to 3–4 in djay. For a single-deck preview, select the deck’s headphone cue and turn CUE MIX toward CUE.</p></details>
         <details><summary>Why does macOS ask me to approve the app?</summary><p>This build is not notarized by Apple. If macOS blocks the first launch, open System Settings → Privacy &amp; Security and choose Open Anyway after trying to open the app. <a href="https://support.apple.com/en-ie/102445">See Apple’s instructions</a>.</p></details>
-        <details><summary>Does it support Windows or Intel Macs?</summary><p>The downloadable app is built for Apple silicon Macs. Windows and Intel Mac packages have not been validated on controller hardware.</p></details>
-        <details><summary>Can I modify or redistribute Companion?</summary><p>Yes. The original project code is licensed under GNU GPL version 3 only, without warranty. Redistributed versions must comply with the GPL, including access to corresponding source code. <a href="https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.8.2/MX2-Companion-0.8.2-source.zip" download>Download the 0.8.2 source</a> or read the <a href="licensing.html">license and third-party notices</a>.</p></details>
+        <details><summary>Does it support Windows or Intel Macs?</summary><p>Yes for Windows: Companion 0.9.1 runs on Windows 11 25H2 or later, in Native mode. It was checked with an MX2 on Windows 11 in Parallels Desktop; <a href="https://github.com/Jean-Ceyrien/mx2-companion/issues">report a problem</a> if your PC behaves differently. The Windows installer is not code-signed, so SmartScreen may ask you to confirm. The Mac app is built for Apple silicon; Intel Macs have not been validated.</p></details>
+        <details><summary>Can I modify or redistribute Companion?</summary><p>Yes. The original project code is licensed under GNU GPL version 3 only, without warranty. Redistributed versions must comply with the GPL, including access to corresponding source code. <a href="https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.9.1/MX2-Companion-0.9.1-source.zip" download>Download the 0.9.1 source</a> or read the <a href="licensing.html">license and third-party notices</a>.</p></details>
       </div>
     </section>
 
-    <section class="closing" aria-labelledby="closing-title"><div><h2 id="closing-title">Ready to mix?</h2><p>Choose the guided app or the original Terminal based MIDI setup.</p><a href="https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.8.2/MX2-Companion-0.8.2-macOS-arm64.dmg" download>Get MX2 Companion</a></div></section>
+    <section class="closing" aria-labelledby="closing-title"><div><h2 id="closing-title">Ready to mix?</h2><p>Get Companion for Mac or Windows, or the original Terminal based MIDI setup.</p><a href="#install">Get MX2 Companion</a></div></section>
   </main>
 
-  <footer><div class="footer-mark">MX2</div><div class="footer-links"><a href="#top">Back to top</a><a href="https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.8.2/MX2-Companion-0.8.2-macOS-arm64.dmg" download>Mac app</a><a href="downloads/MX2-Classic-MIDI-0.5.0.zip" download>Classic MIDI</a><a href="https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.8.2/MX2-Companion-0.8.2-source.zip" download>Source code</a><a href="licensing.html">GPLv3 license</a><a href="https://github.com/Jean-Ceyrien/mx2-companion">GitHub repository</a></div><p>© 2026 Jean-Ceyrien and contributors. Original code: GPL-3.0-only, without warranty. Community project for djay Pro. Traktor MX2 is a Native Instruments product; djay is an Algoriddim product. Controller photograph © Native Instruments.</p></footer>
+  <footer><div class="footer-mark">MX2</div><div class="footer-links"><a href="#top">Back to top</a><a href="https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.9.1/MX2-Companion-0.9.1-macOS-arm64.dmg" download>Mac app</a><a href="https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.9.1/MX2-Companion-0.9.1-Windows-amd64-Setup.exe" download>Windows app</a><a href="downloads/MX2-Classic-MIDI-0.5.0.zip" download>Classic MIDI</a><a href="https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.9.1/MX2-Companion-0.9.1-source.zip" download>Source code</a><a href="licensing.html">GPLv3 license</a><a href="https://github.com/Jean-Ceyrien/mx2-companion">GitHub repository</a></div><p>© 2026 Jean-Ceyrien and contributors. Original code: GPL-3.0-only, without warranty. Community project for djay Pro. Traktor MX2 is a Native Instruments product; djay is an Algoriddim product. Controller photograph © Native Instruments.</p></footer>
 </body>
 </html>

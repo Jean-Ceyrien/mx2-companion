@@ -7,7 +7,7 @@ This macOS Apple silicon build includes optional Hot Cue color sync for djay Pro
 3. Start the connection. In the **djay mapping** card, click **Install** and complete the import in djay. If prompted, reopen djay with Companion still running.
 4. In djay, select **Traktor MX2 - Native RGB Hot Cue Sync** for **MX2 for djay**. Recolor a cue on each deck.
 
-**Windows preview:** Companion always runs in Native mode, so step 2 only needs the switch. Install and select **Traktor MX2 - Windows RGB Hot Cue Sync** instead. It uses the same colors and the same Windows feedback addresses as **Traktor MX2 - Windows RGB**. Hardware validation on Windows is listed in [Tested features and limitations](VALIDATION.md).
+**Windows:** Companion always runs in Native mode, so step 2 only needs the switch. Install and select **Traktor MX2 - Windows RGB Hot Cue Sync** instead. It uses the same colors and the same Windows feedback addresses as **Traktor MX2 - Windows RGB**. Hardware validation on Windows is listed in [Tested features and limitations](VALIDATION.md).
 
 Color sync takes priority on Hot Cue pads. **Colorful LEDs** still applies to the other buttons, and empty cues use the existing pad colors. **Dimmed LEDs** lowers the brightness of synced cues. The idle light show temporarily takes over the LEDs and ends on the next controller action. The side-light meter and other pad modes keep their own colors. Stems layout, SHIFT FX controls, and library button settings retain their existing MIDI assignments.
 

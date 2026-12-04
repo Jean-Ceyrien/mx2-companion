@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 
-VERSION = '0.9.0-preview'
+VERSION = '0.9.1-preview'
 HOTCUE_MAPPING = 'Traktor MX2 - Native RGB Hot Cue Sync'
 WINDOWS_HOTCUE_MAPPING = 'Traktor MX2 - Windows RGB Hot Cue Sync'
 UPDATE_PREVIEW = False

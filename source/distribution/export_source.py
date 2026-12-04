@@ -6,7 +6,7 @@ import shutil
 import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION = '0.9.0-preview'
+VERSION = '0.9.1-preview'
 MODULES = ['mx2_desktop.py', 'mx2_windows_desktop.py', 'mx2_webapp.py', 'mx2_tray.py', 'mx2_pickup.py', 'mx2_pad_game.py', 'mx2_updates.py', 'mx2_sparkle.py',
            'mx2_device_monitor.py', 'mx2_native_bridge.py', 'mx2_bridge.py', 'mx2_native.py',
            'mx2_led_colors.py', 'mx2_options.py', 'mx2_light_show.py', 'decode_mx2.py', 'summarize_midi.py',

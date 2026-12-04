@@ -511,6 +511,14 @@ def show_traffic_lights(window):
     def apply():
         for button in (AppKit.NSWindowCloseButton, AppKit.NSWindowMiniaturizeButton, AppKit.NSWindowZoomButton):
             window.native.standardWindowButton_(button).setHidden_(False)
+        # Dragging the bar sends global coordinates (from the primary screen's top left), but pywebview
+        # converts them against the screen that had focus at launch: with two screens the window jumped
+        # to the other one and stuck there. The primary screen's frame makes the conversion global.
+        try:
+            from webview.platforms.cocoa import BrowserView
+            BrowserView.instances[window.uid].screen = AppKit.NSScreen.screens()[0].frame()
+        except (ImportError, KeyError, IndexError, AttributeError):
+            pass
     AppHelper.callAfter(apply)
 
 

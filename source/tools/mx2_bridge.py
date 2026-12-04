@@ -23,6 +23,7 @@ from mx2_pickup import AMOUNT_ADDRESSES, STEM_ADDRESSES, Pickup
 ROOT = Path(__file__).resolve().parent.parent
 STEMS_EQ = 56
 STEMS = 48  # Deck-channel notes/CCs 48-51: stems 1-4 rows of the mapping (Stems layout).
+RIPPLE_PER_TICK = 0.004  # Jog ripple growth per jog tick: about a quarter turn to cover the deck (tune on hardware).
 LIBRARY = {30: 52, 6: 53, 7: 54}  # Swapped library buttons: knob push, preview, view -> notes 52-54.
 
 
@@ -182,7 +183,7 @@ class Router:
                 self.show_palette = (self.show_palette + ticks) % len(mx2_light_show.RAINBOW)
             else:
                 self.show_jog_ticks[channel] = (self.show_jog_ticks[channel] + ticks) % 192
-                self.show_jog_reach[channel] = min(2.0, self.show_jog_reach[channel] + abs(ticks) * 0.02)
+                self.show_jog_reach[channel] = min(2.0, self.show_jog_reach[channel] + abs(ticks) * RIPPLE_PER_TICK)
                 self.last_show_jog[channel] = time.monotonic()
             return True
         if not (note and pressed):

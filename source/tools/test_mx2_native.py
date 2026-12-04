@@ -254,7 +254,9 @@ class ColorTests(unittest.TestCase):
         self.leds.apply_options({'idle_show': 'on', 'show_mode': 22})
         router.show_requested = True
         self.leds.render(router, 1)
-        self.assertEqual(router.input(0xb0, [19, 94]), [])  # Left jog turns 30 ticks.
+        for _ in range(4):  # Left jog turns 120 ticks.
+            self.assertEqual(router.input(0xb0, [19, 94]), [])
+        self.assertAlmostEqual(router.show_jog_reach[0], 0.48)
         shades = lambda color: {self.leds.color(color, True, level) for level in (0, self.leds.level)}
         lit = set(self.leds.render(router, 1.1))
         self.assertTrue(lit & shades(mx2_light_show.CYAN))

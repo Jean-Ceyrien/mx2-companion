@@ -81,7 +81,7 @@ Windows uses Microsoft Edge WebView2 Runtime for the new interface. If missing, 
 
 Use Connection for the three setup steps, Controls for the interactive MX2 photograph, and Audio & help for routing and troubleshooting. Live status stays at the top. If the supplied mapping is already installed, Install djay mapping does not create another copy. Select MX2 for djay inside djay and close its MIDI editor after setup.
 
-If the crossfader follows a jog, check MIDI > Options > Crossfader Cutting Mode and disable it. Also ensure the direct Traktor MX2 MIDI connection is disabled. If the issue appears after importing a mapping, quit and reopen djay while keeping Companion running. This cleared the reported issue in the hardware retest. The captured jog MIDI contained no crossfader commands; the exact internal djay cause is not established.
+If the crossfader follows a jog, quit and reopen djay while Companion keeps the connection running. This happens when the MX2 for djay port appears while djay is already open, for example after starting the connection, reinstalling Companion or importing a mapping: djay then applies jog moves to its crossfader even though Companion sends no crossfader messages. Companion warns you when you start the connection with djay open. If it persists, check MIDI > Options > Crossfader Cutting Mode and turn off the direct Traktor MX2 MIDI connection.
 
 ## Companion updates
 

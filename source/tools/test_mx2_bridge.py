@@ -161,6 +161,31 @@ class RoutingTests(unittest.TestCase):
             after_crossing = self.input(2 + deck, 33, 127, 0xb0)
             self.assertEqual(self.virtual(after_crossing), [[0xb4 + deck, 33, 127]])
 
+    def test_pickup_reads_pickup_mode_from_custom_mappings(self):
+        import plistlib
+        import tempfile
+        from unittest.mock import patch
+
+        rows = [dict(keyPath='turntable1.unmixerFourTrackChannel1VolumeEQ', midiChannel=0, midiData=32,
+                     midiMessageType=3, pickupMode=True, output={}),
+                dict(keyPath='turntable1.fx1ParameterValue', midiChannel=0, midiData=33, midiMessageType=3),
+                dict(keyPath='turntable1.skipRotary', midiChannel=0, midiData=17, midiMessageType=3,
+                     controlType='rotary-64', pickupMode=True)]
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            (folder / 'Custom.djayMidiMapping').write_bytes(
+                plistlib.dumps({'endpointName': 'MX2 for djay', 'controls': rows}))
+            (folder / 'Other.djayMidiMapping').write_bytes(
+                plistlib.dumps({'endpointName': 'Other', 'controls': [dict(rows[1], pickupMode=True)]}))
+            with patch('mx2_pickup.mapping_folders', return_value=[folder]):
+                self.router.apply_options({'pickup': 'on'})
+        self.assertNotIn((0, 17), self.router.pickup.targets)
+        self.assertEqual(self.virtual(self.input(0, 32, 0, 0xb0)), [])  # Locked until it meets djay's 64.
+        self.assertEqual(self.virtual(self.input(0, 32, 127, 0xb0)), [[0xb0, 32, 127]])
+        self.router.feedback(0xb0, [32, 20])  # djay moved it: relock on the new value.
+        self.assertEqual(self.virtual(self.input(0, 32, 127, 0xb0)), [])
+        self.assertEqual(self.virtual(self.input(0, 33, 0, 0xb0)), [[0xb0, 33, 0]])  # No pickupMode.
+
     def test_panic_releases_all_notes(self):
         self.input(0, 28)
         self.input(1, 33)

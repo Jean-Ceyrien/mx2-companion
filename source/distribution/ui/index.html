@@ -243,7 +243,7 @@
     </div>
     <h2>Controls <small>Needs the current mapping</small></h2>
     <div class="group">
-     <label class="option"><span><b>Knob and fader pickup</b><small>Match djay’s value before taking control. Install the current Companion mapping for live feedback.</small></span><input type="checkbox" role="switch" name="pickup" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
+     <label class="option"><span><b>Knob and fader pickup</b><small>Match djay’s value before taking control. Also applies to controls with pickup turned on in your own MX2 mappings.</small></span><input type="checkbox" role="switch" name="pickup" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
      <label class="option"><span><b>Stems layout</b><small>FX buttons toggle the Drums, Bass, Melody and Vocals stems; FX knobs control their levels. SHIFT keeps the effects. By cslacks.</small></span><input type="checkbox" role="switch" name="layout" data-option data-on="stems" data-off="standard"><i class="switch" aria-hidden="true"></i></label>
      <label class="option"><span><b>Neural Mix EQ</b><small>FX knobs adjust the mixer’s stem EQ. Turn this off to control the Neural Mix volume sliders. In EQ mode, mixer FX4 parks Amount and FX ON clears FX1–3.</small></span><input type="checkbox" role="switch" name="stems_eq" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
      <label class="option"><span><b>SHIFT + FX knobs set dry/wet</b><small>Knobs 2 to 4 with SHIFT set each effect’s dry/wet.</small></span><input type="checkbox" role="switch" name="shift_knobs" data-option data-on="wetdry" data-off="parameters"><i class="switch" aria-hidden="true"></i></label>
@@ -282,7 +282,7 @@
       <details><summary>Nothing happens in djay</summary><p>Start the connection, select <b>MX2 for djay</b> and the Traktor MX2 mapping in djay, and disable the direct Traktor MX2 MIDI device.</p><p data-only="windows">The <b>MX2 for djay</b> port exists only while the connection runs: start it before opening djay.</p></details>
       <details><summary>The crossfader moves with a jog</summary><p>After importing a mapping, quit and reopen djay with Companion open. Keep Crossfader Cutting Mode off.</p></details>
       <details><summary>FX4 stays on after release</summary><p>Turn off the effect’s HOLD option in djay; hold the channel FX button to apply FX4.</p></details>
-      <details data-only="mac"><summary>I unplugged the controller</summary><p>Plug it back in; the connection waits. Move the knobs to match djay, there is no automatic pickup.</p></details>
+      <details data-only="mac"><summary>I unplugged the controller</summary><p>Plug it back in; the connection waits. Move the knobs to match djay, or turn on knob and fader pickup in Options.</p></details>
       <details data-only="windows"><summary>I unplugged the controller</summary><p>Stop the connection before unplugging the MX2. Reconnecting it while the connection runs can stop Windows MIDI until Windows restarts; Companion then asks you to restart.</p></details>
       <details data-only="windows"><summary>djay lists two MX2 mappings</summary><p>Install the mapping again from the Connection page: Companion keeps one and moves the others to its Removed mappings folder. Then quit and reopen djay.</p></details>
      </div>

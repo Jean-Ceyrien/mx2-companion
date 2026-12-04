@@ -1,6 +1,9 @@
-"""Soft takeover of absolute CCs with feedback from the bundled djay mappings."""
+"""Soft takeover of absolute CCs: the bundled djay mappings, plus pickupMode rows of custom ones."""
 
 from collections import deque
+from pathlib import Path
+import plistlib
+import sys
 import time
 
 # MIDI addresses after routing. Defaults are the 7-bit positions in djay.
@@ -17,17 +20,67 @@ AMOUNT_ADDRESSES = frozenset((strip, number) for strip in (4, 5)
 STEM_ADDRESSES = frozenset(address for address in DEFAULTS if address[0] < 2)
 
 
+
+
+def mapping_folders():
+    folders = [Path.home() / 'Music/djay/MIDI Mappings']
+    if sys.platform == 'darwin':
+        folders.append(Path.home() / 'Library/Containers/com.algoriddim.djay-iphone-free/Data/Music/djay/MIDI Mappings')
+    return folders
+
+
+def custom_controls(folders=None):
+    """{address: (start target, feedback address or None)} for absolute CCs with pickupMode
+    in any installed mapping of the MX2 for djay endpoint."""
+    # ponytail: unions every installed MX2 mapping (djay's active choice isn't readable);
+    # an empty `output` is taken as feedback on the input address, unverified in djay.
+    found = {}
+    for folder in folders or mapping_folders():
+        for file in sorted(folder.glob('*.djayMidiMapping')):
+            try:
+                data = plistlib.loads(file.read_bytes())
+            except (OSError, ValueError, plistlib.InvalidFileException):
+                continue
+            if data.get('endpointName') != 'MX2 for djay':
+                continue
+            for row in data.get('controls', []):
+                if (not row.get('pickupMode') or row.get('midiMessageType') != 3
+                        or 'rotary' in row.get('controlType', '')):
+                    continue
+                address = (row.get('midiChannel'), row.get('midiData'))
+                path = row.get('keyPath', '')
+                # djay's starting positions: line volumes full, gains/EQs/filters/FX centered.
+                target = 127 if 'Volume' in path and 'EQ' not in path else 64
+                output = row.get('output')
+                feedback = None if output is None else (output.get('midiChannel', address[0]),
+                                                        output.get('midiData', address[1]))
+                found.setdefault(address, (target, feedback))
+    return found
+
+
 class Pickup:
     def __init__(self):
         self.enabled = False
         self.targets = dict(DEFAULTS)
+        self.sources = dict(FEEDBACK_ADDRESSES)
         self.positions = {}
         self.engaged = set()
         self.echoes = {address: deque(maxlen=16) for address in DEFAULTS}
 
+    def add(self, controls):
+        """Also take over custom controls; the bundled mapping's addresses keep their targets."""
+        for address, (target, feedback) in controls.items():
+            if address not in self.targets:
+                self.targets[address] = target
+                self.echoes[address] = deque(maxlen=16)
+            if feedback is not None:
+                self.sources.setdefault(feedback, address)
+
     def set_enabled(self, enabled):
+        if enabled and not self.enabled:
+            self.add(custom_controls())
         if enabled != self.enabled:
-            self.relock(DEFAULTS)
+            self.relock(list(self.targets))
         self.enabled = enabled
 
     def relock(self, addresses):
@@ -36,7 +89,7 @@ class Pickup:
             self.positions.pop(address, None)
 
     def feedback(self, channel, number, value):
-        address = FEEDBACK_ADDRESSES.get((channel, number))
+        address = self.sources.get((channel, number))
         if address is None:
             return
         # A djay reply to an immediately preceding move can arrive after newer CCs.
@@ -48,7 +101,7 @@ class Pickup:
         self.targets[address] = value
 
     def accept(self, address, value):
-        if address not in DEFAULTS:
+        if address not in self.targets:
             return True
         if self.enabled and address not in self.engaged:
             target = self.targets[address]

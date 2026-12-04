@@ -19,6 +19,7 @@ import time
 from mx2_desktop import HOTCUE_MAPPING, UPDATE_PREVIEW, command, open_item, resources, user_state, VERSION
 import mx2_led_colors
 import mx2_options
+from mx2_pickup import mapping_folders
 from mx2_pad_game import DIFFICULTIES, MODES as GAME_MODES, change_score, clear_scores, list_scores, valid_name
 import mx2_sparkle
 import mx2_tray
@@ -363,10 +364,7 @@ class DesktopAPI:
 
     @staticmethod
     def _mapping_folders():
-        folders = [Path.home() / 'Music/djay/MIDI Mappings']
-        if sys.platform == 'darwin':
-            folders.append(Path.home() / 'Library/Containers/com.algoriddim.djay-iphone-free/Data/Music/djay/MIDI Mappings')
-        return folders
+        return mapping_folders()
 
     def remove_mappings(self):
         """Move every installed MX2 mapping out of djay into a dated backup folder (never deletes)."""

@@ -18,7 +18,7 @@ from mx2_runtime_lock import acquire_lock
 import mx2_options
 from mx2_pad_game import PadGame
 import mx2_light_show
-from mx2_pickup import AMOUNT_ADDRESSES, DEFAULTS as PICKUP_ADDRESSES, STEM_ADDRESSES, Pickup
+from mx2_pickup import AMOUNT_ADDRESSES, STEM_ADDRESSES, Pickup
 
 ROOT = Path(__file__).resolve().parent.parent
 STEMS_EQ = 56
@@ -361,7 +361,7 @@ class Router:
         return []
 
     def panic(self):
-        self.pickup.relock(PICKUP_ADDRESSES)
+        self.pickup.relock(list(self.pickup.targets))
         out = []
         for key in list(self.held):
             out += self.release(key)

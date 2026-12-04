@@ -4,6 +4,10 @@
 //   B "MX2 Companion" - Companion's side, opened by the Python transport through WinMM.
 // Prints one JSON line when ready, keeps the pair while stdin stays open, removes it on EOF.
 // Opening side A from two apps breaks the B -> A direction (measured 2026-12-03), hence the split.
+//
+// Adapted from the Windows MIDI probes (windows/midi-probe, windows/loopback-probe) of S4 MK3 Bridge
+// for Djay Pro, https://github.com/jtoronto/S4MK3-HID-MIDI-BRIDGE
+// Copyright (c) 2026 Joseph Toronto, MIT License: see distribution/licenses/MIT-S4MK3-HID-MIDI-BRIDGE.txt.
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using Windows.Devices.Midi2;

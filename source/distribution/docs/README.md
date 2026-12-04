@@ -36,7 +36,7 @@ At the MIX end of CUE MIX, the headphones play the main output. In the middle th
 
 Companion for Windows needs **Windows 11 25H2 or later** (64-bit). It creates the **MX2 for djay** MIDI port itself with the Windows MIDI loopback, so loopMIDI and other virtual MIDI drivers are not needed.
 
-1. Run **MX2-Companion-0.9.1-Windows-amd64-Setup.exe**. It installs Companion for your user account, without administrator rights. The installer is not code-signed: if SmartScreen appears, choose **More info**, then **Run anyway**.
+1. Run **MX2-Companion-0.9.2-Windows-amd64-Setup.exe**. It installs Companion for your user account, without administrator rights. The installer is not code-signed: if SmartScreen appears, choose **More info**, then **Run anyway**.
 2. Connect the MX2 by USB and put it in Native mode (press both SHIFT buttons together once if Companion asks). Windows always uses Native mode.
 3. Open **MX2 Companion** and click **Start connection**.
 4. Next to **djay mapping**, click **Install** and confirm the import in djay. Then quit and reopen djay while the connection keeps running, and select **MX2 for djay** with **Traktor MX2 - Windows RGB** (or **Windows RGB Hot Cue Sync** with Hot Cue color sync).
@@ -81,9 +81,9 @@ Companion supports djay Pro only. The **Stop & quit** action shows progress whil
 
 Windows uses Microsoft Edge WebView2 Runtime for the new interface. Windows 11 includes it. Intel Mac builds remain unvalidated.
 
-## Companion 0.5 interface
+## The Companion window
 
-Use Connection for the three setup steps, Controls for the interactive MX2 photograph, and Audio & help for routing and troubleshooting. Live status stays at the top. If the supplied mapping is already installed, Install djay mapping does not create another copy. Select MX2 for djay inside djay and close its MIDI editor after setup.
+The sidebar opens each page. **Connection** shows the controller, its mode and the bridge, and installs or removes the djay mappings. **Options** changes how the controls and lights behave. **Light show** picks and previews the idle patterns, **LED colors** edits each button's color, **Controls** is the interactive MX2 photo, **Bonus** holds Pad Memory, a game played on the pads, and **Help** covers setup and common problems. If the supplied mapping is already installed, **Install** does not create another copy. Select MX2 for djay inside djay and close its MIDI editor after setup.
 
 If the crossfader follows a jog, quit and reopen djay while Companion keeps the connection running. This happens when the MX2 for djay port appears while djay is already open, for example after starting the connection, reinstalling Companion or importing a mapping: djay then applies jog moves to its crossfader even though Companion sends no crossfader messages. Companion warns you when you start the connection with djay open. If it persists, check MIDI > Options > Crossfader Cutting Mode and turn off the direct Traktor MX2 MIDI connection.
 

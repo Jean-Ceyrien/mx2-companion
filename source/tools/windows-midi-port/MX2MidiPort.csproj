@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Built by distribution/build_desktop.py on Windows. Needs the .NET 10 SDK and the
-       Windows.Devices.Midi2 preview 11 package (fetched and hash-checked by the build). -->
+       Windows.Devices.Midi2 preview 11 package (fetched and hash-checked by the build).
+       Based on windows/midi-probe/S4MidiProbe.csproj from S4 MK3 Bridge for Djay Pro,
+       https://github.com/jtoronto/S4MK3-HID-MIDI-BRIDGE, Copyright (c) 2026 Joseph Toronto, MIT License. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>

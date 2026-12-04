@@ -19,6 +19,11 @@ function applyAppearance(choice = appearance) {
   document.documentElement.dataset.theme = theme;
   applyAppearance.sent = theme;
   api()?.set_chrome?.(theme);  // Windows paints its title bar to match.
+  sendTheme();
+}
+// The control reference lives in an iframe: it follows the window's theme, not only the system one.
+function sendTheme() {
+  document.getElementById('cheat-frame')?.contentWindow?.postMessage({type: 'mx2-theme', theme: document.documentElement.dataset.theme}, '*');
 }
 systemLight.addEventListener('change', () => applyAppearance());
 
@@ -377,7 +382,7 @@ function sendOptions(force = false) {
   sendOptions.last = options;
   $('cheat-frame').contentWindow?.postMessage({type: 'mx2-options', options: JSON.parse(options)}, '*');
 }
-$('cheat-frame').addEventListener('load', () => sendOptions(true));
+$('cheat-frame').addEventListener('load', () => { sendTheme(); sendOptions(true); });
 
 async function poll() {
   if (quitting || polling || !api()) return;

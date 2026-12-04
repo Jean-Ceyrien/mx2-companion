@@ -11,7 +11,16 @@
   --stage:#d3d8de;--stage-line:#bfc5cc;
   --display:'Space Grotesk',Manrope,sans-serif;
 }
-@media screen and (prefers-color-scheme:dark){:root{
+/* Inside Companion the window's Theme setting wins (data-theme); opened on its own, the system decides. */
+:root[data-theme="light"]{color-scheme:light}
+@media screen{:root[data-theme="dark"]{color-scheme:dark;
+  --bg:#0e0f11;--panel:#17181b;--sunken:#1f2125;--hover:#2a2c31;
+  --line:#2a2c31;--line-strong:#3b3e45;
+  --ink:#eef0f2;--muted:#a0a6ae;
+  --accent:#4353ff;--accent-text:#9aa5ff;--accent-soft:#22254d;
+  --stage:#2d3037;--stage-line:#3b3e45;
+}}
+@media screen and (prefers-color-scheme:dark){:root:not([data-theme]){
   --bg:#0e0f11;--panel:#17181b;--sunken:#1f2125;--hover:#2a2c31;
   --line:#2a2c31;--line-strong:#3b3e45;
   --ink:#eef0f2;--muted:#a0a6ae;

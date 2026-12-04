@@ -1,6 +1,9 @@
 """Native controls for reopening a hidden Companion window or quitting it."""
+import ctypes
 import logging
 import sys
+
+from mx2_desktop import resources
 
 
 def install(window, api):
@@ -133,6 +136,10 @@ def windows_tray(window, api, dispatch):
         tray.Icon = icon
         tray.Text = 'MX2 Companion'
         tray.ContextMenu = menu
+        title = MenuItem('MX2 Companion')
+        title.Enabled = False  # A header, like Discord's or Teams' tray menus.
+        menu.MenuItems.Add(title)
+        menu.MenuItems.Add('-')
         open_item = MenuItem('Open MX2 Companion')
         open_item.DefaultItem = True  # Bold, like the double-click action it matches.
         open_item.Click += show
@@ -141,6 +148,12 @@ def windows_tray(window, api, dispatch):
         menu.MenuItems.Add(open_item)
         menu.MenuItems.Add('-')
         menu.MenuItems.Add(quit_item)
+        try:
+            title_icon = menu_bitmap(resources() / 'distribution/ui/app-icon.png')
+            # WinForms may rebuild the native items before each popup, so set the icon every time.
+            menu.Popup += lambda sender, event: set_item_bitmap(menu.Handle, 0, title_icon)
+        except Exception:
+            logging.getLogger(__name__).exception('Could not add the icon to the tray menu')
         tray.DoubleClick += show
         form.FormClosing += closing
         form.FormClosed += dispose
@@ -152,6 +165,66 @@ def windows_tray(window, api, dispatch):
         dispatch(lambda: setattr(tray, 'Visible', visible) if not form.IsDisposed else None)
 
     return Tray(set_visible)
+
+
+def set_item_bitmap(hmenu, position, bitmap):
+    from ctypes import wintypes
+
+    class MENUITEMINFOW(ctypes.Structure):
+        _fields_ = [('cbSize', wintypes.UINT), ('fMask', wintypes.UINT), ('fType', wintypes.UINT),
+                    ('fState', wintypes.UINT), ('wID', wintypes.UINT), ('hSubMenu', wintypes.HMENU),
+                    ('hbmpChecked', wintypes.HBITMAP), ('hbmpUnchecked', wintypes.HBITMAP),
+                    ('dwItemData', ctypes.c_size_t), ('dwTypeData', wintypes.LPWSTR), ('cch', wintypes.UINT),
+                    ('hbmpItem', wintypes.HBITMAP)]
+
+    info = MENUITEMINFOW(cbSize=ctypes.sizeof(MENUITEMINFOW), fMask=0x80, hbmpItem=bitmap)  # MIIM_BITMAP
+    ctypes.windll.user32.SetMenuItemInfoW(wintypes.HMENU(hmenu.ToInt64()), position, True, ctypes.byref(info))
+
+
+def menu_bitmap(path):
+    """A menu item icon: a 32-bit premultiplied DIB, the format Windows menus draw with alpha."""
+    from ctypes import wintypes
+    from System.Drawing import Bitmap, Graphics, Rectangle
+    from System.Drawing.Drawing2D import InterpolationMode
+    from System.Drawing.Imaging import ImageLockMode, PixelFormat
+
+    class BITMAPINFOHEADER(ctypes.Structure):
+        _fields_ = [('biSize', wintypes.DWORD), ('biWidth', wintypes.LONG), ('biHeight', wintypes.LONG),
+                    ('biPlanes', wintypes.WORD), ('biBitCount', wintypes.WORD), ('biCompression', wintypes.DWORD),
+                    ('biSizeImage', wintypes.DWORD), ('biXPelsPerMeter', wintypes.LONG),
+                    ('biYPelsPerMeter', wintypes.LONG), ('biClrUsed', wintypes.DWORD), ('biClrImportant', wintypes.DWORD)]
+
+    user32, gdi32 = ctypes.windll.user32, ctypes.windll.gdi32
+    gdi32.CreateDIBSection.restype = wintypes.HBITMAP
+    gdi32.CreateDIBSection.argtypes = [wintypes.HDC, ctypes.c_void_p, wintypes.UINT,
+                                       ctypes.POINTER(ctypes.c_void_p), wintypes.HANDLE, wintypes.DWORD]
+    size = user32.GetSystemMetrics(49)  # SM_CXSMICON, already scaled for the display.
+
+    source = Bitmap(str(path))
+    scaled = Bitmap(size, size, PixelFormat.Format32bppArgb)
+    graphics = Graphics.FromImage(scaled)
+    graphics.InterpolationMode = InterpolationMode.HighQualityBicubic
+    graphics.DrawImage(source, 0, 0, size, size)
+    graphics.Dispose()
+    source.Dispose()
+    data = scaled.LockBits(Rectangle(0, 0, size, size), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb)
+    try:
+        pixels = bytearray((ctypes.c_ubyte * (size * size * 4)).from_address(data.Scan0.ToInt64()))
+    finally:
+        scaled.UnlockBits(data)
+        scaled.Dispose()
+    for i in range(0, len(pixels), 4):  # BGRA, premultiplied by alpha.
+        alpha = pixels[i + 3]
+        for c in range(i, i + 3):
+            pixels[c] = pixels[c] * alpha // 255
+
+    header = BITMAPINFOHEADER(ctypes.sizeof(BITMAPINFOHEADER), size, -size, 1, 32, 0)  # Top-down, BI_RGB.
+    bits = ctypes.c_void_p()
+    bitmap = gdi32.CreateDIBSection(None, ctypes.byref(header), 0, ctypes.byref(bits), None, 0)
+    if not bitmap:
+        raise ctypes.WinError()
+    ctypes.memmove(bits, bytes(pixels), len(pixels))
+    return bitmap
 
 
 class Tray:

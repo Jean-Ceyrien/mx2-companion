@@ -59,7 +59,8 @@ def build_midi_port(destination, licenses):
     (licenses / 'Windows.Devices.Midi2-and-.NET-runtime-MIT.txt').write_text(
         'MX2MidiPort.exe bundles the Microsoft Windows MIDI Services SDK (Windows.Devices.Midi2 '
         '0.99.92-preview.11), C#/WinRT and the .NET runtime, all under the MIT license.\n'
-        'https://github.com/microsoft/MIDI  https://github.com/microsoft/CsWinRT  https://github.com/dotnet/runtime\n')
+        'https://github.com/microsoft/MIDI  https://github.com/microsoft/CsWinRT  https://github.com/dotnet/runtime\n'
+        'Its source is adapted from S4 MK3 Bridge for Djay Pro (MIT, Joseph Toronto): see MIT-S4MK3-HID-MIDI-BRIDGE.txt.\n')
 
 
 def guide():

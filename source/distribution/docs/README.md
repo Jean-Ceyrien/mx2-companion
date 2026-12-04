@@ -81,9 +81,9 @@ Companion supports djay Pro only. The **Stop & quit** action shows progress whil
 
 Windows uses Microsoft Edge WebView2 Runtime for the new interface. Windows 11 includes it. Intel Mac builds remain unvalidated.
 
-## Companion 0.5 interface
+## The Companion window
 
-Use Connection for the three setup steps, Controls for the interactive MX2 photograph, and Audio & help for routing and troubleshooting. Live status stays at the top. If the supplied mapping is already installed, Install djay mapping does not create another copy. Select MX2 for djay inside djay and close its MIDI editor after setup.
+The sidebar opens each page. **Connection** shows the controller, its mode and the bridge, and installs or removes the djay mappings. **Options** changes how the controls and lights behave. **Light show** picks and previews the idle patterns, **LED colors** edits each button's color, **Controls** is the interactive MX2 photo, **Bonus** holds Pad Memory, a game played on the pads, and **Help** covers setup and common problems. If the supplied mapping is already installed, **Install** does not create another copy. Select MX2 for djay inside djay and close its MIDI editor after setup.
 
 If the crossfader follows a jog, quit and reopen djay while Companion keeps the connection running. This happens when the MX2 for djay port appears while djay is already open, for example after starting the connection, reinstalling Companion or importing a mapping: djay then applies jog moves to its crossfader even though Companion sends no crossfader messages. Companion warns you when you start the connection with djay open. If it persists, check MIDI > Options > Crossfader Cutting Mode and turn off the direct Traktor MX2 MIDI connection.
 

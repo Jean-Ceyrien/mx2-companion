@@ -11,6 +11,9 @@
  </symbol>
  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5L12 4l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></symbol>
  <symbol id="i-show" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol>
+ <symbol id="i-prev" viewBox="0 0 24 24"><path d="M14.5 6 8.5 12l6 6"/></symbol>
+ <symbol id="i-next" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+ <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 7h3.5c2 0 3.2.9 4.3 2.6l2.4 3.8c1.1 1.7 2.3 2.6 4.3 2.6H21M3 17h3.5c1.4 0 2.4-.5 3.3-1.4M13.7 8.4c.9-.9 1.9-1.4 3.3-1.4H21M18 4l3 3-3 3M18 14l3 3-3 3"/></symbol>
  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8" cy="12" r="2.5"/><circle cx="16" cy="12" r="2.5"/></symbol>
  <symbol id="i-pads" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></symbol>
  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
@@ -88,17 +91,37 @@
    <header class="page-head"><div><h1 id="show-title">Light show</h1><p>Plays on the MX2 when the controller sits idle, or right away with SHIFT + MIC. Any control ends it.</p></div></header>
    <div class="show-layout">
     <div class="show-main">
-     <div class="show-stage"><canvas id="show-big" width="1280" height="720" aria-hidden="true"></canvas><span class="show-live" id="show-live" aria-live="polite"></span></div>
-     <div class="show-caption"><b id="studio-name">Shuffle</b><span id="studio-blurb"></span><small id="studio-state">Selected</small></div>
-     <label class="option card-option"><span><b>Play the light show when idle</b><small>Native mode. Turn it off to keep the deck lights still.</small></span><input type="checkbox" role="switch" name="idle_show" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
-     <label class="option card-option"><span><b>Start after</b><small>Time without a press or a knob move.</small></span><select name="idle_minutes" data-option><option value="1">1 minute</option><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select></label>
-     <label class="option card-option"><span><b>Interactive light show</b><small>Use the jogs, pads, FX and CUE buttons while the show plays. The loop knobs set speed and palette.</small></span><input type="checkbox" role="switch" name="interactive_show" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
-     <label class="option card-option"><span><b>Reset jog effects</b><small>Clear the jog trails when the pattern changes or after two seconds without jog input.</small></span><select name="jog_show_reset" data-option data-text><option value="both">Change or idle</option><option value="change">Pattern change</option><option value="idle">After idle</option><option value="off">Keep trails</option></select></label>
-     <label class="option card-option"><span><b>Left jog color</b><small>Trail color for deck A. Cycle follows the jog and the palette knob. Turn BROWSE on the deck during the show to change it.</small></span><select name="jog_color_left" data-option data-text><option value="cycle">Cycle</option><option value="red">Red</option><option value="orange">Orange</option><option value="yellow">Yellow</option><option value="green">Green</option><option value="cyan">Cyan</option><option value="blue">Blue</option><option value="purple">Purple</option><option value="magenta">Magenta</option></select></label>
-     <label class="option card-option"><span><b>Right jog color</b><small>Trail color for deck B. Cycle follows the jog and the palette knob. Turn BROWSE on the deck during the show to change it.</small></span><select name="jog_color_right" data-option data-text><option value="cycle">Cycle</option><option value="red">Red</option><option value="orange">Orange</option><option value="yellow">Yellow</option><option value="green">Green</option><option value="cyan">Cyan</option><option value="blue">Blue</option><option value="purple">Purple</option><option value="magenta">Magenta</option></select></label>
-     <label class="option card-option"><span><b>Show the live pattern name</b><small>Identify the pattern playing on the MX2.</small></span><input type="checkbox" role="switch" name="show_live_indicator" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
+     <div class="show-stage"><canvas id="show-big" width="1280" height="720" aria-hidden="true"></canvas>
+      <button class="show-step" type="button" id="show-prev" aria-label="Previous pattern"><svg aria-hidden="true"><use href="#i-prev"/></svg></button>
+      <button class="show-step show-step-next" type="button" id="show-next" aria-label="Next pattern"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+      <span class="show-count" id="show-count" aria-hidden="true"></span><span class="show-live" id="show-live" aria-live="polite"></span></div>
+     <div class="show-bar">
+      <div class="show-caption"><b id="studio-name">Shuffle</b><span id="studio-blurb"></span></div>
+      <div class="show-pick">
+       <button class="show-choose" type="button" id="show-choose" aria-haspopup="dialog" aria-expanded="false" aria-controls="show-board"><span id="show-choose-name">Shuffle</span><svg aria-hidden="true"><use href="#i-pads"/></svg></button>
+       <button class="show-shuffle" type="button" id="show-shuffle" aria-pressed="false"><svg aria-hidden="true"><use href="#i-shuffle"/></svg>Shuffle</button>
+      </div>
+     </div>
+     <div class="show-board" id="show-board" role="dialog" aria-label="Choose a pattern" hidden>
+      <div class="board-head"><b>Choose a pattern</b><small>Same places as the pads that pick them on the MX2.</small></div>
+      <div class="board-grid" id="show-board-grid"></div>
+     </div>
     </div>
-    <div class="mode-list" id="mode-grid" role="radiogroup" aria-label="Light show mode"></div>
+    <div class="show-settings">
+     <h2>When idle</h2>
+     <div class="group">
+      <label class="option"><span><b>Play when idle</b><small>Turn off to keep the deck lights still.</small></span><input type="checkbox" role="switch" name="idle_show" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
+      <label class="option"><span><b>Start after</b></span><select name="idle_minutes" data-option><option value="1">1 minute</option><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select></label>
+      <label class="option"><span><b>Pattern name on preview</b></span><input type="checkbox" role="switch" name="show_live_indicator" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
+     </div>
+     <h2>While it plays</h2>
+     <div class="group">
+      <label class="option"><span><b>Interactive</b><small>Jogs, pads, FX and CUE play with the show. LOOP MOVE sets the speed.</small></span><input type="checkbox" role="switch" name="interactive_show" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
+      <label class="option"><span><b>LOOP SIZE</b><small>One deck sets the colors, the other the brightness.</small></span><select name="show_loop_size" data-option data-text data-interactive><option value="palette_left">Left colors</option><option value="palette_right">Right colors</option></select></label>
+      <label class="option"><span><b>Clear jog trails</b></span><select name="jog_show_reset" data-option data-text data-interactive><option value="both">Change or idle</option><option value="change">Pattern change</option><option value="idle">After 2 s idle</option><option value="off">Never</option></select></label>
+      <div class="option option-stack"><span><b>Jog colors</b><small>A and B. BROWSE changes them during the show.</small></span><span class="pair"><label>A <select name="jog_color_left" data-option data-text data-interactive><option value="cycle">Cycle</option><option value="red">Red</option><option value="orange">Orange</option><option value="yellow">Yellow</option><option value="green">Green</option><option value="cyan">Cyan</option><option value="blue">Blue</option><option value="purple">Purple</option><option value="magenta">Magenta</option></select></label><label>B <select name="jog_color_right" data-option data-text data-interactive><option value="cycle">Cycle</option><option value="red">Red</option><option value="orange">Orange</option><option value="yellow">Yellow</option><option value="green">Green</option><option value="cyan">Cyan</option><option value="blue">Blue</option><option value="purple">Purple</option><option value="magenta">Magenta</option></select></label></span></div>
+     </div>
+    </div>
    </div>
   </section>
 

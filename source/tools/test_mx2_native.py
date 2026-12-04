@@ -276,6 +276,30 @@ class ColorTests(unittest.TestCase):
         self.assertEqual(router.jog_color_names, ['red', 'purple'])
         self.assertEqual(router.jog_colors, [mx2_light_show.RED, mx2_light_show.PURPLE])
 
+    def test_loop_size_left_sets_palette_right_sets_brightness_and_swaps(self):
+        router = Router({"controls": self.router.profile}, native=True)
+        router.apply_options({'interactive_show': 'on'})
+        self.leds.apply_options({'idle_show': 'on', 'show_mode': 1})
+        router.show_requested = True
+        normal = self.leds.render(router, 1)
+        router.input(0xb0, [18, 65])  # Left: palette.
+        self.assertEqual((router.show_palette, router.show_brightness), (1, 1))
+        router.input(0xb1, [18, 63])
+        router.input(0xb1, [18, 63])  # Right: brightness, stops at low.
+        self.assertEqual((router.show_palette, router.show_brightness), (1, 0))
+        router.show_palette = 0
+        low = self.leds.render(router, 1)
+        self.assertTrue(all(v & 3 == 0 for v in low[:87]))
+        self.assertEqual([bool(v) for v in low[:87]], [bool(v) for v in normal[:87]])  # Same pattern, dimmed.
+        router.input(0xb1, [18, 65]); router.input(0xb1, [18, 65]); router.input(0xb1, [18, 65])
+        self.assertEqual(router.show_brightness, 2)
+        high = self.leds.render(router, 1)
+        self.assertTrue(all(v & 3 == self.leds.level for v in high[:87] if v))
+        router.apply_options({'interactive_show': 'on', 'show_loop_size': 'palette_right'})
+        router.input(0xb0, [18, 63])  # Swapped: left is brightness now.
+        router.input(0xb1, [18, 65])
+        self.assertEqual((router.show_palette, router.show_brightness), (1, 1))
+
     def test_optional_peak_indicator_holds_and_releases(self):
         self.leds.feedback(0xbe, [0, 120])
         self.assertEqual(self.leds.render(self.router, 0)[86], 0)

@@ -126,7 +126,7 @@ class RoutingTests(unittest.TestCase):
         self.router.show_active = True
         self.assertEqual(self.input(0, 17, 65, 0xb0), [])
         self.assertGreater(self.router.show_speed, 1)
-        self.assertEqual(self.input(1, 18, 65, 0xb0), [])
+        self.assertEqual(self.input(0, 18, 65, 0xb0), [])  # Left LOOP SIZE: palette by default.
         self.assertEqual(self.router.show_palette, 1)
         self.assertEqual(self.input(0, 2), [])
         self.assertEqual(self.input(0, 2, 0), [])

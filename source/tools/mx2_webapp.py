@@ -392,8 +392,7 @@ class DesktopAPI:
         self._mapping_opened = False
         if not moved:
             return {'ok': True, 'message': 'No MX2 mapping is installed in djay.'}
-        return {'ok': True, 'message': f'Removed {len(moved)} MX2 mapping(s) from djay (a copy is kept in Companion’s '
-                                       'Removed mappings folder). Quit and reopen djay, then install the mapping again.'}
+        return {'ok': True, 'message': f'Removed {len(moved)} MX2 mapping(s) from djay. Quit and reopen djay, then install it again.'}
 
     def _mapping_name(self):
         if sys.platform == 'win32':

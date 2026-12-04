@@ -60,6 +60,8 @@ class Router:
         self.show_jog_touch = [False, False]
         self.show_speed = 1.0
         self.show_palette = 0
+        self.show_brightness = 1  # 0 low (all dim), 1 normal, 2 high (trails lit too).
+        self.show_loop_size = 'palette_left'
         self.lighting_held = set()
         self.undercarriage_controls = False
         self.under_level = None
@@ -107,6 +109,7 @@ class Router:
         self.interactive_show = self.native and options.get('interactive_show') == 'on'
         self.undercarriage_controls = self.native and options.get('undercarriage_controls') == 'on'
         self.jog_show_reset = options.get('jog_show_reset', 'both')
+        self.show_loop_size = options.get('show_loop_size', 'palette_left')
         self.jog_color_names = [options.get(f'jog_color_{side}', 'cycle') for side in ('left', 'right')]
         preference = (options.get('jog_ring'), options.get('jog_ring_revision'))
         if preference != self.under_preference:
@@ -172,6 +175,8 @@ class Router:
                 self.jog_color_names[channel] = choices[index % len(choices)]
             elif number == 17:
                 self.show_speed = min(3.0, max(0.35, self.show_speed + ticks / 20))
+            elif number == 18 and channel == (1 if self.show_loop_size == 'palette_left' else 0):  # Brightness deck.
+                self.show_brightness = min(2, max(0, self.show_brightness + (1 if ticks > 0 else -1)))
             elif number == 18:
                 self.show_palette = (self.show_palette + ticks) % len(mx2_light_show.RAINBOW)
             else:

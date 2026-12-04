@@ -214,6 +214,8 @@ class NativeLEDs:
                 fixed = len(pixel) > 2  # A chosen jog color ignores the palette knob.
                 if router is not None and router.interactive_show and router.show_palette and color in palette and not fixed:
                     color = palette[(palette.index(color) + router.show_palette) % len(palette)]
+                if router is not None and router.interactive_show and router.show_brightness != 1:
+                    bright = router.show_brightness == 2
                 level = self.level if bright else 0
                 payload[led] = 124 + level if led >= 87 else self.color(color, True, level)  # Meters are white.
         return payload

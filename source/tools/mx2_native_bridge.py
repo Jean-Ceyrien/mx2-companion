@@ -64,9 +64,11 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
     colors_path = state_dir / mx2_led_colors.FILENAME
     show_tuning_path = state_dir / 'light-show-tuning.json'
     try:
-        speed, palette = json.loads(show_tuning_path.read_text())
-        if type(speed) in (int, float) and 0.35 <= speed <= 3.0 and type(palette) is int and 0 <= palette < 8:
-            router.show_speed, router.show_palette = speed, palette
+        speed, palette, *rest = json.loads(show_tuning_path.read_text())
+        brightness = rest[0] if rest else 1  # Older files hold speed and palette only.
+        if (type(speed) in (int, float) and 0.35 <= speed <= 3.0 and type(palette) is int and 0 <= palette < 8
+                and type(brightness) is int and 0 <= brightness <= 2):
+            router.show_speed, router.show_palette, router.show_brightness = speed, palette, brightness
     except (OSError, ValueError, TypeError):
         pass
     options = mx2_options.load(options_path)
@@ -142,7 +144,7 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
         nonlocal options
         previous = None; last_sent = 0; last_status = 0; warned = False; options_stamp = None
         colors_stamp = None
-        saved_tuning = (router.show_speed, router.show_palette)
+        saved_tuning = (router.show_speed, router.show_palette, router.show_brightness)
         last_tuning_write = 0
         previous_controls = None
         while not stopping.wait(0.05):
@@ -162,7 +164,7 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
                     game = router.pad_game
                     controls = (router.active_show_mode, leds.side_meter(router), game.phase,
                                 game.remaining, game.event_number, tuple(game.lit))
-                    tuning = (router.show_speed, router.show_palette)
+                    tuning = (router.show_speed, router.show_palette, router.show_brightness)
                     can_send = ready and connected
                     silent = now - started > 3 and (last_hid is None or now - last_hid > 2)
                 if can_send and (image != previous or now - last_sent > 1):

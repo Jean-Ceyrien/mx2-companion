@@ -23,6 +23,9 @@ CHOICES = {
     'jog_color_left': ('cycle', 'red', 'orange', 'yellow', 'green', 'cyan', 'blue', 'purple', 'magenta'),
     'jog_color_right': ('cycle', 'red', 'orange', 'yellow', 'green', 'cyan', 'blue', 'purple', 'magenta'),
     'show_live_indicator': ('on', 'off'),
+    # Native mode only. LOOP SIZE during the interactive show: one deck sets the palette, the other the
+    # brightness (brightness: idea by cslacks, issue 18). palette_left: left deck palette, right deck brightness.
+    'show_loop_size': ('palette_left', 'palette_right'),
     # Mac. Stems: deck FX buttons/knobs drive stems; FX move to SHIFT (idea by cslacks, issue 3).
     'layout': ('standard', 'stems'),
     'stems_eq': ('off', 'on'),

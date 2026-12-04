@@ -64,6 +64,7 @@ class Pickup:
     def __init__(self):
         self.enabled = False
         self.skip = {CROSSFADER}
+        self.log = None  # Optional callback(dict) for takeover events.
         self.targets = dict(DEFAULTS)
         self.sources = dict(FEEDBACK_ADDRESSES)
         self.positions = {}
@@ -106,6 +107,8 @@ class Pickup:
             return
         if abs(value - self.targets[address]) >= 6:
             self.relock((address,))
+            if self.log:
+                self.log({'event': 'pickup_target', 'address': address, 'value': value})
         self.targets[address] = value
 
     def accept(self, address, value):
@@ -118,6 +121,9 @@ class Pickup:
             if abs(value - target) > 3 and not min(previous, value) <= target <= max(previous, value):
                 return False
             self.engaged.add(address)
+            if self.log:
+                self.log({'event': 'pickup_engaged', 'address': address, 'target': target,
+                          'previous': previous, 'value': value})
         self.targets[address] = value
         self.echoes[address].append((value, time.monotonic() + 0.25))
         return True

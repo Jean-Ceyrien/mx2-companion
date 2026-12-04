@@ -196,10 +196,13 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(self.virtual(self.input(2, 34, 0, 0xb0)), [])  # Pickup: waits for the EQ's 64.
 
     def test_pickup_covers_main_and_optionally_the_crossfader(self):
+        events = []
+        self.router.pickup.log = events.append
         self.router.apply_options({'pickup': 'on'})
         self.assertEqual(self.virtual(self.input(4, 32, 0, 0xb0)), [])  # MAIN waits for djay's full volume.
         self.router.feedback(0xbe, [32, 2])  # djay reports MAIN at 2 on channel 15's feedback channel.
         self.assertEqual(self.virtual(self.input(4, 32, 0, 0xb0)), [[0xbf, 32, 0]])
+        self.assertEqual([e['event'] for e in events], ['pickup_target', 'pickup_engaged'])
         self.assertEqual(self.virtual(self.input(4, 40, 0, 0xb0)), [[0xbf, 40, 0]])  # Crossfader is free by default.
         self.router.apply_options({'pickup': 'on', 'crossfader_pickup': 'on'})
         self.assertEqual(self.virtual(self.input(4, 40, 127, 0xb0)), [])

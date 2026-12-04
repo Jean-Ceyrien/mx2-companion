@@ -79,6 +79,8 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
         with log_lock:
             log.write(json.dumps(row, separators=(',', ':')) + '\n'); log.flush()
 
+    router.pickup.log = record  # Pickup engage/retarget events, to diagnose jumps.
+
     def send(messages):
         with send_lock:
             if proc.stdin.closed:

@@ -364,6 +364,17 @@ class WebAppTests(unittest.TestCase):
         self.assertEqual([p.name for p in installed.iterdir()], ['Traktor MX2 - Other.djayMidiMapping'])
         self.assertEqual(len(list((self.state / 'Removed mappings').glob('*/Traktor MX2 - Old.djayMidiMapping'))), 1)
 
+    def test_install_moves_an_outdated_mapping_with_the_same_name(self):
+        installed = self.root / 'Music/djay/MIDI Mappings'
+        installed.mkdir(parents=True)
+        title = self.api._mapping_name() + '.djayMidiMapping'
+        (installed / title).write_bytes(plistlib.dumps(dict(endpointName='MX2 for djay', controls=[])))
+        (self.root / 'mappings' / title).write_bytes(plistlib.dumps(dict(endpointName='MX2 for djay', controls=[{}])))
+        with patch('mx2_webapp.Path.home', return_value=self.root), patch('mx2_webapp.open_item'):
+            self.assertTrue(self.api.import_mapping()['ok'])
+        self.assertEqual(list(installed.iterdir()), [])  # djay imports the new one under its own name.
+        self.assertEqual(len(list((self.state / 'Removed mappings').glob('*/' + title))), 1)
+
     def test_remove_mappings_moves_only_mx2_files_to_backup(self):
         installed = self.root / 'Music/djay/MIDI Mappings'
         installed.mkdir(parents=True)

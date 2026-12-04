@@ -367,8 +367,9 @@ class DesktopAPI:
             return {'ok': True, 'message': 'The matching mapping is already installed. In djay select MX2 for djay, then close the MIDI editor. No duplicate was imported.'}
         name = self._mapping_name()
         try:
-            # One Companion mapping at a time, so djay never offers a stale one next to it.
-            self._move_mappings(keep=name + '.djayMidiMapping')
+            # One Companion mapping at a time, so djay never offers a stale one next to it. No installed
+            # copy matches (checked above), so a same-named file is outdated too; djay would import ours as "… 1".
+            self._move_mappings()
             target = user_state() / 'Import' / (name + '.djayMidiMapping')
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(resources() / 'mappings' / target.name, target)

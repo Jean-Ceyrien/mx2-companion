@@ -345,7 +345,7 @@ class WebAppTests(unittest.TestCase):
         source = self.root / 'mappings' / title
         source.write_bytes(plistlib.dumps(dict(endpointName='MX2 for djay', controls=[], outputs=[])))
         with patch('mx2_webapp.sys.platform', 'darwin'), patch('mx2_webapp.open_item') as opening, \
-                patch('mx2_webapp.subprocess.Popen') as spawning:
+                patch('mx2_webapp.subprocess.Popen') as spawning, patch('mx2_webapp.djay_running', return_value=False):
             spawning.return_value.poll.return_value = None
             self.assertTrue(self.api.set_connection_mode('midi')['ok'])
             self.assertEqual((self.state / 'connection-mode.txt').read_text(), 'midi\n')
@@ -355,6 +355,15 @@ class WebAppTests(unittest.TestCase):
             self.assertTrue(self.api.start_bridge()['ok'])
             self.assertEqual(spawning.call_args.args[0][-1], '--bridge-worker-midi')
             self.assertFalse(self.api.set_connection_mode('native')['ok'])
+
+    def test_starting_while_djay_is_open_asks_for_a_djay_restart(self):
+        with patch('mx2_webapp.subprocess.Popen') as spawning:
+            spawning.return_value.poll.return_value = None
+            with patch('mx2_webapp.djay_running', return_value=True):
+                self.assertIn('quit and reopen', self.api.start_bridge()['message'])
+            self.api._process = None
+            with patch('mx2_webapp.djay_running', return_value=False):
+                self.assertNotIn('message', self.api.start_bridge())
 
     def test_midi_mode_is_unavailable_on_windows(self):
         with patch('mx2_webapp.sys.platform', 'win32'):

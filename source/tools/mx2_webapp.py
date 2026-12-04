@@ -26,6 +26,17 @@ import mx2_tray
 import mx2_updates
 
 
+
+def djay_running():
+    try:  # Best effort: a failed check must never block the connection.
+        if sys.platform == 'win32':
+            out = subprocess.run(['tasklist', '/FI', 'IMAGENAME eq djayApp.exe', '/NH'], capture_output=True,
+                                 text=True, creationflags=0x08000000, timeout=5).stdout
+            return 'djayApp.exe' in out
+        return subprocess.run(['/usr/bin/pgrep', '-x', 'djay Pro'], capture_output=True, timeout=5).returncode == 0
+    except Exception:
+        return False
+
 class DesktopAPI:
     def __init__(self, monitor=None, installer=None):
         self._monitor = monitor
@@ -302,6 +313,11 @@ class DesktopAPI:
                                                  stderr=self._log, **options)
                 self._started = time.time()
                 self._error = None
+                if djay_running():
+                    # djay binds the MX2 for djay port badly when it appears while djay is open: jog moves then
+                    # reach its crossfader (reproduced on Windows, reported on macOS). A djay restart clears it.
+                    return {'ok': True, 'message': 'djay Pro was already open: quit and reopen it now, '
+                                                   'or the jogs can move its crossfader.'}
                 return {'ok': True}
             except OSError as error:
                 if self._log: self._log.close(); self._log = None

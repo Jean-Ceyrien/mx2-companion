@@ -1,9 +1,6 @@
 """Native controls for reopening a hidden Companion window or quitting it."""
-import ctypes
 import logging
 import sys
-
-from mx2_desktop import resources
 
 
 def install(window, api):
@@ -104,22 +101,24 @@ def mac_tray(window, api, dispatch):
 
 def windows_tray(window, api, dispatch):
     from System.Drawing import Icon
-    # ContextMenu (.NET Framework) is a real Win32 menu: system font, DPI, theme and placement.
-    from System.Windows.Forms import CloseReason, ContextMenu, FormWindowState, MenuItem, NotifyIcon
+    from System.Windows.Forms import CloseReason, FormWindowState, MouseButtons, NotifyIcon
 
     form = window.native
     icon = Icon.ExtractAssociatedIcon(sys.executable)
     tray = NotifyIcon()
-    menu = ContextMenu()
 
-    def show(sender, event):
+    def show(*_):
         window.show()
         if form.WindowState == FormWindowState.Minimized:
             form.WindowState = FormWindowState.Normal
         form.Activate()
 
-    def quit_app(sender, event):
-        api.quit_app()
+    menu = TrayMenu('MX2 Companion', [('Open MX2 Companion', show), None,
+                                      ('Stop connection and quit', lambda: api.quit_app())])
+
+    def clicked(sender, event):
+        if event.Button == MouseButtons.Right:
+            menu.popup()
 
     def closing(sender, event):
         if not event.Cancel and event.CloseReason == CloseReason.UserClosing and api._should_hide_window():
@@ -129,31 +128,13 @@ def windows_tray(window, api, dispatch):
     def dispose(sender=None, event=None):
         tray.Visible = False
         tray.Dispose()
-        menu.Dispose()
+        menu.dispose()
         icon.Dispose()
 
     try:
         tray.Icon = icon
         tray.Text = 'MX2 Companion'
-        tray.ContextMenu = menu
-        title = MenuItem('MX2 Companion')
-        title.Enabled = False  # A header, like Discord's or Teams' tray menus.
-        menu.MenuItems.Add(title)
-        menu.MenuItems.Add('-')
-        open_item = MenuItem('Open MX2 Companion')
-        open_item.DefaultItem = True  # Bold, like the double-click action it matches.
-        open_item.Click += show
-        quit_item = MenuItem('Stop connection and quit')
-        quit_item.Click += quit_app
-        menu.MenuItems.Add(open_item)
-        menu.MenuItems.Add('-')
-        menu.MenuItems.Add(quit_item)
-        try:
-            title_icon = menu_bitmap(resources() / 'distribution/ui/app-icon.png')
-            # WinForms may rebuild the native items before each popup, so set the icon every time.
-            menu.Popup += lambda sender, event: set_item_bitmap(menu.Handle, 0, title_icon)
-        except Exception:
-            logging.getLogger(__name__).exception('Could not add the icon to the tray menu')
+        tray.MouseUp += clicked
         tray.DoubleClick += show
         form.FormClosing += closing
         form.FormClosed += dispose
@@ -167,64 +148,145 @@ def windows_tray(window, api, dispatch):
     return Tray(set_visible)
 
 
-def set_item_bitmap(hmenu, position, bitmap):
-    from ctypes import wintypes
+class TrayMenu:
+    """Windows 11-style tray menu: a grey title, roomy rows, full-width separators and rounded corners.
+    Drawn by hand because a Win32 menu keeps its tight classic metrics."""
+    ROW, SEPARATOR, PAD, INSET, MIN_WIDTH = 36, 9, 4, 16, 232  # Logical pixels.
 
-    class MENUITEMINFOW(ctypes.Structure):
-        _fields_ = [('cbSize', wintypes.UINT), ('fMask', wintypes.UINT), ('fType', wintypes.UINT),
-                    ('fState', wintypes.UINT), ('wID', wintypes.UINT), ('hSubMenu', wintypes.HMENU),
-                    ('hbmpChecked', wintypes.HBITMAP), ('hbmpUnchecked', wintypes.HBITMAP),
-                    ('dwItemData', ctypes.c_size_t), ('dwTypeData', wintypes.LPWSTR), ('cch', wintypes.UINT),
-                    ('hbmpItem', wintypes.HBITMAP)]
+    def __init__(self, title, items):
+        import clr
+        import ctypes
+        from System.Drawing import Font, Size
+        from System.Reflection import BindingFlags
+        from System.Windows.Forms import Control, Form, FormBorderStyle, FormStartPosition, Keys, TextRenderer
 
-    info = MENUITEMINFOW(cbSize=ctypes.sizeof(MENUITEMINFOW), fMask=0x80, hbmpItem=bitmap)  # MIIM_BITMAP
-    ctypes.windll.user32.SetMenuItemInfoW(wintypes.HMENU(hmenu.ToInt64()), position, True, ctypes.byref(info))
+        self.title, self.items, self.hover = title, items, None
+        self.scale = ctypes.windll.user32.GetDpiForSystem() / 96  # ponytail: system DPI; per-monitor if needed.
+        self.font = Font('Segoe UI Variable Text', 10.5)
+        if self.font.Name != 'Segoe UI Variable Text':  # Windows 10 has no Variable font.
+            self.font = Font('Segoe UI', 10.5)
+        form = self.form = Form()
+        form.FormBorderStyle = getattr(FormBorderStyle, 'None')  # 'None' is a Python keyword.
+        form.ShowInTaskbar = False
+        form.TopMost = True
+        form.StartPosition = FormStartPosition.Manual
+        form.KeyPreview = True
+        clr.GetClrType(Control).GetProperty('DoubleBuffered', BindingFlags.Instance | BindingFlags.NonPublic) \
+            .SetValue(form, True)  # No flicker on hover.
+        texts = [title] + [item[0] for item in items if item]
+        width = max(TextRenderer.MeasureText(text, self.font).Width for text in texts) + self.px(self.INSET * 2 + 24)
+        self.rows = []  # (top, height, index into items or None for title/separator)
+        y = self.px(self.PAD)
+        for index, item in enumerate([None] + [None] + items):
+            if index == 0:
+                self.rows.append((y, self.px(self.ROW), 'title')); y += self.px(self.ROW)
+            elif index == 1 or item is None:
+                self.rows.append((y, self.px(self.SEPARATOR), 'separator')); y += self.px(self.SEPARATOR)
+            else:
+                self.rows.append((y, self.px(self.ROW), index - 2)); y += self.px(self.ROW)
+        form.ClientSize = Size(max(width, self.px(self.MIN_WIDTH)), y + self.px(self.PAD))
+        form.Paint += self.paint
+        form.MouseMove += lambda sender, event: self.set_hover(self.row_at(event.Y))
+        form.MouseLeave += lambda sender, event: self.set_hover(None)
+        form.MouseUp += lambda sender, event: self.choose(self.row_at(event.Y))
+        form.Deactivate += lambda sender, event: form.Hide()
+        form.KeyDown += self.key
+        self.keys = Keys
+        # Windows 11 rounds the corners and adds its border and shadow (DWMWA_WINDOW_CORNER_PREFERENCE = round).
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(form.Handle.ToInt64(), 33, ctypes.byref(ctypes.c_int(2)), 4)
 
+    def px(self, value):
+        return round(value * self.scale)
 
-def menu_bitmap(path):
-    """A menu item icon: a 32-bit premultiplied DIB, the format Windows menus draw with alpha."""
-    from ctypes import wintypes
-    from System.Drawing import Bitmap, Graphics, Rectangle
-    from System.Drawing.Drawing2D import InterpolationMode
-    from System.Drawing.Imaging import ImageLockMode, PixelFormat
+    def dark(self):
+        import winreg
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                                r'Software\Microsoft\Windows\CurrentVersion\Themes\Personalize') as key:
+                return winreg.QueryValueEx(key, 'AppsUseLightTheme')[0] == 0
+        except OSError:
+            return False
 
-    class BITMAPINFOHEADER(ctypes.Structure):
-        _fields_ = [('biSize', wintypes.DWORD), ('biWidth', wintypes.LONG), ('biHeight', wintypes.LONG),
-                    ('biPlanes', wintypes.WORD), ('biBitCount', wintypes.WORD), ('biCompression', wintypes.DWORD),
-                    ('biSizeImage', wintypes.DWORD), ('biXPelsPerMeter', wintypes.LONG),
-                    ('biYPelsPerMeter', wintypes.LONG), ('biClrUsed', wintypes.DWORD), ('biClrImportant', wintypes.DWORD)]
+    def popup(self):
+        import ctypes
+        from System.Drawing import Color, Point
+        from System.Windows.Forms import Cursor, Screen
+        self.colors = ({'back': Color.FromArgb(44, 44, 44), 'text': Color.FromArgb(255, 255, 255),
+                        'title': Color.FromArgb(157, 157, 157), 'line': Color.FromArgb(61, 61, 61),
+                        'hover': Color.FromArgb(56, 56, 56)} if self.dark() else
+                       {'back': Color.FromArgb(249, 249, 249), 'text': Color.FromArgb(26, 26, 26),
+                        'title': Color.FromArgb(112, 112, 112), 'line': Color.FromArgb(229, 229, 229),
+                        'hover': Color.FromArgb(234, 234, 234)})
+        self.form.BackColor = self.colors['back']
+        self.hover = None
+        cursor, area = Cursor.Position, Screen.FromPoint(Cursor.Position).WorkingArea
+        size = self.form.Size
+        # Like a tray menu: above and to the left of the pointer, kept on screen.
+        x = min(max(cursor.X - size.Width, area.Left), area.Right - size.Width)
+        y = cursor.Y - size.Height if cursor.Y - size.Height >= area.Top else cursor.Y
+        self.form.Location = Point(x, min(y, area.Bottom - size.Height))
+        self.form.Show()
+        ctypes.windll.user32.SetForegroundWindow(self.form.Handle.ToInt64())  # So clicking elsewhere closes it.
+        self.form.Activate()
 
-    user32, gdi32 = ctypes.windll.user32, ctypes.windll.gdi32
-    gdi32.CreateDIBSection.restype = wintypes.HBITMAP
-    gdi32.CreateDIBSection.argtypes = [wintypes.HDC, ctypes.c_void_p, wintypes.UINT,
-                                       ctypes.POINTER(ctypes.c_void_p), wintypes.HANDLE, wintypes.DWORD]
-    size = user32.GetSystemMetrics(49)  # SM_CXSMICON, already scaled for the display.
+    def row_at(self, y):
+        for top, height, kind in self.rows:
+            if top <= y < top + height and isinstance(kind, int):
+                return kind
+        return None
 
-    source = Bitmap(str(path))
-    scaled = Bitmap(size, size, PixelFormat.Format32bppArgb)
-    graphics = Graphics.FromImage(scaled)
-    graphics.InterpolationMode = InterpolationMode.HighQualityBicubic
-    graphics.DrawImage(source, 0, 0, size, size)
-    graphics.Dispose()
-    source.Dispose()
-    data = scaled.LockBits(Rectangle(0, 0, size, size), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb)
-    try:
-        pixels = bytearray((ctypes.c_ubyte * (size * size * 4)).from_address(data.Scan0.ToInt64()))
-    finally:
-        scaled.UnlockBits(data)
-        scaled.Dispose()
-    for i in range(0, len(pixels), 4):  # BGRA, premultiplied by alpha.
-        alpha = pixels[i + 3]
-        for c in range(i, i + 3):
-            pixels[c] = pixels[c] * alpha // 255
+    def set_hover(self, index):
+        if index != self.hover:
+            self.hover = index
+            self.form.Invalidate()
 
-    header = BITMAPINFOHEADER(ctypes.sizeof(BITMAPINFOHEADER), size, -size, 1, 32, 0)  # Top-down, BI_RGB.
-    bits = ctypes.c_void_p()
-    bitmap = gdi32.CreateDIBSection(None, ctypes.byref(header), 0, ctypes.byref(bits), None, 0)
-    if not bitmap:
-        raise ctypes.WinError()
-    ctypes.memmove(bits, bytes(pixels), len(pixels))
-    return bitmap
+    def choose(self, index):
+        if index is not None:
+            self.form.Hide()
+            self.items[index][1]()
+
+    def key(self, sender, event):
+        choices = [i for i, item in enumerate(self.items) if item]
+        if event.KeyCode == self.keys.Escape:
+            self.form.Hide()
+        elif event.KeyCode in (self.keys.Down, self.keys.Up):
+            step = 1 if event.KeyCode == self.keys.Down else -1
+            position = choices.index(self.hover) + step if self.hover in choices else (0 if step > 0 else -1)
+            self.set_hover(choices[position % len(choices)])
+        elif event.KeyCode == self.keys.Enter:
+            self.choose(self.hover)
+
+    def paint(self, sender, event):
+        from System.Drawing import Rectangle, SolidBrush, Pen
+        from System.Drawing.Drawing2D import GraphicsPath, SmoothingMode
+        from System.Windows.Forms import TextFormatFlags, TextRenderer
+        g, width, inset = event.Graphics, self.form.ClientSize.Width, self.px(self.INSET)
+        flags = TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPrefix
+        for top, height, kind in self.rows:
+            if kind == 'separator':
+                with Pen(self.colors['line'], max(1, self.px(1))) as pen:
+                    g.DrawLine(pen, 0, top + height // 2, width, top + height // 2)
+                continue
+            if kind == self.hover:
+                g.SmoothingMode = SmoothingMode.AntiAlias
+                left, radius = self.px(self.PAD), self.px(4) * 2
+                path = GraphicsPath()
+                box = Rectangle(left, top, width - left * 2, height)
+                path.AddArc(box.Left, box.Top, radius, radius, 180, 90)
+                path.AddArc(box.Right - radius, box.Top, radius, radius, 270, 90)
+                path.AddArc(box.Right - radius, box.Bottom - radius, radius, radius, 0, 90)
+                path.AddArc(box.Left, box.Bottom - radius, radius, radius, 90, 90)
+                path.CloseFigure()
+                with SolidBrush(self.colors['hover']) as brush:
+                    g.FillPath(brush, path)
+                path.Dispose()
+            text = self.title if kind == 'title' else self.items[kind][0]
+            color = self.colors['title'] if kind == 'title' else self.colors['text']
+            TextRenderer.DrawText(g, text, self.font, Rectangle(inset, top, width - inset * 2, height), color, flags)
+
+    def dispose(self):
+        self.form.Dispose()
+        self.font.Dispose()
 
 
 class Tray:

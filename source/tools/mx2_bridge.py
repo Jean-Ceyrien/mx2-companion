@@ -41,6 +41,7 @@ class Router:
         self.fx_mode = 4  # Filter
         self.stems = False  # Stems layout: deck FX buttons/knobs 1-4 drive djay's stems instead.
         self.stems_eq = False
+        self.fixed_eq = False  # Option: HIGH/MID/LOW drive the deck EQ (CC 52-54), not djay's EQ/N mixer knobs.
         self.fx_kill_held = set()
         self.shift_wetdry = False  # Option: SHIFT + FX knobs 2-4 set each FX's own wet/dry.
         self.library_swapped = False  # Option: knob push = panels, ▶ = load, VIEW = preview.
@@ -106,7 +107,9 @@ class Router:
 
     def apply_options(self, options):
         self.pickup.set_enabled(options.get('pickup') == 'on')
+        self.pickup.set_crossfader(options.get('crossfader_pickup') == 'on')
         self.shift_wetdry = options.get('shift_knobs') == 'wetdry'
+        self.fixed_eq = options.get('mixer_eq') == 'fixed'
         self.library_swapped = options.get('library_buttons') == 'swapped'
         self.interactive_show = self.native and options.get('interactive_show') == 'on'
         self.undercarriage_controls = self.native and options.get('undercarriage_controls') == 'on'
@@ -281,6 +284,8 @@ class Router:
                 dest_channel = d  # SHIFT + 2-4 turn FX 1-3 on/off (stems took the normal layer).
         elif channel in (2, 3):
             dest_channel, dest_number = channel + 2, number
+            if self.fixed_eq and not note and 33 <= number <= 35:
+                dest_number = number + 19
             if self.stems_eq and self.fx_mode == 3:
                 if not note and number == 36:
                     return []

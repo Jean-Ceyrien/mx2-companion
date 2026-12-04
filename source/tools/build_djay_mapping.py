@@ -98,6 +98,10 @@ def build():
         for cc, target in [(32, deck+'.gain'), (33, deck+'.highEQ'), (34, deck+'.midEQ'),
                            (35, deck+'.lowEQ'), (40, f'mixer.lineVolume{side + 1}'), (36, deck+'.filter')]:
             add(strip, cc, target, cc=True)
+        # Option "Mixer EQ stays EQ": djay's highEQ/midEQ/lowEQ follow the mixer's EQ/N selector, while
+        # equalizerEQ* address the deck's EQ itself. The bridge sends HIGH/MID/LOW here when it is on.
+        for cc, band in ((52, 'High'), (53, 'Mid'), (54, 'Low')):
+            add(strip, cc, deck+f'.equalizerEQ{band}', cc=True)
         add(strip, 0, deck+'.fx1Enabled')
         add(strip, 1, deck+'.fx2Enabled')
         add(strip, 3, f'mixer.monitorActive{side + 1}')

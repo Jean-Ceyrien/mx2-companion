@@ -186,6 +186,26 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(self.virtual(self.input(0, 32, 127, 0xb0)), [])
         self.assertEqual(self.virtual(self.input(0, 33, 0, 0xb0)), [[0xb0, 33, 0]])  # No pickupMode.
 
+    def test_fixed_mixer_eq_sends_high_mid_low_to_the_deck_eq(self):
+        self.assertEqual(self.virtual(self.input(2, 33, 127, 0xb0)), [[0xb4, 33, 127]])  # Follows djay's EQ/N.
+        self.router.apply_options({'mixer_eq': 'fixed'})
+        for number, dest in ((33, 52), (34, 53), (35, 54)):
+            self.assertEqual(self.virtual(self.input(3, number, 127, 0xb0)), [[0xb5, dest, 127]])
+        self.assertEqual(self.virtual(self.input(2, 32, 127, 0xb0)), [[0xb4, 32, 127]])  # GAIN is unchanged.
+        self.router.apply_options({'mixer_eq': 'fixed', 'pickup': 'on'})
+        self.assertEqual(self.virtual(self.input(2, 34, 0, 0xb0)), [])  # Pickup: waits for the EQ's 64.
+
+    def test_pickup_covers_main_and_optionally_the_crossfader(self):
+        self.router.apply_options({'pickup': 'on'})
+        self.assertEqual(self.virtual(self.input(4, 32, 0, 0xb0)), [])  # MAIN waits for djay's full volume.
+        self.router.feedback(0xbe, [32, 2])  # djay reports MAIN at 2 on channel 15's feedback channel.
+        self.assertEqual(self.virtual(self.input(4, 32, 0, 0xb0)), [[0xbf, 32, 0]])
+        self.assertEqual(self.virtual(self.input(4, 40, 0, 0xb0)), [[0xbf, 40, 0]])  # Crossfader is free by default.
+        self.router.apply_options({'pickup': 'on', 'crossfader_pickup': 'on'})
+        self.assertEqual(self.virtual(self.input(4, 40, 127, 0xb0)), [])
+        self.router.feedback(0xbe, [40, 125])
+        self.assertEqual(self.virtual(self.input(4, 40, 127, 0xb0)), [[0xbf, 40, 127]])
+
     def test_panic_releases_all_notes(self):
         self.input(0, 28)
         self.input(1, 33)

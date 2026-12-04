@@ -42,6 +42,8 @@ CHOICES = {
     'appearance': ('system', 'dark', 'light'),
     'run_in_background': ('off', 'on'),
     'pickup': ('off', 'on'),
+    'crossfader_pickup': ('off', 'on'),
+    'mixer_eq': ('follow', 'fixed'),  # fixed: HIGH/MID/LOW stay on the EQ when djay's mixer shows Neural Mix.
     # Native mode only. Minutes without a press or knob move before the idle light show starts.
     'idle_minutes': (10, 1, 2, 5, 15, 30, 60),
     'show_mode': tuple(range(len(mx2_light_show.MODES) + 1)),  # 0 = shuffle, then mx2_light_show.MODES

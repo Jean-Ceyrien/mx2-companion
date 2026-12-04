@@ -11,8 +11,10 @@ DEFAULTS = {(deck, number): 127 for deck in (0, 1) for number in range(48, 52)}
 DEFAULTS.update({(deck, number): 64 for deck in (0, 1) for number in range(56, 60)})
 DEFAULTS.update({(strip, number): value for strip in (4, 5) for number, value in
                  ((32, 64), (33, 64), (34, 64), (35, 64), (36, 64), (37, 127), (38, 127), (39, 127),
-                  (40, 127), (49, 64), (50, 64), (51, 64))})
-FEEDBACK_CHANNELS = {0: 10, 1: 11, 4: 12, 5: 13}
+                  (40, 127), (49, 64), (50, 64), (51, 64), (52, 64), (53, 64), (54, 64))})
+CROSSFADER = (15, 40)
+DEFAULTS.update({(15, 32): 127, CROSSFADER: 64})  # MAIN volume, crossfader (only with its own option).
+FEEDBACK_CHANNELS = {0: 10, 1: 11, 4: 12, 5: 13, 15: 14}
 FEEDBACK_ADDRESSES = {(FEEDBACK_CHANNELS[channel], number): (channel, number)
                       for channel, number in DEFAULTS}
 AMOUNT_ADDRESSES = frozenset((strip, number) for strip in (4, 5)
@@ -61,6 +63,7 @@ def custom_controls(folders=None):
 class Pickup:
     def __init__(self):
         self.enabled = False
+        self.skip = {CROSSFADER}
         self.targets = dict(DEFAULTS)
         self.sources = dict(FEEDBACK_ADDRESSES)
         self.positions = {}
@@ -83,6 +86,11 @@ class Pickup:
             self.relock(list(self.targets))
         self.enabled = enabled
 
+    def set_crossfader(self, on):
+        if on == (CROSSFADER in self.skip):
+            self.relock((CROSSFADER,))
+        self.skip = set() if on else {CROSSFADER}
+
     def relock(self, addresses):
         for address in addresses:
             self.engaged.discard(address)
@@ -101,7 +109,7 @@ class Pickup:
         self.targets[address] = value
 
     def accept(self, address, value):
-        if address not in self.targets:
+        if address not in self.targets or address in self.skip:
             return True
         if self.enabled and address not in self.engaged:
             target = self.targets[address]

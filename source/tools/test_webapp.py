@@ -83,6 +83,20 @@ class WebAppTests(unittest.TestCase):
         status.update(overrides)
         (self.state / 'bridge-status.json').write_text(json.dumps(status))
 
+    def test_exited_bridge_shows_its_own_transport_error(self):
+        process = self.process()
+        process.poll.return_value = process.returncode = 2
+        self.write_status(running=False, ready=False, error='Virtual MIDI port missing.')
+        state = self.api.get_state()
+        self.assertFalse(state['bridge']['running'])
+        self.assertEqual(state['error'], 'Virtual MIDI port missing.')
+
+    def test_exited_bridge_ignores_another_process_report(self):
+        process = self.process()
+        process.poll.return_value = process.returncode = 2
+        self.write_status(pid=1, running=False, error='Old failure.')
+        self.assertNotEqual(self.api.get_state()['error'], 'Old failure.')
+
     def test_native_install_waits_for_the_bridge_and_reserves_the_connection(self):
         busy = threading.Event()
         installer = SimpleNamespace(busy=busy, automatic=False, check=Mock(side_effect=busy.set))
@@ -152,7 +166,7 @@ class WebAppTests(unittest.TestCase):
         self.assertEqual(state['update'], {'status': 'unavailable', 'manual': True})
         self.assertIsNone(state['error'])
 
-    def test_hotcue_checkbox_selects_mapping_only_in_native_on_mac(self):
+    def test_hotcue_checkbox_selects_mapping_in_native_mode(self):
         original = 'Traktor MX2 - Native RGB'
         sync = 'Traktor MX2 - Native RGB Hot Cue Sync'
         with patch('mx2_webapp.sys.platform', 'darwin'):
@@ -168,7 +182,9 @@ class WebAppTests(unittest.TestCase):
             self.assertTrue(self.api.set_connection_mode('native')['ok'])
             self.assertEqual(self.api.get_state()['mapping']['name'], sync)
         with patch('mx2_webapp.sys.platform', 'win32'):
-            self.assertFalse(self.api.get_state()['hotcue_sync_available'])
+            self.assertTrue(self.api.get_state()['hotcue_sync_available'])
+            self.assertEqual(self.api.get_state()['mapping']['name'], 'Traktor MX2 - Windows RGB Hot Cue Sync')
+            self.assertTrue(self.api.set_option('hotcue_sync', 'off')['ok'])
             self.assertEqual(self.api.get_state()['mapping']['name'], 'Traktor MX2 - Windows RGB')
 
     def test_open_target_only_opens_djay(self):
@@ -178,6 +194,17 @@ class WebAppTests(unittest.TestCase):
             self.assertTrue(self.api.open_target()['ok'])
         opening.assert_called_once_with(Path('/Applications/djay Pro.app'))
         self.assertNotIn('target', self.api.get_state())
+
+    def test_open_target_launches_djay_store_app_on_windows(self):
+        found = SimpleNamespace(stdout='59BEBC1A.djay_e3tqh12mt5rj6!App\r\n')
+        with patch('mx2_webapp.sys.platform', 'win32'), \
+                patch('mx2_webapp.subprocess.run', return_value=found), \
+                patch('mx2_webapp.subprocess.Popen') as launching:
+            self.assertTrue(self.api.open_target()['ok'])
+        launching.assert_called_once_with(['explorer.exe', 'shell:AppsFolder\\59BEBC1A.djay_e3tqh12mt5rj6!App'])
+        with patch('mx2_webapp.sys.platform', 'win32'), \
+                patch('mx2_webapp.subprocess.run', return_value=SimpleNamespace(stdout='')):
+            self.assertIn('Microsoft Store', self.api.open_target()['message'])
 
     def test_background_option_preserves_the_connection_until_explicit_quit(self):
         process = self.process()
@@ -312,7 +339,7 @@ class WebAppTests(unittest.TestCase):
             self.assertTrue(self.api.get_state()['mapping_opened'])
 
     def test_matching_installed_mapping_does_not_reimport(self):
-        title = 'Traktor MX2 - Native RGB.djayMidiMapping'
+        title = self.api._mapping_name() + '.djayMidiMapping'
         source = self.root / 'mappings' / title
         mapping = dict(endpointName='MX2 for djay', controls=[dict(keyPath='mixer.crossfade')], outputs=[])
         source.write_bytes(plistlib.dumps(mapping))
@@ -323,6 +350,30 @@ class WebAppTests(unittest.TestCase):
             self.assertTrue(self.api.mapping_status()['installed'])
             self.assertTrue(self.api.import_mapping()['ok'])
             opening.assert_not_called()
+
+    def test_install_replaces_other_companion_mappings(self):
+        installed = self.root / 'Music/djay/MIDI Mappings'
+        installed.mkdir(parents=True)
+        for name, endpoint in (('Traktor MX2 - Old', 'MX2 for djay'), ('Traktor MX2 - Other', 'Traktor MX2')):
+            (installed / (name + '.djayMidiMapping')).write_bytes(plistlib.dumps(dict(endpointName=endpoint)))
+        (self.root / 'mappings' / (self.api._mapping_name() + '.djayMidiMapping')).write_bytes(b'new mapping')
+        with patch('mx2_webapp.Path.home', return_value=self.root), patch('mx2_webapp.open_item'):
+            result = self.api.import_mapping()
+        self.assertTrue(result['ok'])
+        self.assertIn(self.api._mapping_name(), result['message'])
+        self.assertEqual([p.name for p in installed.iterdir()], ['Traktor MX2 - Other.djayMidiMapping'])
+        self.assertEqual(len(list((self.state / 'Removed mappings').glob('*/Traktor MX2 - Old.djayMidiMapping'))), 1)
+
+    def test_install_moves_an_outdated_mapping_with_the_same_name(self):
+        installed = self.root / 'Music/djay/MIDI Mappings'
+        installed.mkdir(parents=True)
+        title = self.api._mapping_name() + '.djayMidiMapping'
+        (installed / title).write_bytes(plistlib.dumps(dict(endpointName='MX2 for djay', controls=[])))
+        (self.root / 'mappings' / title).write_bytes(plistlib.dumps(dict(endpointName='MX2 for djay', controls=[{}])))
+        with patch('mx2_webapp.Path.home', return_value=self.root), patch('mx2_webapp.open_item'):
+            self.assertTrue(self.api.import_mapping()['ok'])
+        self.assertEqual(list(installed.iterdir()), [])  # djay imports the new one under its own name.
+        self.assertEqual(len(list((self.state / 'Removed mappings').glob('*/' + title))), 1)
 
     def test_remove_mappings_moves_only_mx2_files_to_backup(self):
         installed = self.root / 'Music/djay/MIDI Mappings'

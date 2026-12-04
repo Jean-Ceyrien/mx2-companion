@@ -2,8 +2,10 @@
 """Windows HID/MIDI transport for the MX2 native bridge (hardware validation pending).
 
 Dependencies: hidapi (imports as hid), mido, python-rtmidi.
-Create one loopMIDI port first: MX2 for djay. Configure
-MX2_MIDI_TO_DJAY / MX2_MIDI_FROM_DJAY to override these exact base names.
+The packaged app creates the MX2 for djay port itself with tools/mx2-midi-port/MX2MidiPort.exe
+(built-in Windows MIDI Services loopback; djay uses side "MX2 for djay", this transport uses
+side "MX2 Companion"). Without the helper, or when MX2_MIDI_TO_DJAY / MX2_MIDI_FROM_DJAY are
+set, it opens those exact base names instead (loopMIDI, LoopBe...).
 Windows mapping outputs must exclusively use zero-based channels 10..14.
 Those channels are filtered as feedback; own input messages on 0..9,15 are ignored.
 All HID operations run on one worker; there are no firmware or mode writes.
@@ -12,11 +14,54 @@ import json
 import os
 import re
 import signal
+import subprocess
 import sys
 import threading
 import time
+from pathlib import Path
 
 VENDOR, PRODUCT = 0x17CC, 0x2420
+
+
+def midi_port_helper():
+    base = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent.parent))
+    return base / 'tools' / 'mx2-midi-port' / 'MX2MidiPort.exe'
+
+
+class WindowsMidiPort:
+    """Owns the built-in loopback pair through MX2MidiPort.exe; closing its stdin removes the pair."""
+    def __init__(self, path, popen=subprocess.Popen):
+        self.path, self.popen, self.process = path, popen, None
+
+    def start(self):
+        self.process = self.popen([str(self.path)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                  stderr=subprocess.DEVNULL, text=True, encoding='utf-8',
+                                  creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        # The helper always answers with one line (ready or error) within its own 15 s limit.
+        line = self.process.stdout.readline()
+        try:
+            row = json.loads(line)
+        except ValueError:
+            row = {}
+        if row.get('event') != 'ready':
+            self.close()
+            message = (row.get('data') or {}).get('message') or 'MX2MidiPort.exe exited without creating the port.'
+            if 'Service call failed' in message or 'Could not remove the MIDI port' in message:
+                # Windows MIDI Services preview: reconnecting the MX2 while the port exists wedges midisrv until reboot.
+                raise RuntimeError('Windows MIDI stopped responding after the MX2 was reconnected. '
+                                   'Restart Windows, then start the connection again.')
+            raise RuntimeError('Could not create the MX2 for djay MIDI port: ' + message)
+        return row['data']['companion']
+
+    def close(self):
+        if self.process is None:
+            return
+        process, self.process = self.process, None
+        try:
+            process.stdin.close()
+            process.wait(timeout=10)
+        except (OSError, subprocess.TimeoutExpired):
+            process.kill()
 
 
 def parse_command(line):
@@ -51,7 +96,7 @@ def resolve_port(requested, names):
         return requested
     matches = [n for n in names if re.fullmatch(re.escape(requested) + r' \d+', n)]
     if len(matches) != 1:
-        raise ValueError(f'Expected one MIDI port named {requested!r}; start loopMIDI and create the configured port')
+        raise ValueError(f'Expected one virtual MIDI port named {requested!r}. Create or enable it in your Windows MIDI loopback tool, then start the bridge again.')
     return matches[0]
 
 
@@ -283,7 +328,7 @@ def main():
         with output_lock:
             print(json.dumps(dict(values, event=event, monotonic_ns=time.monotonic_ns())), flush=True)
 
-    transport = None
+    transport = port = None
     try:
         import hid
         if '--observe' in sys.argv:
@@ -297,9 +342,14 @@ def main():
         else:
             import mido
             mido.set_backend('mido.backends.rtmidi')
-            transport = Transport(hid, mido, emit,
-                                  os.environ.get('MX2_MIDI_TO_DJAY', 'MX2 for djay'),
-                                  os.environ.get('MX2_MIDI_FROM_DJAY', 'MX2 for djay'))
+            to_djay = os.environ.get('MX2_MIDI_TO_DJAY')
+            from_djay = os.environ.get('MX2_MIDI_FROM_DJAY')
+            helper = midi_port_helper()
+            if sys.platform == 'win32' and not (to_djay or from_djay) and helper.is_file():
+                port = WindowsMidiPort(helper)
+                to_djay = from_djay = port.start()
+                emit('midi_port_created', djay='MX2 for djay', companion=to_djay)
+            transport = Transport(hid, mido, emit, to_djay or 'MX2 for djay', from_djay or 'MX2 for djay')
         transport.start()
         for number in (signal.SIGINT, signal.SIGTERM):
             signal.signal(number, lambda *_: sys.exit(0))
@@ -312,6 +362,8 @@ def main():
     finally:
         if transport is not None:
             transport.close()
+        if port is not None:
+            port.close()
         emit('stopped', reason='input_closed_or_exit')
 
 

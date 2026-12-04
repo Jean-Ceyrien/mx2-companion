@@ -16,7 +16,7 @@ import sys
 import threading
 import time
 
-from mx2_desktop import HOTCUE_MAPPING, UPDATE_PREVIEW, command, open_item, resources, user_state, VERSION
+from mx2_desktop import HOTCUE_MAPPING, WINDOWS_HOTCUE_MAPPING, UPDATE_PREVIEW, command, open_item, resources, user_state, VERSION
 import mx2_led_colors
 import mx2_options
 from mx2_pickup import mapping_folders
@@ -62,29 +62,29 @@ class DesktopAPI:
         with self._lock:
             process = self._process
             alive = process is not None and process.poll() is None
+            report = {}
+            if process is not None:
+                try:
+                    state = json.loads((user_state() / 'bridge-status.json').read_text())
+                    if state.get('pid') == process.pid and state.get('updated_unix_time', 0) >= self._started:
+                        report = state
+                except (OSError, ValueError):
+                    pass
             if process is not None and not alive:
                 if process.returncode:
-                    self._error = 'The bridge stopped. Close any other MX2 bridge and try again.'
+                    self._error = report.get('error') or 'The bridge stopped. Close any other MX2 bridge and try again.'
                 self._process = None
                 if self._log:
                     self._log.close(); self._log = None
             hardware = self._monitor.snapshot() if self._monitor else {
                 'running': False, 'connected': False, 'mode': 'unknown', 'error': 'Device monitor is unavailable.'}
             bridge = {}
-            if alive:
-                try:
-                    state = json.loads((user_state() / 'bridge-status.json').read_text())
-                    if (state.get('pid') == process.pid and state.get('running')
-                            and state.get('updated_unix_time', 0) >= self._started
-                            and 0 <= time.time() - state['updated_unix_time'] < 4):
-                        bridge = state
-                        bridge['fresh'] = time.time() - state['updated_unix_time'] < 4
-                        if bridge['fresh'] and bridge.get('hid_connected'):
-                            hardware['connected'] = True
-                            if bridge.get('native_mode_confirmed'):
-                                hardware.update(mode='native', stale=False, last_observed_mode='native')
-                except (OSError, ValueError, KeyError):
-                    pass
+            if alive and report.get('running') and 0 <= time.time() - report['updated_unix_time'] < 4:
+                bridge = dict(report, fresh=True)
+                if bridge.get('hid_connected'):
+                    hardware['connected'] = True
+                    if bridge.get('native_mode_confirmed'):
+                        hardware.update(mode='native', stale=False, last_observed_mode='native')
             return {'version': VERSION, 'platform': sys.platform,
                     'connection_mode': self._connection_mode,
                     'midi_available': sys.platform == 'darwin',
@@ -169,13 +169,20 @@ class DesktopAPI:
                 return {'ok': False, 'message': str(error)}
         return {'ok': True}
 
+    def set_chrome(self, theme):
+        """Windows 11 paints the title bar in the sidebar color so the window reads as one surface."""
+        if sys.platform != 'win32' or self._window is None:
+            return
+        from mx2_windows_setup import paint_title_bar
+        paint_title_bar(self._window, theme)
+
     def set_option(self, name, value):
         """Store one validated controller option; the running bridge picks it up live."""
         with self._lock:
             if name == 'run_in_background' and self._tray is None:
                 return {'ok': False, 'message': 'The Companion status icon is unavailable.'}
             if name == 'hotcue_sync' and not self._hotcue_sync_available():
-                return {'ok': False, 'message': 'Hot Cue color sync requires Native mode on macOS.'}
+                return {'ok': False, 'message': 'Hot Cue color sync requires Native mode.'}
             before = self._mapping_name() if name == 'hotcue_sync' else None
             try:
                 mx2_options.save(user_state() / 'options.json', name, value)
@@ -309,9 +316,9 @@ class DesktopAPI:
                 self._log = (state / 'launcher.log').open('a', encoding='utf-8')
                 options = {'creationflags': subprocess.CREATE_NO_WINDOW} if sys.platform == 'win32' else {'start_new_session': True}
                 worker_mode = '--bridge-worker-midi' if self._connection_mode == 'midi' else '--bridge-worker'
+                self._started = time.time()
                 self._process = subprocess.Popen(command(worker_mode), stdout=self._log,
                                                  stderr=self._log, **options)
-                self._started = time.time()
                 self._error = None
                 if djay_running():
                     # djay binds the MX2 for djay port badly when it appears while djay is open: jog moves then
@@ -340,7 +347,14 @@ class DesktopAPI:
                 return {'ok': False, 'message': 'Open djay Pro from your Applications folder.'}
             open_item(path)
             return {'ok': True}
-        return {'ok': False, 'message': 'Open djay Pro from the Windows Start menu.'}
+        # djay Pro on Windows is a Microsoft Store app: find it in the Start menu's app list, whatever its package id.
+        app = subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command',
+                              "(Get-StartApps | Where-Object Name -like 'djay*' | Select-Object -First 1).AppID"],
+                             capture_output=True, text=True, creationflags=0x08000000).stdout.strip()
+        if not app:
+            return {'ok': False, 'message': 'djay Pro was not found. Install it from the Microsoft Store.'}
+        subprocess.Popen(['explorer.exe', 'shell:AppsFolder\\' + app])
+        return {'ok': True}
 
     def mapping_status(self):
         """Detect a matching installed mapping without altering djay's files."""
@@ -350,7 +364,7 @@ class DesktopAPI:
         try:
             expected = plistlib.loads(source.read_bytes())
             keys = ('endpointName', 'controls', 'outputs')
-            if name == HOTCUE_MAPPING:
+            if name in (HOTCUE_MAPPING, WINDOWS_HOTCUE_MAPPING):
                 keys += ('userInfo',)
             for folder in folders:
                 for candidate in folder.glob(name + '*.djayMidiMapping'):
@@ -369,12 +383,15 @@ class DesktopAPI:
             return {'ok': True, 'message': 'The matching mapping is already installed. In djay select MX2 for djay, then close the MIDI editor. No duplicate was imported.'}
         name = self._mapping_name()
         try:
+            # One Companion mapping at a time, so djay never offers a stale one next to it. No installed
+            # copy matches (checked above), so a same-named file is outdated too; djay would import ours as "… 1".
+            self._move_mappings()
             target = user_state() / 'Import' / (name + '.djayMidiMapping')
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(resources() / 'mappings' / target.name, target)
             open_item(target)
             self._mapping_opened = True
-            return {'ok': True, 'message': 'Finish importing in djay, then quit and reopen djay once while keeping Companion open. Select this mapping for MX2 for djay.'}
+            return {'ok': True, 'message': 'Finish importing in djay, then quit and reopen djay once while keeping Companion open. Select ' + name + ' for MX2 for djay. Older MX2 mappings were moved to Companion’s Removed mappings folder.'}
         except OSError as error:
             return {'ok': False, 'message': str(error)}
 
@@ -382,25 +399,30 @@ class DesktopAPI:
     def _mapping_folders():
         return mapping_folders()
 
-    def remove_mappings(self):
-        """Move every installed MX2 mapping out of djay into a dated backup folder (never deletes)."""
+    def _move_mappings(self, keep=None):
+        """Move installed MX2 mappings (except `keep`) into a dated backup folder; never deletes."""
         backup = user_state() / 'Removed mappings' / time.strftime('%Y-%m-%d %H-%M-%S')
         moved, seen = [], set()
+        for folder in self._mapping_folders():
+            for candidate in folder.glob('Traktor MX2 - *.djayMidiMapping'):
+                real = candidate.resolve()
+                if real in seen or real.name == keep:  # The djay container folder can link to the same files.
+                    continue
+                seen.add(real)
+                try:
+                    if plistlib.loads(real.read_bytes()).get('endpointName') != 'MX2 for djay':
+                        continue
+                except (OSError, ValueError, plistlib.InvalidFileException):
+                    continue
+                backup.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(real), str(backup / real.name))
+                moved.append(real.name)
+        return moved
+
+    def remove_mappings(self):
+        """Move every installed MX2 mapping out of djay into a dated backup folder (never deletes)."""
         try:
-            for folder in self._mapping_folders():
-                for candidate in folder.glob('Traktor MX2 - *.djayMidiMapping'):
-                    real = candidate.resolve()
-                    if real in seen:  # The djay container folder can link to the same files.
-                        continue
-                    seen.add(real)
-                    try:
-                        if plistlib.loads(real.read_bytes()).get('endpointName') != 'MX2 for djay':
-                            continue
-                    except (OSError, ValueError, plistlib.InvalidFileException):
-                        continue
-                    backup.mkdir(parents=True, exist_ok=True)
-                    shutil.move(str(real), str(backup / real.name))
-                    moved.append(real.name)
+            moved = self._move_mappings()
         except OSError as error:
             return {'ok': False, 'message': 'Could not remove the mappings: ' + str(error)}
         self._mapping_opened = False
@@ -409,14 +431,14 @@ class DesktopAPI:
         return {'ok': True, 'message': f'Removed {len(moved)} MX2 mapping(s) from djay. Quit and reopen djay, then install it again.'}
 
     def _mapping_name(self):
+        if self._hotcue_sync_available() and mx2_options.load(user_state() / 'options.json')['hotcue_sync'] == 'on':
+            return WINDOWS_HOTCUE_MAPPING if sys.platform == 'win32' else HOTCUE_MAPPING
         if sys.platform == 'win32':
             return 'Traktor MX2 - Windows RGB'
-        if self._hotcue_sync_available() and mx2_options.load(user_state() / 'options.json')['hotcue_sync'] == 'on':
-            return HOTCUE_MAPPING
         return 'Traktor MX2 - Visual Complete' if self._connection_mode == 'midi' else 'Traktor MX2 - Native RGB'
 
     def _hotcue_sync_available(self):
-        return sys.platform == 'darwin' and self._connection_mode == 'native'
+        return sys.platform == 'win32' or (sys.platform == 'darwin' and self._connection_mode == 'native')
 
     def open_cheat_sheet(self):
         open_item(resources() / 'distribution/ui/cheatsheet.html')
@@ -538,7 +560,10 @@ def show_traffic_lights(window):
     AppHelper.callAfter(apply)
 
 
-def run():
+def run(ui_page=None, title='MX2 Companion', width=1240, height=820, min_size=(900, 640)):
+    if sys.platform == 'win32':
+        from mx2_windows_setup import sharp_text
+        sharp_text()
     import webview
     from mx2_device_monitor import DeviceMonitor
     transport = (command('--portable-transport') if sys.platform == 'win32' else
@@ -553,8 +578,8 @@ def run():
     api = DesktopAPI(monitor, installer)
     monitor.start()
     mac = sys.platform == 'darwin'
-    window = webview.create_window('MX2 Companion', str(resources() / 'distribution/ui/index.html'),
-                                   js_api=api, width=1100, height=700, min_size=(720, 480),
+    window = webview.create_window(title, str(ui_page or resources() / 'distribution/ui/index.html'),
+                                   js_api=api, width=width, height=height, min_size=min_size,
                                    background_color='#101317', text_select=False,
                                    frameless=mac, easy_drag=False)
     api._window = window

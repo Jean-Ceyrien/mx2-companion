@@ -34,7 +34,7 @@ At the MIX end of CUE MIX, the headphones play the main output. In the middle th
 
 ## Windows setup: testing required
 
-The Windows source and build instructions are provided for testing. They are not a verified, ready-to-use Windows release yet. The executable must be built on Windows using the supplied PowerShell build process. Native HID access, djay's MIDI feedback routing, and audio channels must be checked on real Windows hardware before describing Windows as supported.
+Extract the Windows workspace ZIP and open **MX2 Companion for Windows.exe** inside the app folder. Keep the app folder together with its worker and libraries. The Windows build uses its own resizable workspace with the controller above the color palette and a **Presets** dialog for saving and resetting colors. The supplied PowerShell script builds it on Windows. Native HID access, MIDI feedback routing and audio channels still need a Windows hardware test.
 
 Install and run loopMIDI. Create **one port named exactly `MX2 for djay`**, then start the Windows bridge. Click **Import mapping**, confirm the import, and select that virtual device with the supplied Windows-specific mapping in djay. The bridge uses the bus's matching input/output names and filters input echoes; the Windows mapping reserves separate MIDI channels for feedback. Use the Windows mapping included with that build, not the Mac file.
 
@@ -42,7 +42,7 @@ Virtual MIDI feedback on Windows remains a verification point: controls respondi
 
 ## Controls and lights
 
-Read the [complete control guide](CONTROL-GUIDE.md). Both sides control their own decks. The four pad modes are HOTCUES, STEMS, PATTERN (djay samples), and FLUX LOOP. Pads use mode colors by default. [Hot Cue Sync](HOT-CUE-SYNC.md) is available in Native mode on macOS.
+Read the [complete control guide](CONTROL-GUIDE.md). Both sides control their own decks. The four pad modes are HOTCUES, STEMS, PATTERN (djay samples), and FLUX LOOP. Pads use mode colors by default. [Hot Cue Sync](HOT-CUE-SYNC.md) is available in Native mode.
 
 For the mixer selector's **FX4**, disable the effect's **HOLD** option inside djay if you want momentary operation. Hold the channel's round FX ON button to apply the instant effect; release it to stop. The channel amount knob remains a filter in this adapted mode.
 

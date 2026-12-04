@@ -128,6 +128,6 @@ MAIN controls the main mix output, not a deck selected for headphone CUE preview
 | Idle light show | In Native mode it starts after 10 minutes of inactivity (Start after: 1 minute to 1 hour) or with either deck's SHIFT + MIC. The next controller input ends it. |
 | Colorful LEDs and Dimmed LEDs | In Native mode, Colorful LEDs sets fixed pad and button colors. Dimmed LEDs lowers the brightness. |
 | Side-light level meter | In Native mode, the inner side lights show the deck level. The corner lights keep the loop and end-of-track indications. |
-| Sync Hot Cue colors with djay | In Native mode on macOS, the Hot Cue Sync mapping uses the djay cue colors on the pads. Colorful LEDs still applies to other buttons. |
+| Sync Hot Cue colors with djay | In Native mode, the Hot Cue Sync mapping uses the djay cue colors on the pads. Colorful LEDs still applies to other buttons. |
 
 [See the Hot Cue Sync setup](HOT-CUE-SYNC.md) and the [djay to MX2 color correspondence](HOT-CUE-COLORS.md).

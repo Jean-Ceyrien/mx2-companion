@@ -88,11 +88,12 @@ Connection → Remove djay mappings (two clicks within 4 seconds) moves every `T
 
 ## Known limits
 
+- Windows (Windows 11 25H2, ARM64 Parallels VM): reconnecting the MX2 while Companion's MX2 for djay port exists stops the built-in Windows MIDI service (preview) until Windows restarts. The MX2's MIDI name becomes unreadable, and no port can be created or removed. Companion then asks for a restart. Unplugging or replugging without Companion running is not affected. Not yet checked on a physical PC.
 - Windows has not been physically tested. Supplying Windows source/build support does not establish working djay routing, HID permissions, RGB feedback, audio drivers, or installation.
 - A single macOS test setup does not establish compatibility with every Mac architecture, OS version, or newer djay release. Inspect the build's architecture and deployment target.
 - Some secondary actions and SHIFT variants remain implemented but not individually exercised: library shortcuts, loop in/out, key/master/quantize/slip/reverse variants, all-FX macros, channel FX assignment buttons, microphone, and all eight shifted-pad variants.
 - Gain was audibly confirmed on its own deck. djay documents that hardware and on-screen gain can be independent; a stationary on-screen knob alone is not a mapping failure.
-- Individual cue colors require the optional macOS Native [Hot Cue Sync mapping](HOT-CUE-SYNC.md). The MX2 approximates some shades with its hardware palette.
+- Individual cue colors require the optional Native [Hot Cue Sync mapping](HOT-CUE-SYNC.md). The MX2 approximates some shades with its hardware palette.
 - The bridge uses 7-bit MIDI control values after decoding HID; it does not preserve full native analog resolution through djay.
 - Soft takeover is opt-in. The updated Companion mappings provide the feedback for supported absolute controls. Older and custom mappings can fall back to the default djay positions.
 - PATTERN is djay sampler playback, not Traktor's step sequencer. FX4 amount is a filter fallback, not a continuous instant-effect parameter.

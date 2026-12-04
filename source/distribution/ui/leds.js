@@ -236,6 +236,7 @@
   // The board as the MX2 shows it, painted by the light show engine: every LED lit in its saved or classic color.
   // A selection keeps its real look with a white outline; the other LEDs fade back.
   const canvasEl = boardEl.querySelector('canvas');
+  const windowsWorkspace = document.documentElement.dataset.edition === 'windows';
   const photoEl = boardEl.querySelector('img');
   const hoverEl = boardEl.querySelector('.leds-hover');
   const marqueeEl = boardEl.querySelector('.leds-marquee');
@@ -275,7 +276,7 @@
       lit[led] = cfg?.mode === 'off' ? null
         : [cfg?.color ?? defaultColor(led), cfg?.mode !== 'dim', focus && !selectedIds.has(led) ? 0.25 : 1];
     }
-    LightShow.paint(canvasEl, lit, photoEl);
+    LightShow.paint(canvasEl, lit, photoEl, windowsWorkspace ? 0.32 : 0.62);
     const ctx = canvasEl.getContext('2d'), k = w / 1280;
     ctx.save();
     Object.assign(ctx, { globalCompositeOperation: 'source-over', globalAlpha: 1, shadowBlur: 0 });

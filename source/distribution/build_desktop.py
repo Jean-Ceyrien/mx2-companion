@@ -26,9 +26,45 @@ def run(args):
     subprocess.run([str(x) for x in args], cwd=ROOT, check=True, env=environment)
 
 
+MIDI2_PACKAGE = ('https://github.com/microsoft/MIDI/releases/download/inbox-preview-11/'
+                 'Windows.Devices.Midi2.0.99.92-preview.11.nupkg')
+MIDI2_SHA256 = '13afc6e6da2adac309ab8c174352f46f1c0ebe2d79e65475bd6274defb73df74'
+
+
+def build_midi_port(destination, licenses):
+    """Self-contained MX2MidiPort.exe: creates the MX2 for djay port with the built-in Windows loopback."""
+    import urllib.request
+    feed = ROOT / 'build/nuget'
+    feed.mkdir(parents=True, exist_ok=True)
+    package = feed / MIDI2_PACKAGE.rsplit('/', 1)[1]
+    if not package.exists():
+        urllib.request.urlretrieve(MIDI2_PACKAGE, package)
+    if hashlib.sha256(package.read_bytes()).hexdigest() != MIDI2_SHA256:
+        package.unlink()
+        raise SystemExit('Windows MIDI Services SDK checksum mismatch.')
+    project = ROOT / 'tools/windows-midi-port/MX2MidiPort.csproj'
+    config = ROOT / 'build/nuget.config'
+    config.write_text('<configuration><packageSources><clear />'
+                      f'<add key="midi2" value="{feed}" />'
+                      '<add key="nuget.org" value="https://api.nuget.org/v3/index.json" />'
+                      '</packageSources></configuration>')
+    dotnet = shutil.which('dotnet') or os.environ.get('DOTNET') or 'dotnet'
+    runtime = 'win-arm64' if sysconfig.get_platform() == 'win-arm64' else 'win-x64'
+    run([dotnet, 'restore', project, '-r', runtime, '--configfile', config])
+    packages = Path(os.environ.get('NUGET_PACKAGES', Path.home() / '.nuget/packages'))
+    metadata = packages / 'microsoft.windows.sdk.net.ref/10.0.26100.57/winmd'
+    run([dotnet, 'publish', project, '--no-restore', '-c', 'Release', '-r', runtime, '-o', destination,
+         f'-p:CsWinRTWindowsMetadata={metadata}'])
+    run([destination / 'MX2MidiPort.exe', '--self-test'])
+    (licenses / 'Windows.Devices.Midi2-and-.NET-runtime-MIT.txt').write_text(
+        'MX2MidiPort.exe bundles the Microsoft Windows MIDI Services SDK (Windows.Devices.Midi2 '
+        '0.99.92-preview.11), C#/WinRT and the .NET runtime, all under the MIT license.\n'
+        'https://github.com/microsoft/MIDI  https://github.com/microsoft/CsWinRT  https://github.com/dotnet/runtime\n')
+
+
 def guide():
     docs = ROOT / 'distribution/docs'
-    sections = ''.join('<details><summary>' + html.escape(title) + '</summary><pre>' + html.escape((docs / filename).read_text()) + '</pre></details>'
+    sections = ''.join('<details><summary>' + html.escape(title) + '</summary><pre>' + html.escape((docs / filename).read_text(encoding='utf-8')) + '</pre></details>'
                        for filename, title in [('README.md', 'Setup and troubleshooting'), ('CONTROL-GUIDE.md', 'All controls'), ('VALIDATION.md', 'Tested features and limitations'), ('HOT-CUE-SYNC.md', 'Optional Hot Cue color sync')])
     (docs / 'START-HERE.html').write_text('''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>MX2 for djay — Start here</title><style>body{font:18px/1.6 system-ui;background:#f4f6fa;color:#172439;max-width:850px;margin:32px auto;padding:24px}h1{font-size:38px}li{margin:12px 0}details{background:white;border-radius:8px;padding:18px;margin:18px 0}summary{cursor:pointer;font-weight:bold}pre{white-space:pre-wrap;font:16px/1.6 system-ui;overflow-wrap:anywhere}</style><h1>MX2 for djay</h1><p>Keep the companion app open while mixing. No Terminal is needed in the packaged Mac app.</p><ol><li>Choose Native or MIDI in Companion and use the same mode on the MX2. Press both SHIFT buttons together once to change the hardware mode.</li><li>Open <b>MX2 Companion</b> and click <b>Start connection</b>.</li><li>Next to <b>djay mapping</b>, click <b>Install</b> if it is not installed. Confirm in djay, quit and reopen djay once while Companion stays open, then select <b>MX2 for djay</b> and the mapping for your selected connection mode: Native RGB or Visual Complete on Mac.</li><li>Disable the direct <b>Traktor MX2</b> MIDI connection in djay.</li><li>Set MX2 main audio to channels <b>1–2</b>, headphones to <b>3–4</b>. For previewing only one deck: manual cue selection, CUE MIX toward CUE.</li></ol><p>The power button at the top right (<b>Stop and quit</b>) shows shutdown progress, stops the bridge and device monitor, then closes Companion. djay Pro stays open.</p><p><b>Mac:</b> Apple Silicon build. Intel needs a separate build. <b>Windows:</b> preview source/build path, not hardware validated. Create one loopMIDI bus named <b>MX2 for djay</b>. Use the Windows RGB mapping.</p><p>For momentary FX4, turn off the effect's HOLD option in djay. Both SHIFT buttons together switch the hardware mode; do not press them together while mixing.</p>''' + sections + '</html>')
 
@@ -44,7 +80,8 @@ def main():
         sparkle = sparkle_build.configuration(options, version, sys.platform)
     except (OSError, ValueError) as error:
         parser.error(str(error))
-    name = NAME if version.endswith('-preview') else 'MX2 Companion'
+    windows = sys.platform == 'win32'
+    name = 'MX2 Companion for Windows' if windows else NAME if version.endswith('-preview') else 'MX2 Companion'
     if sys.platform not in ('darwin', 'win32'):
         raise SystemExit('Build this application on macOS or Windows.')
     guide()
@@ -75,10 +112,15 @@ def main():
     for filename in ['midi-profile.json', 'native-protocol-map.json']:
         shutil.copy2(ROOT / 'evidence' / filename, stage / 'evidence' / filename)
     for mapping in ['Traktor MX2 - Native RGB', 'Traktor MX2 - Windows RGB',
-                 'Traktor MX2 - Visual Complete', 'Traktor MX2 - Native RGB Hot Cue Sync']:
+                 'Traktor MX2 - Visual Complete', 'Traktor MX2 - Native RGB Hot Cue Sync',
+                 'Traktor MX2 - Windows RGB Hot Cue Sync']:
         shutil.copy2(ROOT / 'mappings' / (mapping + '.djayMidiMapping'), stage / 'mappings')
     shutil.copytree(licenses, stage / 'distribution/licenses', dirs_exist_ok=True)
     shutil.copytree(ROOT / 'distribution/ui', stage / 'distribution/ui', dirs_exist_ok=True)
+    windows_entry = ROOT / 'tools/mx2_windows_desktop.py'
+    if windows:
+        run([sys.executable, windows_entry, '--stage-ui', stage / 'distribution/ui'])
+        build_midi_port(stage / 'tools/mx2-midi-port', stage / 'distribution/licenses')
     for path in (ROOT / 'distribution/docs').iterdir():
         if path.is_file(): shutil.copy2(path, stage / 'distribution/docs')
     dist_dir = Path(tempfile.mkdtemp(prefix='mx2-desktop-build-'))
@@ -96,8 +138,8 @@ def main():
         args += ['--osx-bundle-identifier', sparkle_build.TEST_ID if version.endswith('-preview') else sparkle_build.APP_ID]
     else:
         args += ['--hidden-import', 'mido.backends.rtmidi', '--collect-all', 'hid', '--collect-all', 'rtmidi']
-    args += [str(ROOT / 'tools/mx2_desktop.py')]
-    if sys.platform == 'win32':
+    args += [str(windows_entry if windows else ROOT / 'tools/mx2_desktop.py')]
+    if windows:
         # Console-mode worker keeps JSON stdin/stdout; GUI spawns it with CREATE_NO_WINDOW.
         worker_args = list(args)
         worker_args.remove('--windowed')
@@ -106,8 +148,10 @@ def main():
     run(args)
     if sys.platform == 'win32':
         shutil.copytree(dist_dir / 'MX2BridgeWorker', dist_dir / name / 'MX2BridgeWorker', dirs_exist_ok=True)
-    tag = ('macOS-' if sys.platform == 'darwin' else 'Windows-') + platform.machine()
-    package = release / ('MX2-Companion-' + version + '-' + tag)
+    tag = ('Windows-' + sysconfig.get_platform().removeprefix('win-')
+           if windows else 'macOS-' + platform.machine())
+    suffix = '-workspace' if windows else ''
+    package = release / ('MX2-Companion-' + version + '-' + tag + suffix)
     package.mkdir(exist_ok=True)
     product = dist_dir / (name + '.app' if sys.platform == 'darwin' else name)
     destination = package / product.name
@@ -140,9 +184,25 @@ def main():
             run(['/usr/bin/codesign', '--verify', '--deep', '--strict', extracted])
     else:
         shutil.make_archive(str(archive.with_suffix('')), 'zip', root_dir=release, base_dir=package.name)
+    if windows:
+        build_setup(product, stage, release / ('MX2-Companion-' + version + '-' + tag + '-Setup'))
     shutil.rmtree(dist_dir)
     build_resources.cleanup()
     print(json.dumps({'package': str(package), 'zip': str(archive), 'sha256': hashlib.sha256(archive.read_bytes()).hexdigest()}))
+
+
+def build_setup(product, stage, output):
+    """One-file per-user installer: the app folder as payload, drawn with Companion's own UI files."""
+    work = ROOT / 'build/setup'
+    shutil.rmtree(work, ignore_errors=True)
+    work.mkdir(parents=True)
+    shutil.make_archive(str(work / 'payload'), 'zip', root_dir=product)
+    run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--windowed', '--onefile',
+         '--name', output.name, '--distpath', output.parent, '--workpath', work / 'pyinstaller', '--specpath', work,
+         '--icon', ROOT / 'distribution/ui/app-icon.png', '--paths', ROOT / 'tools', '--collect-all', 'webview',
+         '--add-data', str(work / 'payload.zip') + ':.', '--add-data', str(stage / 'distribution/ui') + ':distribution/ui',
+         ROOT / 'tools/mx2_windows_setup.py'])
+    shutil.rmtree(work)
 
 
 if __name__ == '__main__':

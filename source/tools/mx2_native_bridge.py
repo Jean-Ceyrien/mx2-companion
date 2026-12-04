@@ -19,6 +19,19 @@ from mx2_pad_game import BOARD as GAME_BOARD, DIFFICULTIES, MODES as GAME_MODES,
 from summarize_midi import Stream
 
 
+def write_status(path, state):
+    """Keep the previous snapshot when a Windows reader blocks atomic replacement."""
+    temporary = path.with_suffix('.json.tmp')
+    temporary.write_text(json.dumps(state, indent=2) + '\n')
+    try:
+        temporary.replace(path)
+    except PermissionError as error:
+        if getattr(error, 'winerror', None) not in (5, 32, 33):
+            raise
+        return False
+    return True
+
+
 def main(resource_root=None, state_root=None, transport_command=None, feedback_decode=None):
     resources = Path(resource_root) if resource_root else ROOT
     state_dir = Path(state_root) if state_root else ROOT / 'evidence'
@@ -50,6 +63,7 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
     log_lock = threading.RLock()
     stopping = threading.Event()
     ready = False
+    failure = None
     connected = False
     initialized = False
     last_hid = None
@@ -83,7 +97,7 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
 
     def send(messages):
         with send_lock:
-            if proc.stdin.closed:
+            if proc.stdin.closed or proc.poll() is not None:
                 return
             for target, data in messages:
                 if target == 'hardware':
@@ -96,15 +110,14 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
     def publish(running):
         with state_lock:
             age = None if last_hid is None else round(time.monotonic() - last_hid, 3)
-            state = dict(router.snapshot(), running=running, ready=ready, mode='native',
+            state = dict(router.snapshot(), running=running, ready=ready, error=failure, mode='native',
                          pid=os.getpid(), transport_pid=proc.pid, virtual_endpoint='MX2 for djay',
                          updated_unix_time=time.time(), hid_connected=connected,
                          last_hid_age_seconds=age, native_mode_confirmed=age is not None and age < 2,
                          hid_frames=frame_count, decode_errors=adapter.decoder.errors,
                          meter_levels=list(leds.meters), end_warning=list(leds.end_warning),
                          side_meter=leds.side_meter(router), live_show_mode=router.active_show_mode)
-        temporary = status_path.with_suffix('.json.tmp')
-        temporary.write_text(json.dumps(state, indent=2) + '\n'); temporary.replace(status_path)
+        return write_status(status_path, state)
 
     def apply_game_request(now):
         try:
@@ -149,6 +162,7 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
         saved_tuning = (router.show_speed, router.show_palette, router.show_brightness)
         last_tuning_write = 0
         previous_controls = None
+        status_blocked = False
         while not stopping.wait(0.05):
             request = state_dir / 'stop.request'
             try:
@@ -208,7 +222,11 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
                 save_game_results()
                 if controls != previous_controls or now - last_status > (0.25 if router.pad_game.active else 1.0):
                     previous_controls = controls
-                    publish(True); last_status = now
+                    written = publish(True)
+                    if not written and not status_blocked:
+                        record({'event': 'status_write_deferred'})
+                    status_blocked = not written
+                    last_status = now
                     if silent and not warned:
                         print('No HID input: MX2 must be in native mode (press both SHIFT buttons together once to switch mode).', flush=True)
                     if warned and not silent:
@@ -241,10 +259,13 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
         try:
             with state_lock:
                 send(router.panic() + router.reset_jogs())
+        except (OSError, ValueError):
+            pass
+        try:
             with send_lock:
                 if not proc.stdin.closed:
                     proc.stdin.close()
-        except (BrokenPipeError, ValueError):
+        except (OSError, ValueError):
             pass
 
     signal.signal(signal.SIGINT, stop); signal.signal(signal.SIGTERM, stop)
@@ -284,6 +305,8 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
                         record(row)
                 elif event in ('hid_connected', 'hid_removed', 'hardware_unavailable', 'ready_native', 'seed_status', 'error', 'stopped'):
                     record(row); print(json.dumps(row), flush=True)
+                    if event == 'error' and row.get('operation') == 'transport':
+                        failure = row.get('message')
                     if event == 'hid_connected':
                         connected = True; adapter.reset(); last_hid = None
                         if ready:

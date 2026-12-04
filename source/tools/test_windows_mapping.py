@@ -1,7 +1,8 @@
 from copy import deepcopy
 import unittest
 from build_djay_native_mapping import build as native_build
-from build_djay_windows_mapping import build
+from build_djay_windows_mapping import build, build_hotcue
+from mx2_native import DJAY_HOTCUE_ACTIVE
 from mx2_windows_feedback import encode_feedback, decode_feedback
 
 
@@ -36,6 +37,19 @@ class WindowsMappingTests(unittest.TestCase):
             self.assertIsNone(decode_feedback(144 | ch, [29, 127]))
         self.assertIsNone(decode_feedback(176 | 10, [0, 127]))
         self.assertIsNone(decode_feedback(144 | 14, [63, 127]))
+
+    def test_hotcue_sync_palette_reaches_native_pad_address(self):
+        base = build()
+        sync = build_hotcue(deepcopy(base))
+        self.assertNotEqual(sync['uuid'], base['uuid'])
+        self.assertEqual(sync['userInfo']['padColorsActive'], list(DJAY_HOTCUE_ACTIVE))
+        for deck in range(2):
+            for pad in range(8):
+                row = next(r for r in sync['controls'] if r.get('keyPath') == f'turntable{deck + 1}.cueOrJumpIfAlreadySet{pad + 1}')
+                out = row['output']
+                self.assertNotIn('midiMinValue', out)
+                # djay sends the palette index as velocity; the bridge must see it at (6 + deck, pad).
+                self.assertEqual(decode_feedback(144 | out['midiChannel'], [out['midiData'], 70]), (144 | (6 + deck), [pad, 70]))
 
 
 if __name__ == '__main__':

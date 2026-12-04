@@ -267,7 +267,8 @@ function status(state) {
       ? 'Last seen in ' + (last === 'native' ? 'Native' : 'MIDI') + ' mode. Touching a knob confirms the current mode.'
       : 'Touching a knob confirms the controller mode. Companion never changes it.'];
   }
-  if (!bridge.running) return ['Ready to start', label + ' mode confirmed. Start the connection to djay.'];
+  if (!bridge.running) return state.error ? ['Bridge stopped', state.error]
+    : ['Ready to start', label + ' mode confirmed. Start the connection to djay.'];
   if (stopRequested) return ['Stopping…', 'Closing the connection to djay.'];
   if (!bridge.ready) return ['Starting…', 'Opening the MX2 for djay port.'];
   if (!state.mapping?.installed) {
@@ -304,14 +305,14 @@ function render(state) {
     input.disabled = bridge.running || (input.value === 'midi' && !state.midi_available);
   });
   $('mode-hint').textContent = bridge.running ? 'Stop the connection to change mode.'
-    : state.platform === 'win32' ? 'Windows uses Native mode with loopMIDI.' : 'Same mode on the MX2: both SHIFT buttons once.';
+    : state.platform === 'win32' ? 'Windows uses Native mode with a virtual MIDI port.' : 'Same mode on the MX2: both SHIFT buttons once.';
 
   const live = bridge.running && bridge.ready;
   $('bridge-dot').className = 'status-dot ' + (live ? 'ok' : bridge.running ? 'warn' : '');
   $('bridge-value').textContent = !bridge.running ? 'Stopped' : stopRequested ? 'Stopping' : bridge.ready ? 'Running' : 'Starting';
   $('footer-status').textContent = bridge.running
     ? (bridge.fresh ? 'Sending to djay Pro.' : 'Waiting for the connection status.')
-    : state.platform === 'win32' ? 'Create the loopMIDI port “MX2 for djay” before starting.' : 'Start it once the controller is ready.';
+    : state.platform === 'win32' ? 'The bridge needs the “MX2 for djay” virtual MIDI port.' : 'Start it once the controller is ready.';
 
   const power = $('power');
   power.classList.toggle('running', bridge.running);
@@ -353,7 +354,7 @@ function render(state) {
   });
   $('hotcue-sync-note').textContent = state.hotcue_sync_available
     ? 'Uses the Hot Cue Sync mapping. The selected LED color scheme still applies to the other buttons.'
-    : 'Available in Native mode on macOS.';
+    : 'Available in Native mode.';
   applyAppearance(state.options?.appearance);
   if (state.options?.led_colors) $('led-scheme').value = state.options.led_colors;
   document.querySelectorAll('select[data-option]').forEach(select => {

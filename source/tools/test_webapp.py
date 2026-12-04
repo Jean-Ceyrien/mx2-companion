@@ -33,7 +33,8 @@ class WebAppTests(unittest.TestCase):
         self.api = DesktopAPI(self.monitor)
         self.api._connection_mode = 'native'
         self.patches = [patch('mx2_webapp.user_state', return_value=self.state),
-                        patch('mx2_webapp.resources', return_value=self.root)]
+                        patch('mx2_webapp.resources', return_value=self.root),
+                        patch('mx2_webapp.Path.home', return_value=self.root)]
         for item in self.patches:
             item.start()
 
@@ -50,8 +51,23 @@ class WebAppTests(unittest.TestCase):
         self.api._started = time.time() - 20
         return process
 
+    def test_pad_game_requests_target_only_a_ready_native_bridge(self):
+        self.assertFalse(self.api.set_pad_game(True)['ok'])
+        process = self.process()
+        self.write_status()
+        self.assertFalse(self.api.set_pad_game(True, 'wrong-mode')['ok'])
+        self.assertTrue(self.api.set_pad_game(True, 'endless', 'hard', 'DJ', True)['ok'])
+        command = json.loads((self.state / 'pad-game.request').read_text())
+        self.assertEqual(command, {'pid': process.pid, 'action': 'arm', 'mode': 'endless',
+                                   'difficulty': 'hard', 'player': 'DJ'})
+        self.assertTrue(self.api.set_pad_game(False)['ok'])
+        self.assertEqual(json.loads((self.state / 'pad-game.request').read_text())['action'], 'stop')
+        self.api._connection_mode = 'midi'
+        self.assertFalse(self.api.set_pad_game(True)['ok'])
+
     def test_led_presets_are_validated_and_persisted(self):
-        configuration = {'overrides': {'21': {'color': 3, 'mode': 'auto'}},
+        configuration = {'overrides': {'21': {'color': 3, 'mode': 'auto'},
+                                       '51:shift:2': {'color': 7, 'mode': 'dim'}},
                          'presets': {'Amber': {'21': {'color': 4, 'mode': 'bright'}}}}
         self.assertTrue(self.api.save_led_colors(configuration)['ok'])
         self.assertEqual(self.api.get_led_colors(), {'ok': True, **configuration})
@@ -150,7 +166,7 @@ class WebAppTests(unittest.TestCase):
         self.assertEqual(state['update'], {'status': 'unavailable', 'manual': True})
         self.assertIsNone(state['error'])
 
-    def test_hotcue_checkbox_selects_mapping_only_in_native_on_mac(self):
+    def test_hotcue_checkbox_selects_mapping_in_native_mode(self):
         original = 'Traktor MX2 - Native RGB'
         sync = 'Traktor MX2 - Native RGB Hot Cue Sync'
         with patch('mx2_webapp.sys.platform', 'darwin'):
@@ -166,7 +182,9 @@ class WebAppTests(unittest.TestCase):
             self.assertTrue(self.api.set_connection_mode('native')['ok'])
             self.assertEqual(self.api.get_state()['mapping']['name'], sync)
         with patch('mx2_webapp.sys.platform', 'win32'):
-            self.assertFalse(self.api.get_state()['hotcue_sync_available'])
+            self.assertTrue(self.api.get_state()['hotcue_sync_available'])
+            self.assertEqual(self.api.get_state()['mapping']['name'], 'Traktor MX2 - Windows RGB Hot Cue Sync')
+            self.assertTrue(self.api.set_option('hotcue_sync', 'off')['ok'])
             self.assertEqual(self.api.get_state()['mapping']['name'], 'Traktor MX2 - Windows RGB')
 
     def test_open_target_only_opens_djay(self):
@@ -176,6 +194,44 @@ class WebAppTests(unittest.TestCase):
             self.assertTrue(self.api.open_target()['ok'])
         opening.assert_called_once_with(Path('/Applications/djay Pro.app'))
         self.assertNotIn('target', self.api.get_state())
+
+    def test_open_target_launches_djay_store_app_on_windows(self):
+        found = SimpleNamespace(stdout='59BEBC1A.djay_e3tqh12mt5rj6!App\r\n')
+        with patch('mx2_webapp.sys.platform', 'win32'), \
+                patch('mx2_webapp.subprocess.run', return_value=found), \
+                patch('mx2_webapp.subprocess.Popen') as launching:
+            self.assertTrue(self.api.open_target()['ok'])
+        launching.assert_called_once_with(['explorer.exe', 'shell:AppsFolder\\59BEBC1A.djay_e3tqh12mt5rj6!App'])
+        with patch('mx2_webapp.sys.platform', 'win32'), \
+                patch('mx2_webapp.subprocess.run', return_value=SimpleNamespace(stdout='')):
+            self.assertIn('Microsoft Store', self.api.open_target()['message'])
+
+    def test_background_option_preserves_the_connection_until_explicit_quit(self):
+        process = self.process()
+        self.api._window = Mock()
+        tray = Mock()
+        self.assertFalse(self.api.set_option('run_in_background', 'on')['ok'])
+        self.api._register_tray(tray)
+        self.assertTrue(self.api.get_state()['background_available'])
+        tray.set_visible.assert_called_once_with(False)
+        self.assertFalse(self.api._should_hide_window())
+        self.assertTrue(self.api.set_option('run_in_background', 'on')['ok'])
+        tray.set_visible.assert_called_with(True)
+        self.assertTrue(self.api._should_hide_window())
+        self.assertTrue(self.api.get_state()['bridge']['running'])
+        self.assertFalse((self.state / 'stop.request').exists())
+        self.monitor.stop.assert_not_called()
+
+        self.assertTrue(self.api.set_option('run_in_background', 'off')['ok'])
+        self.assertFalse(self.api._should_hide_window())
+        tray.set_visible.assert_called_with(False)
+        self.assertTrue(self.api.set_option('run_in_background', 'on')['ok'])
+        self.assertTrue(self.api.quit_app()['ok'])
+        self.assertFalse(self.api._should_hide_window())
+        self.api._quit_thread.join(timeout=2)
+        self.api._window.destroy.assert_called_once_with()
+        self.assertEqual((self.state / 'stop.request').read_text(), str(process.pid))
+        self.monitor.stop.assert_called_once()
 
     def test_quit_reports_progress_without_blocking_window(self):
         process = self.process()
@@ -294,6 +350,19 @@ class WebAppTests(unittest.TestCase):
             self.assertTrue(self.api.mapping_status()['installed'])
             self.assertTrue(self.api.import_mapping()['ok'])
             opening.assert_not_called()
+
+    def test_install_replaces_other_companion_mappings(self):
+        installed = self.root / 'Music/djay/MIDI Mappings'
+        installed.mkdir(parents=True)
+        for name, endpoint in (('Traktor MX2 - Old', 'MX2 for djay'), ('Traktor MX2 - Other', 'Traktor MX2')):
+            (installed / (name + '.djayMidiMapping')).write_bytes(plistlib.dumps(dict(endpointName=endpoint)))
+        (self.root / 'mappings' / (self.api._mapping_name() + '.djayMidiMapping')).write_bytes(b'new mapping')
+        with patch('mx2_webapp.Path.home', return_value=self.root), patch('mx2_webapp.open_item'):
+            result = self.api.import_mapping()
+        self.assertTrue(result['ok'])
+        self.assertIn(self.api._mapping_name(), result['message'])
+        self.assertEqual([p.name for p in installed.iterdir()], ['Traktor MX2 - Other.djayMidiMapping'])
+        self.assertEqual(len(list((self.state / 'Removed mappings').glob('*/Traktor MX2 - Old.djayMidiMapping'))), 1)
 
     def test_remove_mappings_moves_only_mx2_files_to_backup(self):
         installed = self.root / 'Music/djay/MIDI Mappings'

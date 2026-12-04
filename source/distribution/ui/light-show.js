@@ -5,8 +5,8 @@ const LightShow = (() => {
   const MODES = ['Rainbow sweep', 'Shockwave', 'V comet', 'Color bounce', 'Solid color sweep', 'Galaxy vortex',
     'Matrix rain', 'Heartbeat', 'Pendulum scanner', 'Aurora', 'Fire and embers', 'Kaleidoscope',
     'Ocean tide', 'Strobe chase', 'Spectrum', 'Starfield', 'Plasma prism', 'Standby woosh', 'K2000',
-    'Red scanner', 'Main stage'];
-  const BLURBS = ['A new mode every 8 seconds, all 21 in turn.',
+    'Red scanner', 'Main stage', 'Jog ripple', 'Quantum collider'];
+  const BLURBS = ['A new mode every 8 seconds, all 23 in turn.',
     'The full rainbow rolls from left to right.',
     'A ring bursts out of the mixer, white at its front, a new color each time.',
     'A comet dives in a V from both sides into the center.',
@@ -27,7 +27,9 @@ const LightShow = (() => {
     'Calm dim colors, and a slow wave gliding along both ends.',
     'A K2000 red scanner runs down the side lights and back up, the pads following, its trail fading.',
     'A red laser line sweeps the whole deck with a white-hot core, each end flaring as it hits.',
-    'A 124 BPM club groove in blue and white: pumping side lights, bouncing meters, a build and a drop every 8 bars.'];
+    'A 124 BPM club groove in blue and white: pumping side lights, bouncing meters, a build and a drop every 8 bars.',
+    'A cyan disc swells from the left jog and a magenta one from the right, twinkling where they meet. With interactive lights, turning a jog grows its disc.',
+    'A cyan beam and a magenta beam race in from both ends and collide at the mixer in a white shockwave.'];
   const SHUFFLE_SECONDS = 8;
   const RAINBOW = [1, 3, 5, 7, 9, 11, 14, 15];
   const [RED, ORANGE, YELLOW, GREEN, CYAN, BLUE, PURPLE, MAGENTA, WHITE] = [1, 3, 5, 7, 9, 11, 14, 15, 18];
@@ -202,7 +204,7 @@ const LightShow = (() => {
     if (mode === 20) {
       if (led >= 87) return null;
       const phase = mod(t / 2.4, 2);
-      const head = 0.5 - 0.5 * cos(Math.PI * (phase < 1 ? phase : 2 - phase));
+      const head = 1.04 * (phase < 1 ? phase : 2 - phase) - 0.02;
       if (led >= 74 && led < 86) {
         const since = mod(t - (led >= 80 ? 2.4 : 0), 4.8);
         return since < 0.08 ? [WHITE, true] : since < 0.9 ? [RED, since < 0.35] : null;
@@ -229,6 +231,26 @@ const LightShow = (() => {
       }
       if (led < 4 || (led >= 30 && led < 34)) return 0.5 <= f && f < 0.7 ? [CYAN, true] : null;
       return led >= 60 && led < 74 ? [BLUE, false] : null;
+    }
+    if (mode === 22) {
+      const cycle = mod(t * 0.45, 2.2), reach = Math.min(cycle, 2.2 - cycle) * 1.82;
+      const lit = [[0, CYAN], [1, MAGENTA]].map(([deck, color]) => {
+        const inside = reach - hypot((x - JOGS[deck][0]) * ASPECT, y - JOGS[deck][1]) * 0.9;
+        return inside > 0 ? [color, inside > 0.8] : null;
+      }).filter(Boolean);
+      if (lit.length === 2) return lit[sin(t * 9 + led * 1.7) < 0 ? 1 : 0];
+      return lit[0] || null;
+    }
+    if (mode === 23) {
+      const cycle = mod(t * 0.85, 2.0);
+      if (cycle < 0.72) {
+        const p = cycle / 0.72, gap = abs(abs(x - 0.5) - 0.48 * (1 - p * p));
+        return gap < 0.16 ? [x < 0.5 ? CYAN : MAGENTA, gap < 0.06] : null;
+      }
+      const dx = (x - 0.5) * ASPECT, dy = y - 0.5, gap = abs(hypot(dx, dy) - (cycle - 0.72) / 1.28 * 1.18);
+      if (gap < 0.10) return [WHITE, true];
+      if (gap < 0.25) return [sin(Math.atan2(dy, dx) * 4 + t * 8) >= 0 ? CYAN : MAGENTA, gap < 0.17];
+      return null;
     }
     return null;
   }

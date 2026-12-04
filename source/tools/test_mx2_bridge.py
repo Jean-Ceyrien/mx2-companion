@@ -79,6 +79,136 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(self.router.feedback(0x92, [29, 127]), [])
         self.assertEqual(self.router.feedback(0x90, [29, 127]), [('hardware', [0x90, 29, 127])])
 
+    def test_pickup_uses_live_target_then_relocks_after_external_change(self):
+        from unittest.mock import patch
+
+        with patch('mx2_pickup.time.monotonic', side_effect=[1.0, 1.1, 1.2, 2.0, 3.0, 3.1]):
+            self.router.pickup.set_enabled(True)
+            self.router.feedback(0xbc, [36, 82])
+            self.assertFalse(self.router.pickup.accept((4, 36), 20))
+            self.assertTrue(self.router.pickup.accept((4, 36), 84))
+            self.router.feedback(0xbc, [36, 84])
+            self.assertTrue(self.router.pickup.accept((4, 36), 98))
+            self.router.feedback(0xbc, [36, 41])
+            self.assertFalse(self.router.pickup.accept((4, 36), 94))
+            self.assertTrue(self.router.pickup.accept((4, 36), 35))
+        self.assertTrue(self.router.pickup.accept((0, 20), 63))
+
+    def test_pickup_applies_after_channel_fx_routing_and_relocks_on_switch(self):
+        self.router.pickup.set_enabled(True)
+        self.router.feedback(0xbc, [37, 127])
+        self.assertEqual(self.router.input(0xb2, [36, 0]), [])
+        self.router.input(0x94, [0, 127])
+        self.assertEqual(self.router.input(0xb2, [36, 20]), [])
+        self.assertEqual(self.router.input(0xb2, [36, 127]), [('virtual', [0xb4, 37, 127])])
+        self.router.input(0x94, [4, 127])
+        self.router.input(0x94, [0, 127])
+        self.assertEqual(self.router.input(0xb2, [36, 15]), [])
+
+    def test_neural_mix_eq_routes_separately_and_fx4_only_turns_off_enabled_fx(self):
+        self.router.apply_options({'layout': 'stems', 'stems_eq': 'on'})
+        self.assertEqual(self.virtual(self.input(0, 32, 127, 0xb0)), [[0xb0, 56, 127]])
+        self.assertEqual(self.virtual(self.input(1, 35, 127, 0xb0)), [[0xb1, 59, 127]])
+        self.input(4, 3)
+        self.assertEqual(self.virtual(self.input(2, 36, 90, 0xb0)), [])
+        self.router.feedback(0x94, [41, 127])
+        self.router.feedback(0x94, [42, 0])
+        self.router.feedback(0x94, [43, 127])
+        self.assertEqual(self.virtual(self.input(2, 2)), [[0x94, 41, 127], [0x84, 41, 0],
+                                                          [0x94, 43, 127], [0x84, 43, 0]])
+        self.assertEqual(self.virtual(self.input(2, 2, 0)), [])
+        self.router.apply_options({'layout': 'stems'})
+        self.assertEqual(self.virtual(self.input(0, 32, 127, 0xb0)), [[0xb0, 48, 127]])
+
+    def test_interactive_show_controls_stay_local_while_the_show_is_playing(self):
+        self.router.native = True
+        self.router.apply_options({'interactive_show': 'on'})
+        self.router.show_active = True
+        self.assertEqual(self.input(0, 17, 65, 0xb0), [])
+        self.assertGreater(self.router.show_speed, 1)
+        self.assertEqual(self.input(0, 18, 65, 0xb0), [])  # Left LOOP SIZE: palette by default.
+        self.assertEqual(self.router.show_palette, 1)
+        self.assertEqual(self.input(0, 2), [])
+        self.assertEqual(self.input(0, 2, 0), [])
+        self.assertEqual(self.router.live_show_mode, 3)
+        self.assertEqual(self.input(1, 28), [])
+        self.assertEqual(self.input(1, 28, 0), [])
+        self.assertEqual(self.router.live_show_mode, 4)
+        self.router.show_active = False
+        self.assertEqual(self.virtual(self.input(1, 28)), [[0x91, 28, 127]])
+
+    def test_pad_game_consumes_pads_and_shift_without_leaking_to_djay(self):
+        import time
+
+        self.router.pad_game.start(time.monotonic())
+        self.router.game_buttons = {(0, 22): 22}
+        self.router.pad_game.sequence = [22]
+        self.router.pad_game.replay(time.monotonic() - 2)
+        self.assertEqual(self.input(0, 22), [])
+        self.assertEqual(self.router.pad_game.score, 15)
+        self.assertEqual(self.input(0, 22, 0), [])
+        self.assertEqual(self.input(0, 12), [])
+        self.assertFalse(self.router.pad_game.active)
+        self.assertEqual(self.input(0, 12, 0), [])
+        self.assertEqual(self.virtual(self.input(0, 29)), [[0x90, 29, 127]])
+
+    def test_pickup_high_eq_waits_for_djay_on_both_decks(self):
+        self.router.apply_options({'pickup': 'on'})
+        for deck in (0, 1):
+            self.router.feedback(0xbc + deck, [33, 75])
+            first = self.input(2 + deck, 33, 0, 0xb0)
+            self.assertEqual(self.virtual(first), [])
+            after_crossing = self.input(2 + deck, 33, 127, 0xb0)
+            self.assertEqual(self.virtual(after_crossing), [[0xb4 + deck, 33, 127]])
+
+    def test_pickup_reads_pickup_mode_from_custom_mappings(self):
+        import plistlib
+        import tempfile
+        from unittest.mock import patch
+
+        rows = [dict(keyPath='turntable1.unmixerFourTrackChannel1VolumeEQ', midiChannel=0, midiData=32,
+                     midiMessageType=3, pickupMode=True, output={}),
+                dict(keyPath='turntable1.fx1ParameterValue', midiChannel=0, midiData=33, midiMessageType=3),
+                dict(keyPath='turntable1.skipRotary', midiChannel=0, midiData=17, midiMessageType=3,
+                     controlType='rotary-64', pickupMode=True)]
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            (folder / 'Custom.djayMidiMapping').write_bytes(
+                plistlib.dumps({'endpointName': 'MX2 for djay', 'controls': rows}))
+            (folder / 'Other.djayMidiMapping').write_bytes(
+                plistlib.dumps({'endpointName': 'Other', 'controls': [dict(rows[1], pickupMode=True)]}))
+            with patch('mx2_pickup.mapping_folders', return_value=[folder]):
+                self.router.apply_options({'pickup': 'on'})
+        self.assertNotIn((0, 17), self.router.pickup.targets)
+        self.assertEqual(self.virtual(self.input(0, 32, 0, 0xb0)), [])  # Locked until it meets djay's 64.
+        self.assertEqual(self.virtual(self.input(0, 32, 127, 0xb0)), [[0xb0, 32, 127]])
+        self.router.feedback(0xb0, [32, 20])  # djay moved it: relock on the new value.
+        self.assertEqual(self.virtual(self.input(0, 32, 127, 0xb0)), [])
+        self.assertEqual(self.virtual(self.input(0, 33, 0, 0xb0)), [[0xb0, 33, 0]])  # No pickupMode.
+
+    def test_fixed_mixer_eq_sends_high_mid_low_to_the_deck_eq(self):
+        self.assertEqual(self.virtual(self.input(2, 33, 127, 0xb0)), [[0xb4, 33, 127]])  # Follows djay's EQ/N.
+        self.router.apply_options({'mixer_eq': 'fixed'})
+        for number, dest in ((33, 52), (34, 53), (35, 54)):
+            self.assertEqual(self.virtual(self.input(3, number, 127, 0xb0)), [[0xb5, dest, 127]])
+        self.assertEqual(self.virtual(self.input(2, 32, 127, 0xb0)), [[0xb4, 32, 127]])  # GAIN is unchanged.
+        self.router.apply_options({'mixer_eq': 'fixed', 'pickup': 'on'})
+        self.assertEqual(self.virtual(self.input(2, 34, 0, 0xb0)), [])  # Pickup: waits for the EQ's 64.
+
+    def test_pickup_covers_main_and_optionally_the_crossfader(self):
+        events = []
+        self.router.pickup.log = events.append
+        self.router.apply_options({'pickup': 'on'})
+        self.assertEqual(self.virtual(self.input(4, 32, 0, 0xb0)), [])  # MAIN waits for djay's full volume.
+        self.router.feedback(0xbe, [32, 2])  # djay reports MAIN at 2 on channel 15's feedback channel.
+        self.assertEqual(self.virtual(self.input(4, 32, 0, 0xb0)), [[0xbf, 32, 0]])
+        self.assertEqual([e['event'] for e in events], ['pickup_target', 'pickup_engaged'])
+        self.assertEqual(self.virtual(self.input(4, 40, 0, 0xb0)), [[0xbf, 40, 0]])  # Crossfader is free by default.
+        self.router.apply_options({'pickup': 'on', 'crossfader_pickup': 'on'})
+        self.assertEqual(self.virtual(self.input(4, 40, 127, 0xb0)), [])
+        self.router.feedback(0xbe, [40, 125])
+        self.assertEqual(self.virtual(self.input(4, 40, 127, 0xb0)), [[0xbf, 40, 127]])
+
     def test_panic_releases_all_notes(self):
         self.input(0, 28)
         self.input(1, 33)

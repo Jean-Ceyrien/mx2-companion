@@ -42,7 +42,10 @@ const CONTROL_DATA = {"version":1,"image":{"file":"mx2.png","width":1280,"height
   function optionAction(control, shift) {
     const id = control.id, n = Number(id.split('.').pop()), stems = options.layout === 'stems';
     if (stems && /\.fx\.buttons\.\d$/.test(id)) return shift ? (n === 1 ? null : `Toggle FX${n - 1}`) : `Toggle the ${STEMS[n - 1]} stem on or off`;
-    if (stems && /\.fx\.knobs\.\d$/.test(id) && !shift) return `Set the ${STEMS[n - 1]} stem volume`;
+    const stemEQ = stems && options.stems_eq === 'on';
+    if (stems && /\.fx\.knobs\.\d$/.test(id) && !shift) return `Set the ${STEMS[n - 1]} stem ${stemEQ ? 'EQ' : 'volume'}`;
+    if (stemEQ && id.endsWith('.channel_fx.amount')) return `FILTER: filter. FX1–3: selected effect ${shift ? 'parameter' : 'Wet/Dry'}. FX4: Amount is parked.`;
+    if (stemEQ && id.endsWith('.channel_fx.on')) return 'FILTER: filter. FX1–3: toggle the selected effect. FX4: turn off active effects on this deck.';
     if (options.shift_knobs === 'wetdry' && /\.fx\.knobs\.[234]$/.test(id) && shift) return `Set FX${n - 1} wet/dry`;
     if (stems && id.endsWith('.channel_fx.amount') && shift) return 'Hold a deck SHIFT. FX1–3: move the selected effect’s parameter slider. FILTER and FX4: same as without SHIFT';
     if (options.library_buttons === 'swapped') {

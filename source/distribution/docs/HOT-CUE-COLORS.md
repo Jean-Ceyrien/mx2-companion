@@ -1,6 +1,6 @@
 # Hot Cue colors in MX2 Companion 0.8.1
 
-In macOS Native mode, turn on **Sync Hot Cue colors with djay** and select **Traktor MX2 - Native RGB Hot Cue Sync** for the **MX2 for djay** virtual device.
+In Native mode, turn on **Sync Hot Cue colors with djay** and select **Traktor MX2 - Native RGB Hot Cue Sync** (macOS) or **Traktor MX2 - Windows RGB Hot Cue Sync** (Windows) for the **MX2 for djay** virtual device.
 
 The djay column shows the app swatch. Names describe the visible colors. The MX2 column shows the hardware palette entry selected by Companion. The fixed LED palette approximates the app shades.
 

@@ -2,14 +2,14 @@
 
 Use a Native Instruments Traktor MX2 with djay through the companion bridge and its mapping. The bridge handles the controls, touch-sensitive jog wheels, pad banks, and RGB lights. djay handles playback and audio.
 
-The mapping contains **335 action rows**, plus four dedicated meter/end-warning outputs. That count includes SHIFT actions and intentional effect macros; it is not a count of hardware buttons. A mapping file alone cannot provide this integration: keep the bridge running while you use djay.
+The mapping contains **343 action rows**, plus four dedicated meter/end-warning outputs. That count includes SHIFT actions and intentional effect macros; it is not a count of hardware buttons. A mapping file alone cannot provide this integration: keep the bridge running while you use djay.
 
 The native integration has been physically tested on macOS with djay 5.6.9 and an MX2. The Windows implementation requires separate validation; see [Validation and limitations](VALIDATION.md). This is a community integration, not an official Native Instruments or Algoriddim product.
 
 ## First setup on Mac
 
 1. Connect the MX2 by USB. Close other controller bridges and Traktor so that only this bridge controls the MX2.
-2. Open **MX2 Companion.app**, then click **Start connection**. Keep the app open while mixing.
+2. Open **MX2 Companion.app**, then click **Start connection**. Keep Companion running while mixing.
 3. Choose **Native** or **MIDI** in Companion and use that mode on the MX2. If the app reports a different mode, press the two physical SHIFT buttons together once, then move a control to confirm. Do not repeatedly switch modes. Pressing both SHIFT buttons together is a hardware mode switch, not a DJ command. Stop the bridge before changing the selection in Companion.
 4. Click **Install djay mapping** and confirm the import in djay. Select the virtual device **MX2 for djay** and the configuration **Traktor MX2 - Native RGB** for Native or **Traktor MX2 - Visual Complete** for MIDI in djay's MIDI settings. The button opens the supplied file for djay to import; it does not silently replace files in your mapping folder.
 5. Disable djay's direct MIDI connection to **Traktor MX2** if it is enabled. Use the virtual device for controls to avoid duplicate actions.
@@ -21,6 +21,10 @@ The MIDI choice uses the original CoreMIDI bridge and Visual Complete mapping. N
 The Mac package targets **Apple silicon (arm64), macOS 11 or later** and includes its Python runtime, web interface and native transport. You do not need to install Python or use Terminal. Intel Macs need a separately built and tested package. If macOS displays a security message for an unsigned build, review the source and the release you downloaded before using the system's **Open Anyway** option. Signing status is recorded in the release notes.
 
 For later sessions, connect the MX2, open the app, and click **Start connection**. djay should remember the installed mapping. **Stop & quit** shows the shutdown progress while the bridge and device monitor stop, then closes Companion. Do not run the older Terminal bridge at the same time.
+
+## Keep the connection running in the background
+
+Turn on **Run in background** below **Start connection**. Closing the window keeps the current connection active. Use the Companion icon in the macOS menu bar or the Windows notification area to reopen the window or select **Stop connection and quit**. On Windows, the icon may be under the hidden-icons arrow. On macOS, **Command-Q** also stops the connection and quits Companion. The setting is off by default.
 
 ## Hear a different track in your headphones
 
@@ -38,7 +42,7 @@ Virtual MIDI feedback on Windows remains a verification point: controls respondi
 
 ## Controls and lights
 
-Read the [complete control guide](CONTROL-GUIDE.md). Both sides control their own decks. The four pad modes are HOTCUES, STEMS, PATTERN (djay samples), and FLUX LOOP. Pads use mode colors by default. [Hot Cue Sync](HOT-CUE-SYNC.md) is available in Native mode on macOS.
+Read the [complete control guide](CONTROL-GUIDE.md). Both sides control their own decks. The four pad modes are HOTCUES, STEMS, PATTERN (djay samples), and FLUX LOOP. Pads use mode colors by default. [Hot Cue Sync](HOT-CUE-SYNC.md) is available in Native mode.
 
 For the mixer selector's **FX4**, disable the effect's **HOLD** option inside djay if you want momentary operation. Hold the channel's round FX ON button to apply the instant effect; release it to stop. The channel amount knob remains a filter in this adapted mode.
 

@@ -1,7 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $env:PYTHONUTF8 = '1'
 Set-Location (Split-Path $PSScriptRoot -Parent)
-Write-Host 'Building MX2 for djay. Python 3.12 (64-bit) must already be installed.'
+Write-Host 'Building MX2 for djay. Python 3.12 (64-bit) and the .NET 10 SDK must already be installed.'
+if (-not (Get-Command dotnet -ErrorAction SilentlyContinue) -and -not $env:DOTNET) { throw 'Install the .NET 10 SDK (or set DOTNET) to build MX2MidiPort.exe.' }
 py -3.12 -m venv .build-venv
 if ($LASTEXITCODE -ne 0) { throw 'Install Python 3.12 from python.org, including Tcl/Tk and the Python launcher.' }
 & .\.build-venv\Scripts\python.exe -m pip install --upgrade pip==26.3

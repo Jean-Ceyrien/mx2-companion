@@ -2,7 +2,7 @@
 
 Choose Native with the supplied Native RGB mapping or MIDI with the original Visual Complete mapping in Companion. Left controls operate deck A; right controls operate deck B. SHIFT means **hold only the SHIFT button on that side**. Do not press both SHIFT buttons together during a session: that switches the hardware between native and MIDI mode.
 
-These tables describe the default assignments. Companion options can change the controls listed below. They do not imply that every secondary combination has been physically tested. Companion mappings have 335 action rows. The standalone Classic MIDI package has 293. See [Validation](VALIDATION.md) distinguishes tested behavior from remaining checks.
+These tables describe the default assignments. Companion options can change the controls listed below. They do not imply that every secondary combination has been physically tested. Companion mappings have 343 action rows. The standalone Classic MIDI package has 293. See [Validation](VALIDATION.md) distinguishes tested behavior from remaining checks.
 
 ## Playback, jogs, and library
 
@@ -119,11 +119,15 @@ MAIN controls the main mix output, not a deck selected for headphone CUE preview
 | Companion option | Effect on the controller |
 | --- | --- |
 | Stems layout | Deck FX buttons 1–4 toggle drums, bass, melody and vocals. Their knobs set stem volume. With same-side SHIFT the buttons toggle deck FX or FX1–3 and the knobs return to FX duties. SHIFT + channel FX amount adjusts the selected FX1–3 parameter. |
+| Knob and fader pickup | Reinstall and select the current Companion mapping in djay. Gain, mixer EQ, filter, line faders, MAIN, channel effects and stem controls wait until the hardware meets or crosses the djay value. |
+| Crossfader pickup | With knob and fader pickup on, the crossfader waits for djay's position too. Off by default. |
+| HIGH, MID, LOW stay on the EQ | Off (default): the three mixer knobs control what djay's mixer shows for that deck, the EQ or, when the deck is switched to N, Neural Mix. On: they always control the deck's EQ (djay `equalizerEQHigh/Mid/Low`). Reinstall and select the current Companion mapping. |
+| Neural Mix EQ | With Stems layout on, FX knobs 1–4 control the mixer’s stem EQ. Turn Neural Mix EQ off to control the volume sliders in the Neural Mix panel. Selecting mixer FX4 parks Amount. Channel FX ON turns off that deck’s active FX1–3. |
 | SHIFT + FX knobs set dry/wet | With same-side SHIFT, knobs 2–4 set the individual FX1–3 wet/dry levels. This also applies with Stems layout enabled. |
 | Club library buttons | BROWSE push switches library sources and tracks. Preview loads the track onto its deck (SHIFT loads without instant double). VIEW toggles preview (SHIFT shows or hides the library). |
 | Idle light show | In Native mode it starts after 10 minutes of inactivity (Start after: 1 minute to 1 hour) or with either deck's SHIFT + MIC. The next controller input ends it. |
 | Colorful LEDs and Dimmed LEDs | In Native mode, Colorful LEDs sets fixed pad and button colors. Dimmed LEDs lowers the brightness. |
 | Side-light level meter | In Native mode, the inner side lights show the deck level. The corner lights keep the loop and end-of-track indications. |
-| Sync Hot Cue colors with djay | In Native mode on macOS, the Hot Cue Sync mapping uses the djay cue colors on the pads. Colorful LEDs still applies to other buttons. |
+| Sync Hot Cue colors with djay | In Native mode, the Hot Cue Sync mapping uses the djay cue colors on the pads. Colorful LEDs still applies to other buttons. |
 
 [See the Hot Cue Sync setup](HOT-CUE-SYNC.md) and the [djay to MX2 color correspondence](HOT-CUE-COLORS.md).

@@ -7,8 +7,26 @@
     .map(([n, name]) => ({ enum: n, name, hex: LightShow.RGB[n] }));
   // Classic colors of each LED when lit (mx2_native.py, hot cue pads): blue, except STEMS purple, PATTERN and CUE
   // orange, FLUX LOOP and PLAY green. The peak LED (86) is left out: its color has not been checked on the MX2.
+  // SHIFT (12, 42) is lit white by the MX2 itself and ignores the host (checked on hardware on 2026-12-03).
+  const FIXED_WHITE = new Set([12, 42]);
   const DEFAULT_COLOR = Array.from({ length: 86 }, (_, led) =>
-    ({ 17: 14, 18: 3, 19: 7, 28: 3, 29: 7 })[led < 60 ? led % 30 : -1] || 11);
+    FIXED_WHITE.has(led) ? 18 : ({ 17: 14, 18: 3, 19: 7, 28: 3, 29: 7 })[led < 60 ? led % 30 : -1] || 11);
+
+  const layerSelect = document.getElementById('leds-layer');
+  const bankSelect = document.getElementById('leds-bank');
+  function layerKey(led, shift = layerSelect.value, bank = bankSelect.value) {
+    const isPad = (led >= 20 && led < 28) || (led >= 50 && led < 58);
+    return [String(led), shift, isPad ? bank : ''].filter(Boolean).join(':');
+  }
+  function effectiveOverride(led) {
+    return overrides[layerKey(led)] ?? overrides[layerKey(led, layerSelect.value, '')]
+      ?? overrides[layerKey(led, '')] ?? overrides[String(led)];
+  }
+  function defaultColor(led) {
+    const pad = (led >= 20 && led < 28) || (led >= 50 && led < 58);
+    if (!pad || !bankSelect.value) return DEFAULT_COLOR[led];
+    return [11, [14, 9, 7, 1][(led - 20) % 30 % 4], 3, 7][Number(bankSelect.value)];
+  }
 
   const PALETTE_BY_ENUM = Object.fromEntries(LED_PALETTE.map(p => [p.enum, p]));
 
@@ -16,7 +34,7 @@
     'left.fx.buttons.1': 0, 'left.fx.buttons.2': 1, 'left.fx.buttons.3': 2, 'left.fx.buttons.4': 3,
     'left.browse.favorite': 4, 'left.browse.add_to_list': 5, 'left.browse.preview': 6, 'left.browse.view': 7,
     'left.flux': 8, 'left.reverse': 9, 'left.mode.turntable': 10, 'left.mode.jogwheel': 11,
-    'left.shift': 12, 'left.sync': 13, 'left.master': 14, 'left.key_lock': 15,
+    'left.sync': 13, 'left.master': 14, 'left.key_lock': 15,
     'left.hotcues': 16, 'left.stems': 17, 'left.pattern': 18, 'left.flux_loop': 19,
     'left.pads.1': 20, 'left.pads.2': 21, 'left.pads.3': 22, 'left.pads.4': 23,
     'left.pads.5': 24, 'left.pads.6': 25, 'left.pads.7': 26, 'left.pads.8': 27,
@@ -24,7 +42,7 @@
     'right.fx.buttons.1': 30, 'right.fx.buttons.2': 31, 'right.fx.buttons.3': 32, 'right.fx.buttons.4': 33,
     'right.browse.favorite': 34, 'right.browse.add_to_list': 35, 'right.browse.preview': 36, 'right.browse.view': 37,
     'right.flux': 38, 'right.reverse': 39, 'right.mode.turntable': 40, 'right.mode.jogwheel': 41,
-    'right.shift': 42, 'right.sync': 43, 'right.master': 44, 'right.key_lock': 45,
+    'right.sync': 43, 'right.master': 44, 'right.key_lock': 45,
     'right.hotcues': 46, 'right.stems': 47, 'right.pattern': 48, 'right.flux_loop': 49,
     'right.pads.1': 50, 'right.pads.2': 51, 'right.pads.3': 52, 'right.pads.4': 53,
     'right.pads.5': 54, 'right.pads.6': 55, 'right.pads.7': 56, 'right.pads.8': 57,
@@ -254,9 +272,9 @@
     if (canvasEl.width !== w) Object.assign(canvasEl, { width: w, height: h });
     const focus = selectedIds.size > 0, lit = {};
     for (let led = 0; led < 86; led++) {
-      const cfg = overrides[String(led)];
+      const cfg = FIXED_WHITE.has(led) ? undefined : effectiveOverride(led);
       lit[led] = cfg?.mode === 'off' ? null
-        : [cfg?.color ?? DEFAULT_COLOR[led], cfg?.mode !== 'dim', focus && !selectedIds.has(led) ? 0.25 : 1];
+        : [cfg?.color ?? defaultColor(led), cfg?.mode !== 'dim', focus && !selectedIds.has(led) ? 0.25 : 1];
     }
     LightShow.paint(canvasEl, lit, photoEl, windowsWorkspace ? 0.32 : 0.62);
     const ctx = canvasEl.getContext('2d'), k = w / 1280;
@@ -388,10 +406,10 @@
     const hasSel = ids.length > 0;
     inspectorEl.classList.toggle('is-empty', !hasSel);
     clearEl.hidden = !hasSel;
-    btnResetOne.disabled = !hasSel || !ids.some(id => overrides[String(id)]);
+    btnResetOne.disabled = !hasSel || !ids.some(id => overrides[layerKey(id)]);
     btnMirror.disabled = !hasSel || !ids.some(id => mirrorIdFor(id) !== null);
 
-    const specs = ids.map(id => overrides[String(id)] || { color: DEFAULT_COLOR[id], mode: 'auto' });
+    const specs = ids.map(id => effectiveOverride(id) || { color: defaultColor(id), mode: 'auto' });
     const same = key => specs.length && specs.every(s => s[key] === specs[0][key]) ? specs[0][key] : null;
     const activeColor = same('color'), activeMode = same('mode');
 
@@ -401,7 +419,7 @@
     } else if (ids.length === 1) {
       const item = ledById[ids[0]];
       selTitleEl.textContent = item.label;
-      selSubEl.textContent = `${deckName(item)[0].toUpperCase() + deckName(item).slice(1)}, ${overrides[String(ids[0])] ? 'custom color' : 'classic color'}`;
+      selSubEl.textContent = `${deckName(item)[0].toUpperCase() + deckName(item).slice(1)}, ${effectiveOverride(ids[0]) ? 'custom color' : 'classic color'}`;
     } else {
       selTitleEl.textContent = `${ids.length} LEDs`;
       selSubEl.textContent = 'A color or behavior applies to all of them.';
@@ -423,9 +441,9 @@
   function applyColorToSelection(colorEnum) {
     if (selectedIds.size === 0) return;
     for (const id of selectedIds) {
-      const prev = overrides[String(id)];
+      const prev = effectiveOverride(id);
       const mode = (prev && prev.mode && prev.mode !== 'off') ? prev.mode : 'auto';
-      overrides[String(id)] = { color: colorEnum, mode };
+      overrides[layerKey(id)] = { color: colorEnum, mode };
     }
     refreshSelection();
     persistConfig();
@@ -434,8 +452,8 @@
   function applyModeToSelection(mode) {
     if (selectedIds.size === 0) return;
     for (const id of selectedIds) {
-      const prev = overrides[String(id)];
-      overrides[String(id)] = { color: prev?.color ?? DEFAULT_COLOR[id], mode };
+      const prev = effectiveOverride(id);
+      overrides[layerKey(id)] = { color: prev?.color ?? defaultColor(id), mode };
     }
     refreshSelection();
     persistConfig();
@@ -525,14 +543,18 @@
     });
   });
 
+  layerSelect.addEventListener('change', refreshSelection);
+  bankSelect.addEventListener('change', refreshSelection);
+
   btnMirror.addEventListener('click', () => {
     let mirrored = 0;
     const original = {...overrides};
     for (const id of selectedIds) {
       const target = mirrorIdFor(id);
       if (target === null) continue;
-      if (original[String(id)]) overrides[String(target)] = { ...original[String(id)] };
-      else delete overrides[String(target)];
+      const spec = original[layerKey(id)];
+      if (spec) overrides[layerKey(target)] = { ...spec };
+      else delete overrides[layerKey(target)];
       mirrored++;
     }
     if (mirrored > 0) {
@@ -544,7 +566,7 @@
   });
 
   btnResetOne.addEventListener('click', () => {
-    for (const id of selectedIds) delete overrides[String(id)];
+    for (const id of selectedIds) delete overrides[layerKey(id)];
     refreshAllSpots();
     refreshInspector();
     persistConfig();

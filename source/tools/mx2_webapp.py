@@ -10,15 +10,19 @@ import plistlib
 from pathlib import Path
 import shutil
 import signal
+import sqlite3
 import subprocess
 import sys
 import threading
 import time
 
-from mx2_desktop import HOTCUE_MAPPING, UPDATE_PREVIEW, command, open_item, resources, user_state, VERSION
+from mx2_desktop import HOTCUE_MAPPING, WINDOWS_HOTCUE_MAPPING, UPDATE_PREVIEW, command, open_item, resources, user_state, VERSION
 import mx2_led_colors
 import mx2_options
+from mx2_pickup import mapping_folders
+from mx2_pad_game import DIFFICULTIES, MODES as GAME_MODES, change_score, clear_scores, list_scores, valid_name
 import mx2_sparkle
+import mx2_tray
 import mx2_updates
 
 
@@ -38,6 +42,7 @@ class DesktopAPI:
         self._quit_thread = None
         self._quit_progress = {'stage': 'idle', 'percent': 0, 'message': ''}
         self._window = None
+        self._tray = None
         self._controls_fullscreen = False
         self._update = {'status': 'idle', 'manual': False}
         self._release_notes = ''
@@ -76,6 +81,10 @@ class DesktopAPI:
                     'fresh': bool(bridge.get('fresh')), 'feedback_messages': bridge.get('feedback_messages', 0),
                     'decode_errors': bridge.get('decode_errors', 0)}, 'mapping_opened': self._mapping_opened,
                     'mapping': self.mapping_status(), 'error': self._error,
+                    'side_meter': bridge.get('side_meter'),
+                    'live_show_mode': bridge.get('live_show_mode'),
+                    'pad_game': bridge.get('pad_game', {'phase': 'idle', 'score': 0, 'best': 0}),
+                    'background_available': self._tray is not None,
                     'options': mx2_options.load(user_state() / 'options.json'),
                     'hotcue_sync_available': self._hotcue_sync_available(),
                     'update': dict(self._update),
@@ -149,11 +158,20 @@ class DesktopAPI:
                 return {'ok': False, 'message': str(error)}
         return {'ok': True}
 
+    def set_chrome(self, theme):
+        """Windows 11 paints the title bar in the sidebar color so the window reads as one surface."""
+        if sys.platform != 'win32' or self._window is None:
+            return
+        from mx2_windows_setup import paint_title_bar
+        paint_title_bar(self._window, theme)
+
     def set_option(self, name, value):
         """Store one validated controller option; the running bridge picks it up live."""
         with self._lock:
+            if name == 'run_in_background' and self._tray is None:
+                return {'ok': False, 'message': 'The Companion status icon is unavailable.'}
             if name == 'hotcue_sync' and not self._hotcue_sync_available():
-                return {'ok': False, 'message': 'Hot Cue color sync requires Native mode on macOS.'}
+                return {'ok': False, 'message': 'Hot Cue color sync requires Native mode.'}
             before = self._mapping_name() if name == 'hotcue_sync' else None
             try:
                 mx2_options.save(user_state() / 'options.json', name, value)
@@ -163,7 +181,19 @@ class DesktopAPI:
                 self._mapping_opened = False
             if name == 'auto_update' and self._installer:
                 self._installer.set_automatic(value == 'on')
+            if name == 'run_in_background':
+                self._tray.set_visible(value == 'on')
             return {'ok': True}
+
+    def _register_tray(self, tray):
+        with self._lock:
+            self._tray = tray
+            tray.set_visible(self._should_hide_window())
+
+    def _should_hide_window(self):
+        with self._lock:
+            return (self._tray is not None and not self._quitting and not self._closed
+                    and mx2_options.load(user_state() / 'options.json')['run_in_background'] == 'on')
 
     @staticmethod
     def _load_connection_mode():
@@ -194,6 +224,72 @@ class DesktopAPI:
             self._connection_mode = mode
             self._error = None
             return {'ok': True}
+
+    def get_pad_game(self):
+        with self._lock:
+            process = self._process
+            if self._connection_mode != 'native' or process is None or process.poll() is not None:
+                return {'phase': 'idle'}
+            try:
+                state = json.loads((user_state() / 'bridge-status.json').read_text())
+                if state['pid'] == process.pid and state['running'] and time.time() - state['updated_unix_time'] < 4:
+                    return dict(state['pad_game'], bridge_pid=process.pid, available=state['ready'] and state['hid_connected'])
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
+            return {'phase': 'idle'}
+
+    def get_pad_scores(self, mode):
+        if not isinstance(mode, str) or mode not in GAME_MODES:
+            return {'ok': False}
+        folder = user_state()
+        if not (folder / 'pad-memory.sqlite3').exists():
+            return {'ok': True, 'scores': []}
+        try:
+            return {'ok': True, 'scores': list_scores(folder, mode)}
+        except sqlite3.Error:
+            return {'ok': False, 'message': 'The local scores could not be opened.'}
+
+    def clear_pad_scores(self, mode):
+        if not isinstance(mode, str) or mode not in GAME_MODES:
+            return {'ok': False}
+        folder = user_state()
+        if not (folder / 'pad-memory.sqlite3').exists():
+            return {'ok': True}
+        try:
+            clear_scores(folder, mode)
+            return {'ok': True}
+        except sqlite3.Error:
+            return {'ok': False, 'message': 'The local scores could not be cleared.'}
+
+    def update_pad_score(self, score_id, name=None):
+        if type(score_id) is not int or not 1 <= score_id < 2**53 or (name is not None and not valid_name(name)):
+            return {'ok': False, 'message': 'Choose a name of 1–24 characters.'}
+        try:
+            return {'ok': change_score(user_state(), score_id, name.strip() if name else None)}
+        except sqlite3.Error:
+            return {'ok': False, 'message': 'The local score could not be updated.'}
+
+    def set_pad_game(self, enabled, mode='pads_ab', difficulty='medium', player='Player 1', arm=False):
+        with self._lock:
+            if type(enabled) is not bool or type(arm) is not bool or self._closed or self._quitting:
+                return {'ok': False}
+            if enabled and (not isinstance(mode, str) or mode not in GAME_MODES
+                            or not isinstance(difficulty, str) or difficulty not in DIFFICULTIES
+                            or not valid_name(player)):
+                return {'ok': False, 'message': 'Choose a mode, difficulty and a name of 1–24 characters.'}
+            state = self.get_state()
+            if self._connection_mode != 'native' or not state['bridge']['ready'] or not state['hardware']['connected']:
+                return {'ok': False, 'message': 'Start a Native connection to the MX2 first.'}
+            request = user_state() / 'pad-game.request'
+            temporary = request.with_suffix('.tmp')
+            try:
+                action = ('arm' if arm else 'start') if enabled else 'stop'
+                temporary.write_text(json.dumps({'pid': self._process.pid, 'action': action,
+                                                 'mode': mode, 'difficulty': difficulty, 'player': player}))
+                temporary.replace(request)
+            except OSError as error:
+                return {'ok': False, 'message': str(error)}
+        return {'ok': True}
 
     def start_bridge(self):
         with self._lock:
@@ -235,7 +331,14 @@ class DesktopAPI:
                 return {'ok': False, 'message': 'Open djay Pro from your Applications folder.'}
             open_item(path)
             return {'ok': True}
-        return {'ok': False, 'message': 'Open djay Pro from the Windows Start menu.'}
+        # djay Pro on Windows is a Microsoft Store app: find it in the Start menu's app list, whatever its package id.
+        app = subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command',
+                              "(Get-StartApps | Where-Object Name -like 'djay*' | Select-Object -First 1).AppID"],
+                             capture_output=True, text=True, creationflags=0x08000000).stdout.strip()
+        if not app:
+            return {'ok': False, 'message': 'djay Pro was not found. Install it from the Microsoft Store.'}
+        subprocess.Popen(['explorer.exe', 'shell:AppsFolder\\' + app])
+        return {'ok': True}
 
     def mapping_status(self):
         """Detect a matching installed mapping without altering djay's files."""
@@ -245,7 +348,7 @@ class DesktopAPI:
         try:
             expected = plistlib.loads(source.read_bytes())
             keys = ('endpointName', 'controls', 'outputs')
-            if name == HOTCUE_MAPPING:
+            if name in (HOTCUE_MAPPING, WINDOWS_HOTCUE_MAPPING):
                 keys += ('userInfo',)
             for folder in folders:
                 for candidate in folder.glob(name + '*.djayMidiMapping'):
@@ -264,58 +367,61 @@ class DesktopAPI:
             return {'ok': True, 'message': 'The matching mapping is already installed. In djay select MX2 for djay, then close the MIDI editor. No duplicate was imported.'}
         name = self._mapping_name()
         try:
+            # One Companion mapping at a time, so djay never offers a stale one next to it.
+            self._move_mappings(keep=name + '.djayMidiMapping')
             target = user_state() / 'Import' / (name + '.djayMidiMapping')
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(resources() / 'mappings' / target.name, target)
             open_item(target)
             self._mapping_opened = True
-            return {'ok': True, 'message': 'Finish importing in djay, then quit and reopen djay once while keeping Companion open. Select this mapping for MX2 for djay.'}
+            return {'ok': True, 'message': 'Finish importing in djay, then quit and reopen djay once while keeping Companion open. Select ' + name + ' for MX2 for djay. Older MX2 mappings were moved to Companion’s Removed mappings folder.'}
         except OSError as error:
             return {'ok': False, 'message': str(error)}
 
     @staticmethod
     def _mapping_folders():
-        folders = [Path.home() / 'Music/djay/MIDI Mappings']
-        if sys.platform == 'darwin':
-            folders.append(Path.home() / 'Library/Containers/com.algoriddim.djay-iphone-free/Data/Music/djay/MIDI Mappings')
-        return folders
+        return mapping_folders()
+
+    def _move_mappings(self, keep=None):
+        """Move installed MX2 mappings (except `keep`) into a dated backup folder; never deletes."""
+        backup = user_state() / 'Removed mappings' / time.strftime('%Y-%m-%d %H-%M-%S')
+        moved, seen = [], set()
+        for folder in self._mapping_folders():
+            for candidate in folder.glob('Traktor MX2 - *.djayMidiMapping'):
+                real = candidate.resolve()
+                if real in seen or real.name == keep:  # The djay container folder can link to the same files.
+                    continue
+                seen.add(real)
+                try:
+                    if plistlib.loads(real.read_bytes()).get('endpointName') != 'MX2 for djay':
+                        continue
+                except (OSError, ValueError, plistlib.InvalidFileException):
+                    continue
+                backup.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(real), str(backup / real.name))
+                moved.append(real.name)
+        return moved
 
     def remove_mappings(self):
         """Move every installed MX2 mapping out of djay into a dated backup folder (never deletes)."""
-        backup = user_state() / 'Removed mappings' / time.strftime('%Y-%m-%d %H-%M-%S')
-        moved, seen = [], set()
         try:
-            for folder in self._mapping_folders():
-                for candidate in folder.glob('Traktor MX2 - *.djayMidiMapping'):
-                    real = candidate.resolve()
-                    if real in seen:  # The djay container folder can link to the same files.
-                        continue
-                    seen.add(real)
-                    try:
-                        if plistlib.loads(real.read_bytes()).get('endpointName') != 'MX2 for djay':
-                            continue
-                    except (OSError, ValueError, plistlib.InvalidFileException):
-                        continue
-                    backup.mkdir(parents=True, exist_ok=True)
-                    shutil.move(str(real), str(backup / real.name))
-                    moved.append(real.name)
+            moved = self._move_mappings()
         except OSError as error:
             return {'ok': False, 'message': 'Could not remove the mappings: ' + str(error)}
         self._mapping_opened = False
         if not moved:
             return {'ok': True, 'message': 'No MX2 mapping is installed in djay.'}
-        return {'ok': True, 'message': f'Removed {len(moved)} MX2 mapping(s) from djay (a copy is kept in Companion’s '
-                                       'Removed mappings folder). Quit and reopen djay, then install the mapping again.'}
+        return {'ok': True, 'message': f'Removed {len(moved)} MX2 mapping(s) from djay. Quit and reopen djay, then install it again.'}
 
     def _mapping_name(self):
+        if self._hotcue_sync_available() and mx2_options.load(user_state() / 'options.json')['hotcue_sync'] == 'on':
+            return WINDOWS_HOTCUE_MAPPING if sys.platform == 'win32' else HOTCUE_MAPPING
         if sys.platform == 'win32':
             return 'Traktor MX2 - Windows RGB'
-        if self._hotcue_sync_available() and mx2_options.load(user_state() / 'options.json')['hotcue_sync'] == 'on':
-            return HOTCUE_MAPPING
         return 'Traktor MX2 - Visual Complete' if self._connection_mode == 'midi' else 'Traktor MX2 - Native RGB'
 
     def _hotcue_sync_available(self):
-        return sys.platform == 'darwin' and self._connection_mode == 'native'
+        return sys.platform == 'win32' or (sys.platform == 'darwin' and self._connection_mode == 'native')
 
     def open_cheat_sheet(self):
         open_item(resources() / 'distribution/ui/cheatsheet.html')
@@ -426,10 +532,21 @@ def show_traffic_lights(window):
     def apply():
         for button in (AppKit.NSWindowCloseButton, AppKit.NSWindowMiniaturizeButton, AppKit.NSWindowZoomButton):
             window.native.standardWindowButton_(button).setHidden_(False)
+        # Dragging the bar sends global coordinates (from the primary screen's top left), but pywebview
+        # converts them against the screen that had focus at launch: with two screens the window jumped
+        # to the other one and stuck there. The primary screen's frame makes the conversion global.
+        try:
+            from webview.platforms.cocoa import BrowserView
+            BrowserView.instances[window.uid].screen = AppKit.NSScreen.screens()[0].frame()
+        except (ImportError, KeyError, IndexError, AttributeError):
+            pass
     AppHelper.callAfter(apply)
 
 
 def run(ui_page=None, title='MX2 Companion', width=1240, height=820, min_size=(900, 640)):
+    if sys.platform == 'win32':
+        from mx2_windows_setup import sharp_text
+        sharp_text()
     import webview
     from mx2_device_monitor import DeviceMonitor
     transport = (command('--portable-transport') if sys.platform == 'win32' else
@@ -449,8 +566,17 @@ def run(ui_page=None, title='MX2 Companion', width=1240, height=820, min_size=(9
                                    background_color='#101317', text_select=False,
                                    frameless=mac, easy_drag=False)
     api._window = window
+
+    def initialize_window():
+        if mac:
+            show_traffic_lights(window)
+        mx2_tray.install(window, api)
+
     try:
-        webview.start(show_traffic_lights if mac else None, window,
-                      gui='cocoa' if mac else 'edgechromium', debug=False)
+        webview.start(initialize_window, gui='cocoa' if mac else 'edgechromium', debug=False)
     finally:
-        api._shutdown()
+        try:
+            api._shutdown()
+        finally:
+            if api._tray is not None:
+                api._tray.close()

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><link rel="icon" href="app-icon.png"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Connect the Traktor MX2 to djay Pro with guided setup and an interactive control reference."><title>MX2 Companion</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="leds.css"></head>
+<head><meta charset="utf-8"><link rel="icon" href="app-icon.png"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Connect the Traktor MX2 to djay Pro with guided setup and an interactive control reference."><title>MX2 Companion</title><script>document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'</script><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="leds.css"></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
  <symbol id="logo" viewBox="0 0 100 100">
@@ -11,6 +11,9 @@
  </symbol>
  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5L12 4l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></symbol>
  <symbol id="i-show" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol>
+ <symbol id="i-prev" viewBox="0 0 24 24"><path d="M14.5 6 8.5 12l6 6"/></symbol>
+ <symbol id="i-next" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+ <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 7h3.5c2 0 3.2.9 4.3 2.6l2.4 3.8c1.1 1.7 2.3 2.6 4.3 2.6H21M3 17h3.5c1.4 0 2.4-.5 3.3-1.4M13.7 8.4c.9-.9 1.9-1.4 3.3-1.4H21M18 4l3 3-3 3M18 14l3 3-3 3"/></symbol>
  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8" cy="12" r="2.5"/><circle cx="16" cy="12" r="2.5"/></symbol>
  <symbol id="i-pads" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></symbol>
  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
@@ -30,6 +33,7 @@
    <button type="button" data-nav="show"><svg><use href="#i-show"/></svg>Light show</button>
    <button type="button" data-nav="leds" id="nav-leds"><svg><use href="#i-pads"/></svg>LED colors</button>
    <button type="button" data-nav="controls"><svg><use href="#i-grid"/></svg>Controls<kbd>⌘K</kbd></button>
+   <button type="button" data-nav="bonus" id="nav-bonus"><svg><use href="#i-pads"/></svg>Bonus</button>
    <button type="button" data-nav="options"><svg><use href="#i-sliders"/></svg>Options<kbd>⌘,</kbd></button>
    <button type="button" data-nav="help"><svg><use href="#i-help"/></svg>Help</button>
   </nav>
@@ -43,7 +47,11 @@
    <div class="pagebar pywebview-drag-region"></div>
    <header class="page-head">
     <div><h1 id="status-title" aria-live="polite">Connect your MX2</h1><p id="status-detail">Plug it in by USB and turn it on.</p></div>
-    <button class="power" id="power" type="button"><span class="power-dot" aria-hidden="true"></span><span id="power-label">Start connection</span></button>
+    <div class="connection-actions">
+     <button class="power" id="power" type="button"><span class="power-dot" aria-hidden="true"></span><span id="power-label">Start connection</span></button>
+     <label class="option background-option" id="background-option" hidden><span>Run in background</span><input type="checkbox" role="switch" name="run_in_background" data-option data-on="on" data-off="off" aria-describedby="background-hint"><span class="switch" aria-hidden="true"></span></label>
+     <span id="background-hint" hidden>Closing the window keeps the connection running. Reopen Companion from its system icon.</span>
+    </div>
    </header>
    <figure class="stage" data-kind="offline"><img src="mx2.png" alt="Traktor MX2 controller"></figure>
    <div class="facts">
@@ -83,13 +91,62 @@
    <header class="page-head"><div><h1 id="show-title">Light show</h1><p>Plays on the MX2 when the controller sits idle, or right away with SHIFT + MIC. Any control ends it.</p></div></header>
    <div class="show-layout">
     <div class="show-main">
-     <div class="show-stage"><canvas id="show-big" width="1280" height="720" aria-hidden="true"></canvas></div>
-     <div class="show-caption"><b id="studio-name">Shuffle</b><span id="studio-blurb"></span><small id="studio-state">Selected</small></div>
-     <label class="option card-option"><span><b>Play the light show when idle</b><small>Native mode. Turn it off to keep the deck lights still.</small></span><input type="checkbox" role="switch" name="idle_show" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
-     <label class="option card-option"><span><b>Start after</b><small>Time without a press or a knob move.</small></span><select name="idle_minutes" data-option><option value="1">1 minute</option><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select></label>
-     <label class="option card-option"><span><b>Interactive light show</b><small>The jog wheels animate the show. FILTER selects mode 17 while it plays.</small></span><input type="checkbox" role="switch" name="interactive_show" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
+     <div class="show-stage"><canvas id="show-big" width="1280" height="720" aria-hidden="true"></canvas>
+      <button class="show-step" type="button" id="show-prev" aria-label="Previous pattern"><svg aria-hidden="true"><use href="#i-prev"/></svg></button>
+      <button class="show-step show-step-next" type="button" id="show-next" aria-label="Next pattern"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+      <span class="show-count" id="show-count" aria-hidden="true"></span><span class="show-live" id="show-live" aria-live="polite"></span></div>
+     <div class="show-bar">
+      <div class="show-caption"><b id="studio-name">Shuffle</b><span id="studio-blurb"></span></div>
+      <div class="show-pick">
+       <button class="show-choose" type="button" id="show-choose" aria-haspopup="dialog" aria-expanded="false" aria-controls="show-board"><span id="show-choose-name">Shuffle</span><svg aria-hidden="true"><use href="#i-pads"/></svg></button>
+       <button class="show-shuffle" type="button" id="show-shuffle" aria-pressed="false"><svg aria-hidden="true"><use href="#i-shuffle"/></svg>Shuffle</button>
+      </div>
+     </div>
+     <div class="show-board" id="show-board" role="dialog" aria-label="Choose a pattern" hidden>
+      <div class="board-head"><b>Choose a pattern</b><small>Same places as the pads that pick them on the MX2.</small></div>
+      <div class="board-grid" id="show-board-grid"></div>
+     </div>
     </div>
-    <div class="mode-list" id="mode-grid" role="radiogroup" aria-label="Light show mode"></div>
+    <div class="show-settings">
+     <h2>When idle</h2>
+     <div class="group">
+      <label class="option"><span><b>Play when idle</b><small>Turn off to keep the deck lights still.</small></span><input type="checkbox" role="switch" name="idle_show" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
+      <label class="option"><span><b>Start after</b></span><select name="idle_minutes" data-option><option value="1">1 minute</option><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select></label>
+      <label class="option"><span><b>Pattern name on preview</b></span><input type="checkbox" role="switch" name="show_live_indicator" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
+     </div>
+     <h2>While it plays</h2>
+     <div class="group">
+      <label class="option"><span><b>Interactive</b><small>Jogs, pads, FX and CUE play with the show. LOOP MOVE sets the speed.</small></span><input type="checkbox" role="switch" name="interactive_show" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
+      <label class="option"><span><b>LOOP SIZE</b><small>One deck sets the colors, the other the brightness.</small></span><select name="show_loop_size" data-option data-text data-interactive><option value="palette_left">Left colors</option><option value="palette_right">Right colors</option></select></label>
+      <label class="option"><span><b>Clear jog trails</b></span><select name="jog_show_reset" data-option data-text data-interactive><option value="both">Change or idle</option><option value="change">Pattern change</option><option value="idle">After 2 s idle</option><option value="off">Never</option></select></label>
+      <div class="option option-stack"><span><b>Jog colors</b><small>A and B. BROWSE changes them during the show.</small></span><span class="pair"><label>A <select name="jog_color_left" data-option data-text data-interactive><option value="cycle">Cycle</option><option value="red">Red</option><option value="orange">Orange</option><option value="yellow">Yellow</option><option value="green">Green</option><option value="cyan">Cyan</option><option value="blue">Blue</option><option value="purple">Purple</option><option value="magenta">Magenta</option></select></label><label>B <select name="jog_color_right" data-option data-text data-interactive><option value="cycle">Cycle</option><option value="red">Red</option><option value="orange">Orange</option><option value="yellow">Yellow</option><option value="green">Green</option><option value="cyan">Cyan</option><option value="blue">Blue</option><option value="purple">Purple</option><option value="magenta">Magenta</option></select></label></span></div>
+     </div>
+    </div>
+   </div>
+  </section>
+
+  <section class="page" id="page-bonus" aria-labelledby="bonus-title" hidden>
+   <div class="pagebar pywebview-drag-region"></div>
+   <header class="page-head"><div><h1 id="bonus-title">Pad Memory</h1><p>Watch the lights, then repeat the sequence on the MX2.</p></div></header>
+   <div class="memory-workspace">
+    <div class="memory-card">
+     <div class="memory-footer"><span id="pad-game-status" role="status">Ready to play</span><div class="memory-actions"><button class="secondary" id="pad-game-arm" type="button" disabled>Arm on MX2</button><button class="primary" id="pad-game" type="button" disabled>Start game</button></div></div>
+     <div class="memory-stage"><canvas id="pad-game-board" width="640" height="360" aria-hidden="true"></canvas><span id="pad-game-countdown" class="memory-countdown" aria-hidden="true" hidden></span></div>
+     <div class="memory-stats"><span>Level <b id="pad-game-level">1</b></span><span>Score <b id="pad-game-score">0</b></span><span id="pad-game-timer" hidden></span></div>
+    </div>
+    <div class="memory-card memory-settings">
+     <h2>Game setup</h2>
+     <label>Player name <input id="pad-player" maxlength="24" value="Player 1"></label>
+     <label>Mode <select id="pad-mode"><option value="pads_a">Deck A pads</option><option value="pads_ab" selected>Both decks’ pads</option><option value="decks_plus">Decks + transport + FX</option><option value="all_buttons">Full board</option><option value="endless">Endless progression</option></select></label>
+     <label>Difficulty <select id="pad-difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option><option value="expert">Expert</option><option value="ultra">Ultra</option></select></label>
+     <label>Sound <select id="pad-sound"><option value="soft">Soft synth</option><option value="chip">Chiptune</option><option value="space">Deep space</option><option value="marimba">Marimba</option><option value="off">Mute</option></select></label>
+     <p class="memory-hint">When armed, press either PLAY button to start. Either SHIFT exits.</p>
+    </div>
+    <div class="memory-card memory-rank">
+     <div class="memory-rank-head"><h2>Local leaderboard</h2><label>Sort by <select id="pad-score-sort"><option value="score">Score</option><option value="level">Level</option><option value="difficulty">Difficulty</option><option value="played">Recent</option><option value="player">Player name</option></select></label><div class="memory-actions"><button type="button" class="secondary" id="pad-clear-scores" hidden>Clear mode</button><button type="button" class="secondary" id="pad-cancel-clear" hidden>Cancel</button></div></div>
+     <p id="pad-scores-message" class="memory-hint"></p>
+     <div class="memory-table"><table aria-label="Scores for the selected mode"><thead><tr><th>Player</th><th>Score</th><th>Level</th><th>Difficulty</th><th>Date</th><th>Manage</th></tr></thead><tbody id="pad-scores"></tbody></table></div>
+    </div>
    </div>
   </section>
 
@@ -106,6 +163,8 @@
    <header class="page-head">
     <div><h1 id="leds-title">LED colors</h1><p>Native mode. djay Hot Cue sync, loop warnings and the light show still take priority.</p></div>
     <div class="leds-toolbar">
+     <select id="leds-layer" aria-label="LED control layer"><option value="">Normal layer</option><option value="shift">SHIFT held</option></select>
+     <select id="leds-bank" aria-label="Pad bank"><option value="">All pad banks</option><option value="0">Hot Cues</option><option value="1">Stems</option><option value="2">Flux Loop</option><option value="3">Pattern</option></select>
      <select id="leds-theme-select" aria-label="Apply a theme or preset"><option value="">Apply a theme…</option></select>
      <button type="button" class="secondary danger-text" id="leds-reset-all">Reset all</button>
     </div>
@@ -152,7 +211,7 @@
      </div>
      <div class="leds-actions needs-sel">
       <button type="button" class="leds-link" id="leds-mirror" disabled>Copy to other deck</button>
-      <button type="button" class="leds-link" id="leds-reset-one" disabled>Reset to classic</button>
+      <button type="button" class="leds-link" id="leds-reset-one" disabled>Reset selection</button>
      </div>
      <div class="leds-section leds-foot">
       <span class="leds-label">Save as preset</span>
@@ -174,19 +233,27 @@
     <h2>Lights <small>Native mode</small></h2>
     <div class="group">
      <label class="option"><span><b>Dimmed LEDs</b><small>One level lower for dark rooms.</small></span><input type="checkbox" role="switch" name="led_brightness" data-option data-on="1" data-off="2"><i class="switch" aria-hidden="true"></i></label>
-     <label class="option"><span><b>Colorful LEDs</b><small>A color per hot cue and per button group. By cslacks.</small></span><input type="checkbox" role="switch" name="led_colors" data-option data-on="colorful" data-off="classic"><i class="switch" aria-hidden="true"></i></label>
-     <label class="option"><span><b>Sync Hot Cue colors with djay</b><small id="hotcue-sync-note">Native mode on macOS. Uses the Hot Cue Sync mapping.</small></span><input type="checkbox" role="switch" name="hotcue_sync" data-option data-on="on" data-off="off" aria-describedby="hotcue-sync-note"><i class="switch" aria-hidden="true"></i></label>
-     <label class="option"><span><b>Level meter on the side lights</b><small>Each deck’s level in blue, green, yellow and red along its side. The end LEDs keep the loop and end-of-track warnings.</small></span><input type="checkbox" role="switch" name="jog_ring" data-option data-on="meter" data-off="status"><i class="switch" aria-hidden="true"></i></label>
-     <label class="option"><span><b>Side light shortcuts</b><small>SHIFT + mixer FX 1 to 3 sets the side light brightness. SHIFT + mixer FX 4 switches between solid and meter.</small></span><input type="checkbox" role="switch" name="undercarriage_controls" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
+     <label class="option"><span><b>LED color scheme</b><small>Classic, Colorful (a color per hot cue and button group, by cslacks), or Traktor (the colors the MX2 shows in Traktor).</small></span><select id="led-scheme" name="led_colors"><option value="classic">Classic</option><option value="colorful">Colorful</option><option value="traktor">Traktor</option></select></label>
+     <label class="option"><span><b>Sync Hot Cue colors with djay</b><small id="hotcue-sync-note">Native mode. Uses the Hot Cue Sync mapping.</small></span><input type="checkbox" role="switch" name="hotcue_sync" data-option data-on="on" data-off="off" aria-describedby="hotcue-sync-note"><i class="switch" aria-hidden="true"></i></label>
+     <label class="option"><span><b>Level meter on the side lights</b><small>Each deck’s level along its side. SHIFT + mixer FX4 toggles the same meter.</small></span><input type="checkbox" role="switch" name="jog_ring" data-option data-on="meter" data-off="status"><i class="switch" aria-hidden="true"></i></label>
+     <label class="option"><span><b>Side light shortcuts</b><small>SHIFT + mixer FX1, FX2 and FX3 set Off, Dim and Normal. FX4 toggles the meter.</small></span><input type="checkbox" role="switch" name="undercarriage_controls" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
      <label class="option"><span><b>Peak indicator</b><small>Lights under the volume knob when either deck’s level nears the top.</small></span><input type="checkbox" role="switch" name="peak_led" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
      <button class="option option-link" type="button" data-nav="leds"><span><b>LED colors</b><small>Pick a color and behavior for each button.</small></span><span class="option-go">Customize</span></button>
      <button class="option option-link" type="button" data-nav="show"><span><b>Light show</b><small id="show-summary">Shuffle</small></span><span class="option-go">Choose</span></button>
     </div>
     <h2>Controls <small>Needs the current mapping</small></h2>
     <div class="group">
-     <label class="option"><span><b>Stems layout</b><small>FX buttons toggle the Drums, Bass, Melody and Vocals stems; FX knobs set their volume. SHIFT keeps the effects. By cslacks.</small></span><input type="checkbox" role="switch" name="layout" data-option data-on="stems" data-off="standard"><i class="switch" aria-hidden="true"></i></label>
+     <label class="option"><span><b>Knob and fader pickup</b><small>Match djay’s value before taking control. Also applies to controls with pickup turned on in your own MX2 mappings.</small></span><input type="checkbox" role="switch" name="pickup" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
+     <label class="option"><span><b>Crossfader pickup</b><small>With knob and fader pickup on, the crossfader also waits for djay’s position.</small></span><input type="checkbox" role="switch" name="crossfader_pickup" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
+     <label class="option"><span><b>HIGH, MID, LOW stay on the EQ</b><small>Off: they follow djay’s mixer, so they control Neural Mix when the deck shows N. On: always the EQ.</small></span><input type="checkbox" role="switch" name="mixer_eq" data-option data-on="fixed" data-off="follow"><i class="switch" aria-hidden="true"></i></label>
+     <label class="option"><span><b>Stems layout</b><small>FX buttons toggle the Drums, Bass, Melody and Vocals stems; FX knobs control their levels. SHIFT keeps the effects. By cslacks.</small></span><input type="checkbox" role="switch" name="layout" data-option data-on="stems" data-off="standard"><i class="switch" aria-hidden="true"></i></label>
+     <label class="option"><span><b>Neural Mix EQ</b><small>FX knobs adjust the mixer’s stem EQ. Turn this off to control the Neural Mix volume sliders. In EQ mode, mixer FX4 parks Amount and FX ON clears FX1–3.</small></span><input type="checkbox" role="switch" name="stems_eq" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
      <label class="option"><span><b>SHIFT + FX knobs set dry/wet</b><small>Knobs 2 to 4 with SHIFT set each effect’s dry/wet.</small></span><input type="checkbox" role="switch" name="shift_knobs" data-option data-on="wetdry" data-off="parameters"><i class="switch" aria-hidden="true"></i></label>
      <label class="option"><span><b>Club library buttons</b><small>Encoder push switches panels, the play-arrow button loads, VIEW previews. By cslacks.</small></span><input type="checkbox" role="switch" name="library_buttons" data-option data-on="swapped" data-off="standard"><i class="switch" aria-hidden="true"></i></label>
+    </div>
+    <h2>Appearance</h2>
+    <div class="group">
+     <div class="option"><span><b>Theme</b><small>System follows your computer’s light or dark setting.</small></span><div class="segmented" role="radiogroup" aria-label="Theme"><button type="button" role="radio" data-appearance="system">System</button><button type="button" role="radio" data-appearance="light">Light</button><button type="button" role="radio" data-appearance="dark">Dark</button></div></div>
     </div>
     <h2>Updates</h2>
     <div class="group">
@@ -214,11 +281,12 @@
      <h2>If something does not respond</h2>
      <div class="group">
       <details open><summary>The modes don’t match</summary><p>Pick Native or MIDI on the Connection page and the same on the MX2: press both SHIFT buttons together once, then move a control.</p></details>
-      <details><summary>Nothing happens in djay</summary><p>Start the connection, select <b>MX2 for djay</b> and the Traktor MX2 mapping in djay, and disable the direct Traktor MX2 MIDI device.</p></details>
+      <details><summary>Nothing happens in djay</summary><p>Start the connection, select <b>MX2 for djay</b> and the Traktor MX2 mapping in djay, and disable the direct Traktor MX2 MIDI device.</p><p data-only="windows">The <b>MX2 for djay</b> port exists only while the connection runs: start it before opening djay.</p></details>
       <details><summary>The crossfader moves with a jog</summary><p>After importing a mapping, quit and reopen djay with Companion open. Keep Crossfader Cutting Mode off.</p></details>
       <details><summary>FX4 stays on after release</summary><p>Turn off the effect’s HOLD option in djay; hold the channel FX button to apply FX4.</p></details>
-      <details><summary>I unplugged the controller</summary><p>Plug it back in; the connection waits. Move the knobs to match djay, there is no automatic pickup.</p></details>
-      <details><summary>Windows</summary><p>Create one loopMIDI port named MX2 for djay and use the Windows RGB mapping. Windows is not hardware validated yet.</p></details>
+      <details data-only="mac"><summary>I unplugged the controller</summary><p>Plug it back in; the connection waits. Move the knobs to match djay, or turn on knob and fader pickup in Options.</p></details>
+      <details data-only="windows"><summary>I unplugged the controller</summary><p>Stop the connection before unplugging the MX2. Reconnecting it while the connection runs can stop Windows MIDI until Windows restarts; Companion then asks you to restart.</p></details>
+      <details data-only="windows"><summary>djay lists two MX2 mappings</summary><p>Install the mapping again from the Connection page: Companion keeps one and moves the others to its Removed mappings folder. Then quit and reopen djay.</p></details>
      </div>
     </article>
    </div>
@@ -246,4 +314,4 @@
 
 <div id="quit-overlay" class="dialog-wrap" hidden><section id="quit-dialog" class="dialog" role="dialog" aria-modal="true" aria-labelledby="quit-title" aria-describedby="quit-message"><h2 id="quit-title">Shutting down</h2><p id="quit-message" role="status" aria-live="polite">Preparing to stop…</p><div id="quit-progress" class="quit-progress" role="progressbar" aria-label="Shutdown progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="quit-progress-fill"></span></div><ol class="quit-steps"><li id="quit-step-bridge">djay connection</li><li id="quit-step-monitor">Controller monitor</li><li id="quit-step-final">Application</li></ol></section></div>
 <div id="toast" role="status" hidden></div>
-<script src="light-show.js"></script><script src="app.js"></script><script src="leds.js"></script></body></html>
+<script src="light-show.js"></script><script src="pad-memory.js"></script><script src="app.js"></script><script src="leds.js"></script></body></html>

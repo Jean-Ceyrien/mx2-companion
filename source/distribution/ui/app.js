@@ -7,6 +7,20 @@ let quitting = false;
 let quitPollTimer = null;
 const $ = id => document.getElementById(id);
 const api = () => window.pywebview?.api;
+const systemLight = matchMedia('(prefers-color-scheme: light)');
+let appearance = 'system';
+
+function applyAppearance(choice = appearance) {
+  appearance = choice || 'system';
+  const theme = appearance === 'system' ? (systemLight.matches ? 'light' : 'dark') : appearance;
+  document.querySelectorAll('[data-appearance]').forEach(button =>
+    button.setAttribute('aria-checked', String(button.dataset.appearance === appearance)));
+  if (document.documentElement.dataset.theme === theme && applyAppearance.sent === theme) return;
+  document.documentElement.dataset.theme = theme;
+  applyAppearance.sent = theme;
+  api()?.set_chrome?.(theme);  // Windows paints its title bar to match.
+}
+systemLight.addEventListener('change', () => applyAppearance());
 
 function toast(message) {
   $('toast').textContent = message;
@@ -14,6 +28,11 @@ function toast(message) {
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => { $('toast').hidden = true; }, 6500);
 }
+// The toast lets clicks through; it fades while the pointer is over it so nothing under it is hidden.
+document.addEventListener('pointermove', event => {
+  const box = $('toast').getBoundingClientRect();
+  $('toast').classList.toggle('is-peek', event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom);
+});
 
 /* Pages: one visible at a time, picked in the sidebar. Only confirmations and quitting use a dialog. */
 let page = 'connection';
@@ -27,7 +46,8 @@ function show(name) {
     if (button.dataset.nav === name) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
   });
   if (name === 'controls' && !$('cheat-frame').src) $('cheat-frame').src = $('cheat-frame').dataset.src;
-  if (name === 'show') buildPicker();
+  if (name === 'show') buildPicker(); else if (!$('show-board').hidden) closeBoard(false);
+  PadMemory.setVisible(name === 'bonus');
   closeMenu();
 }
 
@@ -94,38 +114,85 @@ function renderUpdate(state) {
 /* Light show page: live preview of the selected (or hovered) mode on the MX2 photo. */
 const photo = new Image();
 photo.src = 'mx2.png';
-let previewMode = null;
 const showMode = () => Number(lastState?.options?.show_mode ?? 0);
 
+let lastPattern = 1;  // Where Shuffle off, or a step from Shuffle, lands.
+
+async function selectMode(mode) {
+  if (mode) lastPattern = mode;
+  if (lastState?.options) lastState.options.show_mode = mode;
+  renderPicker();
+  const result = await call('set_option', 'show_mode', mode);
+  if (!result?.ok && lastState) render(lastState);
+}
+
 function buildPicker() {
-  if ($('mode-grid').children.length) return renderPicker();
-  for (let mode = 0; mode <= LightShow.MODES.length; mode++) {
-    const item = document.createElement('button');
-    item.type = 'button';
-    item.className = 'mode';
-    item.dataset.mode = mode;
-    item.setAttribute('role', 'radio');
-    item.innerHTML = `<small>${mode || ''}</small>${LightShow.name(mode)}`;
-    item.onmouseenter = item.onfocus = () => { previewMode = mode; renderPicker(); };
-    item.onclick = async () => {
-      previewMode = null;
-      if (lastState?.options) lastState.options.show_mode = mode;
-      renderPicker();
-      const result = await call('set_option', 'show_mode', mode);
-      if (!result?.ok && lastState) render(lastState);
+  const grid = $('show-board-grid'), count = LightShow.MODES.length;
+  if (!grid.childElementCount) {
+    const group = (label, modes) => {
+      const title = document.createElement('div');
+      title.className = 'board-label';
+      title.textContent = label;
+      grid.append(title);
+      for (const mode of modes) {
+        const pad = document.createElement('button');
+        pad.type = 'button';
+        pad.className = 'board-pad';
+        pad.dataset.mode = mode;
+        pad.innerHTML = `<small>${mode || '∞'}</small><span></span>`;
+        pad.lastChild.textContent = LightShow.name(mode);
+        pad.title = LightShow.name(mode);
+        pad.onclick = () => { selectMode(mode); closeBoard(); };
+        grid.append(pad);
+      }
     };
-    $('mode-grid').append(item);
+    const range = (from, to) => Array.from({length: to - from + 1}, (_, i) => from + i);
+    group('Deck A pads', range(1, 8));
+    group('Deck B pads', range(9, 16));
+    group(`Shuffle, then 17 on FILTER and 18–${count} with CUE (left back, right forward)`, [0, ...range(17, count)]);
+    $('show-choose').onclick = () => $('show-board').hidden ? openBoard() : closeBoard();
+    const step = delta => selectMode(showMode() ? (showMode() - 1 + delta + count) % count + 1 : delta > 0 ? 1 : count);
+    $('show-prev').onclick = () => step(-1);
+    $('show-next').onclick = () => step(1);
+    $('show-shuffle').onclick = () => selectMode(showMode() ? 0 : lastPattern);
+    document.addEventListener('pointerdown', event => {
+      if (!$('show-board').hidden && !event.target.closest('#show-board, #show-choose')) closeBoard(false);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !$('show-board').hidden) closeBoard();
+    });
   }
-  $('mode-grid').onmouseleave = () => { previewMode = null; renderPicker(); };
   renderPicker();
 }
 
+function openBoard() {
+  $('show-board').hidden = false;
+  $('show-choose').setAttribute('aria-expanded', 'true');
+  ($('show-board').querySelector('[aria-pressed="true"]') || $('show-board').querySelector('.board-pad')).focus();
+}
+
+function closeBoard(refocus = true) {
+  $('show-board').hidden = true;
+  $('show-choose').setAttribute('aria-expanded', 'false');
+  if (refocus) $('show-choose').focus();
+}
+
 function renderPicker() {
-  const shown = previewMode ?? showMode();
-  document.querySelectorAll('.mode').forEach(item => item.setAttribute('aria-checked', String(Number(item.dataset.mode) === showMode())));
-  $('studio-name').textContent = LightShow.name(shown);
-  $('studio-blurb').textContent = LightShow.BLURBS[shown];
-  $('studio-state').textContent = shown === showMode() ? 'Selected' : 'Preview. Click to select it.';
+  const mode = showMode(), count = LightShow.MODES.length;
+  if (mode) lastPattern = mode;
+  $('show-choose-name').textContent = mode ? `${mode}. ${LightShow.name(mode)}` : 'Shuffle';
+  const live = lastState?.options?.show_live_indicator !== 'off' && lastState?.live_show_mode;
+  for (const pad of $('show-board-grid').children) {
+    if (!pad.dataset.mode) continue;
+    pad.setAttribute('aria-pressed', String(Number(pad.dataset.mode) === mode));
+    pad.classList.toggle('is-live', Number(pad.dataset.mode) === live);
+  }
+  $('show-shuffle').setAttribute('aria-pressed', String(!mode));
+  $('show-count').textContent = mode ? `${mode} / ${count}` : `All ${count}`;
+  $('show-prev').setAttribute('aria-label', `Previous pattern: ${LightShow.name(mode ? (mode + count - 2) % count + 1 : count)}`);
+  $('show-next').setAttribute('aria-label', `Next pattern: ${LightShow.name(mode ? mode % count + 1 : 1)}`);
+  $('studio-name').textContent = LightShow.name(mode);
+  $('studio-blurb').textContent = LightShow.BLURBS[mode];
   animate();
 }
 
@@ -143,7 +210,7 @@ function animate() {
         canvas.width = width;
         canvas.height = Math.round(width * 9 / 16);
       }
-      LightShow.draw(canvas, previewMode ?? showMode(), reducedMotion.matches ? 1 : now / 1000, photo);
+      LightShow.draw(canvas, showMode(), reducedMotion.matches ? 1 : now / 1000, photo);
       lastFrame = now;
     }
     if (!reducedMotion.matches) {
@@ -264,22 +331,37 @@ function render(state) {
   $('version').textContent = 'Version ' + state.version;
   renderUpdate(state);
   const native = selected === 'native';
-  $('nav-leds').hidden = !native;
-  if (!native && page === 'leds') show('connection');
+  $('nav-leds').hidden = $('nav-bonus').hidden = !native;
+  if (!native && ['leds', 'bonus'].includes(page)) show('connection');
 
+  $('background-option').hidden = !state.background_available;
+  PadMemory.setConnection(native && bridge.ready && hardware.connected, state.pad_game);
+  const livePattern = $('show-live');
+  const pattern = state.options?.show_live_indicator !== 'off' && state.live_show_mode;
+  if (pattern) {
+    const label = `Live · ${LightShow.name(pattern)}`;
+    if (livePattern.textContent !== label) livePattern.textContent = label;
+  }
+  livePattern.classList.toggle('is-live', Boolean(pattern));
+  livePattern.setAttribute('aria-hidden', String(!pattern));
   document.querySelectorAll('input[data-option]').forEach(input => {
-    const value = state.options?.[input.name];
+    const value = input.name === 'jog_ring' && typeof state.side_meter === 'boolean'
+      ? (state.side_meter ? 'meter' : 'status') : state.options?.[input.name];
     if (value !== undefined) input.checked = String(value) === input.dataset.on;
     if (input.name === 'hotcue_sync') input.disabled = !state.hotcue_sync_available;
+    if (input.name === 'stems_eq') input.disabled = state.options?.layout !== 'stems';
     if (['interactive_show', 'undercarriage_controls', 'peak_led'].includes(input.name)) input.disabled = !native;
   });
   $('hotcue-sync-note').textContent = state.hotcue_sync_available
-    ? 'Uses the Hot Cue Sync mapping. Colorful LEDs still applies to the other buttons.'
-    : 'Available in Native mode on macOS.';
+    ? 'Uses the Hot Cue Sync mapping. The selected LED color scheme still applies to the other buttons.'
+    : 'Available in Native mode.';
+  applyAppearance(state.options?.appearance);
+  if (state.options?.led_colors) $('led-scheme').value = state.options.led_colors;
   document.querySelectorAll('select[data-option]').forEach(select => {
     const value = state.options?.[select.name];
     if (value !== undefined) select.value = String(value);
-    select.disabled = state.options?.idle_show !== 'on';
+    select.disabled = state.options?.idle_show !== 'on'
+      || ('interactive' in select.dataset && state.options?.interactive_show !== 'on');
   });
   $('show-summary').textContent = LightShow.name(showMode()) + (state.options?.idle_show === 'on' ? '' : ', off');
   if (page === 'show') renderPicker();
@@ -390,9 +472,20 @@ document.querySelectorAll('input[data-option]').forEach(input => {
   };
 });
 
+$('led-scheme').onchange = async () => {
+  const result = await call('set_option', 'led_colors', $('led-scheme').value);
+  if (!result?.ok && lastState) render(lastState);
+};
+document.querySelectorAll('[data-appearance]').forEach(button => {
+  button.onclick = async () => {
+    applyAppearance(button.dataset.appearance);
+    const result = await call('set_option', 'appearance', button.dataset.appearance);
+    if (!result?.ok && lastState) render(lastState);
+  };
+});
 document.querySelectorAll('select[data-option]').forEach(select => {
   select.onchange = async () => {
-    const result = await call('set_option', select.name, Number(select.value));
+    const result = await call('set_option', select.name, select.hasAttribute('data-text') ? select.value : Number(select.value));
     if (!result?.ok && lastState) render(lastState);
   };
 });
@@ -411,7 +504,7 @@ $('mapping-menu-button').onclick = event => {
 };
 document.addEventListener('click', event => { if (!$('mapping-menu').contains(event.target)) closeMenu(); });
 $('open-target').onclick = () => { closeMenu(); call('open_target'); };
-$('remove-mappings').onclick = () => { closeMenu(); openDialog('confirm-remove'); };
+$('remove-mappings').onclick = () => { closeMenu(); $('mapping-menu-button').focus(); openDialog('confirm-remove'); };
 $('confirm-remove-button').onclick = () => { closeDialog(); call('remove_mappings'); };
 
 $('open-reference-browser').onclick = () => call('open_cheat_sheet');
@@ -447,6 +540,7 @@ const start = location.hash.slice(1);
 if (document.getElementById('page-' + start)) show(start);
 window.addEventListener('pywebviewready', () => { poll(); call('check_for_updates'); }, {once: true});
 setInterval(poll, 650);
+setInterval(() => { if (!document.hidden && page === 'show') poll(); }, 240);
 poll();
 setTimeout(() => {
   if (!api()) $('status-detail').textContent = 'Visual preview: live detection runs inside the app. Pages and options can be browsed here.';

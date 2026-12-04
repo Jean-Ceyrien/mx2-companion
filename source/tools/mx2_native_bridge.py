@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import signal
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -14,6 +15,7 @@ from mx2_bridge import ROOT, Router
 from mx2_native import NativeInput, NativeLEDs
 import mx2_led_colors
 import mx2_options
+from mx2_pad_game import BOARD as GAME_BOARD, DIFFICULTIES, MODES as GAME_MODES, record_scores, valid_name
 from summarize_midi import Stream
 
 
@@ -47,6 +49,8 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
         router = Router(profile, native=True)
         adapter = NativeInput(profile)
         leds = NativeLEDs(profile, json.loads((resources / 'evidence/native-protocol-map.json').read_text()))
+        router.game_buttons = {(channel, number): led for led, channel, number, _ in leds.buttons
+                               if led in GAME_BOARD}
         proc = subprocess.Popen(transport_command or [str(resources / 'tools/mx2-native-transport')], stdin=subprocess.PIPE,
                                 stdout=subprocess.PIPE, text=True, bufsize=1,
                                 **({'creationflags': subprocess.CREATE_NO_WINDOW} if os.name == 'nt' else {}))
@@ -69,7 +73,18 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
     log = (state_dir / 'native-bridge-live.jsonl').open('a')
     status_path = state_dir / 'bridge-status.json'
     options_path = state_dir / 'options.json'
+    game_request = state_dir / 'pad-game.request'
+    claimed_game_request = state_dir / 'pad-game.claimed'
     colors_path = state_dir / mx2_led_colors.FILENAME
+    show_tuning_path = state_dir / 'light-show-tuning.json'
+    try:
+        speed, palette, *rest = json.loads(show_tuning_path.read_text())
+        brightness = rest[0] if rest else 1  # Older files hold speed and palette only.
+        if (type(speed) in (int, float) and 0.35 <= speed <= 3.0 and type(palette) is int and 0 <= palette < 8
+                and type(brightness) is int and 0 <= brightness <= 2):
+            router.show_speed, router.show_palette, router.show_brightness = speed, palette, brightness
+    except (OSError, ValueError, TypeError):
+        pass
     options = mx2_options.load(options_path)
     leds.apply_options(options)
     router.apply_options(options)
@@ -77,6 +92,8 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
     def record(row):
         with log_lock:
             log.write(json.dumps(row, separators=(',', ':')) + '\n'); log.flush()
+
+    router.pickup.log = record  # Pickup engage/retarget events, to diagnose jumps.
 
     def send(messages):
         with send_lock:
@@ -98,12 +115,53 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
                          updated_unix_time=time.time(), hid_connected=connected,
                          last_hid_age_seconds=age, native_mode_confirmed=age is not None and age < 2,
                          hid_frames=frame_count, decode_errors=adapter.decoder.errors,
-                         meter_levels=list(leds.meters), end_warning=list(leds.end_warning))
+                         meter_levels=list(leds.meters), end_warning=list(leds.end_warning),
+                         side_meter=leds.side_meter(router), live_show_mode=router.active_show_mode)
         return write_status(status_path, state)
 
+    def apply_game_request(now):
+        try:
+            game_request.replace(claimed_game_request)
+        except OSError:
+            return
+        try:
+            command = json.loads(claimed_game_request.read_text())
+        except (OSError, ValueError):
+            return
+        finally:
+            claimed_game_request.unlink(missing_ok=True)
+        if not isinstance(command, dict) or command.get('pid') != os.getpid():
+            return
+        action = command.get('action')
+        if action == 'stop':
+            router.pad_game.stop()
+        elif action in ('start', 'arm') and ready and connected:
+            mode, difficulty, name = (command.get(key) for key in ('mode', 'difficulty', 'player'))
+            if (isinstance(mode, str) and mode in GAME_MODES
+                    and isinstance(difficulty, str) and difficulty in DIFFICULTIES and valid_name(name)):
+                send(router.panic())
+                router.pad_game.arm(mode, difficulty, name.strip())
+                if action == 'start':
+                    router.pad_game.start(now)
+
+    def save_game_results():
+        with state_lock:
+            results = list(router.pad_game.results)
+        if results:
+            try:
+                record_scores(state_dir, results)
+            except sqlite3.Error:
+                return
+            with state_lock:
+                del router.pad_game.results[:len(results)]
+
     def lights_and_health():
+        nonlocal options
         previous = None; last_sent = 0; last_status = 0; warned = False; options_stamp = None
         colors_stamp = None
+        saved_tuning = (router.show_speed, router.show_palette, router.show_brightness)
+        last_tuning_write = 0
+        previous_controls = None
         status_blocked = False
         while not stopping.wait(0.05):
             request = state_dir / 'stop.request'
@@ -115,11 +173,16 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
             except OSError:
                 pass
             now = time.monotonic()
-            with state_lock:
-                image = leds.render(router, now)
-                can_send = ready and connected
-                silent = now - started > 3 and (last_hid is None or now - last_hid > 2)
             try:
+                with state_lock:
+                    apply_game_request(now)
+                    image = leds.render(router, now)
+                    game = router.pad_game
+                    controls = (router.active_show_mode, leds.side_meter(router), game.phase,
+                                game.remaining, game.event_number, tuple(game.lit))
+                    tuning = (router.show_speed, router.show_palette, router.show_brightness)
+                    can_send = ready and connected
+                    silent = now - started > 3 and (last_hid is None or now - last_hid > 2)
                 if can_send and (image != previous or now - last_sent > 1):
                     send([('hid-leds', image)])
                     previous = image; last_sent = now
@@ -133,6 +196,11 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
                     with state_lock:
                         leds.apply_options(options)
                         router.apply_options(options)  # Native LEDs read last_led.
+                with state_lock:
+                    jog_colors = tuple(router.jog_color_names)
+                if jog_colors != (options['jog_color_left'], options['jog_color_right']):  # Chosen with BROWSE.
+                    for side, name in zip(('left', 'right'), jog_colors):
+                        options = mx2_options.save(options_path, f'jog_color_{side}', name)
                 try:
                     stamp = colors_path.stat().st_mtime_ns
                 except OSError:
@@ -142,7 +210,18 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
                     colors = mx2_led_colors.load(colors_path)['overrides']
                     with state_lock:
                         leds.color_overrides = colors
-                if now - last_status > 1:
+                if tuning != saved_tuning and now - last_tuning_write > 0.5:
+                    last_tuning_write = now
+                    try:
+                        temporary = show_tuning_path.with_suffix('.tmp')
+                        temporary.write_text(json.dumps(tuning))
+                        temporary.replace(show_tuning_path)
+                        saved_tuning = tuning
+                    except OSError:
+                        pass
+                save_game_results()
+                if controls != previous_controls or now - last_status > (0.25 if router.pad_game.active else 1.0):
+                    previous_controls = controls
                     written = publish(True)
                     if not written and not status_blocked:
                         record({'event': 'status_write_deferred'})
@@ -244,6 +323,7 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
         return code
     finally:
         stop(); worker.join(timeout=2)
+        save_game_results()
         if proc.poll() is None:
             try: proc.wait(timeout=3)
             except subprocess.TimeoutExpired: proc.terminate()

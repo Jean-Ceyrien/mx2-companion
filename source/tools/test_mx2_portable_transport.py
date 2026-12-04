@@ -1,10 +1,11 @@
 """Hardware-free transport contract tests; these do not certify Windows hardware."""
+import io
 import json
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-from mx2_portable_transport import Transport, matching_devices, parse_command, resolve_port
+from mx2_portable_transport import Transport, WindowsMidiPort, matching_devices, parse_command, resolve_port
 
 
 class Device:
@@ -125,6 +126,40 @@ class PortableTransportTests(unittest.TestCase):
         transport.accept(json.dumps(dict(to='virtual', bytes=[0x9A, 29, 127])))
         self.assertEqual(transport.output.send.call_count, 2)
         self.assertEqual(events[-1]['operation'], 'validate_command')
+
+
+class WindowsMidiPortTests(unittest.TestCase):
+    @staticmethod
+    def helper(first_line):
+        process = SimpleNamespace(stdout=io.StringIO(first_line), stdin=Mock(), wait=Mock(), kill=Mock())
+        return process, Mock(return_value=process)
+
+    def test_ready_returns_companion_side_and_close_removes_pair(self):
+        process, popen = self.helper('{"event":"ready","data":{"djay":"MX2 for djay","companion":"MX2 Companion"}}\n')
+        port = WindowsMidiPort('MX2MidiPort.exe', popen)
+        self.assertEqual(port.start(), 'MX2 Companion')
+        process.stdin.close.assert_not_called()
+        port.close()
+        process.stdin.close.assert_called_once()  # EOF tells the helper to remove the pair
+        process.wait.assert_called_once_with(timeout=10)
+        port.close()  # idempotent
+
+    def test_wedged_windows_midi_service_asks_for_restart(self):
+        for message in ('Could not create the MIDI port: Service call failed, but did not return an error message.',
+                        'Could not remove the MIDI port: '):
+            process, popen = self.helper(json.dumps({'event': 'error', 'data': {'message': message}}) + '\n')
+            with self.assertRaisesRegex(RuntimeError, 'Restart Windows'):
+                WindowsMidiPort('MX2MidiPort.exe', popen).start()
+
+    def test_helper_error_is_reported_and_process_released(self):
+        for line in ('{"event":"error","data":{"message":"Another MIDI port named MX2 for djay exists"}}\n', ''):
+            with self.subTest(line=line):
+                process, popen = self.helper(line)
+                port = WindowsMidiPort('MX2MidiPort.exe', popen)
+                with self.assertRaisesRegex(RuntimeError, 'MX2 for djay MIDI port'):
+                    port.start()
+                process.stdin.close.assert_called_once()
+                self.assertIsNone(port.process)
 
 
 if __name__ == '__main__':

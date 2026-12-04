@@ -3,22 +3,39 @@
   --windows-nav: 154px;
   --windows-gutter: clamp(12px, 2vw, 26px);
 }
+/* Windows 11 layout: the title bar (painted by set_chrome) and the sidebar form one surface; pages sit on an inset sheet. */
 [data-edition="windows"] .app {
   grid-template: minmax(0, 1fr) / var(--windows-nav) minmax(0, 1fr);
   height: 100dvh;
+  background: var(--side);
 }
 [data-edition="windows"] .sidebar {
   flex-direction: column;
   flex-wrap: nowrap;
   align-items: stretch;
-  padding: 14px 8px 8px;
+  padding: 6px 8px 8px;
+  border-right: 0;
   overflow: auto;
+}
+[data-edition="windows"] .content {
+  min-height: 0;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-width: 1px 0 0 1px;
+  border-top-left-radius: 10px;
+  overflow: hidden;
 }
 [data-edition="windows"] .sidebar-top { display: none; }
 [data-edition="windows"] .brand { padding: 0 3px 17px; gap: 6px; font-size: 13px; }
 [data-edition="windows"] .brand-mark { width: 23px; height: 23px; }
 [data-edition="windows"] .nav { flex-direction: column; flex-wrap: nowrap; gap: 3px; }
-[data-edition="windows"] .nav button { height: 33px; gap: 8px; padding: 0 8px; font-size: 12px; }
+[data-edition="windows"] .nav button { position: relative; height: 34px; gap: 9px; padding: 0 9px; font-size: 13px; }
+[data-edition="windows"] .nav button[aria-current="page"] { background: var(--hover); color: var(--ink); }
+[data-edition="windows"] .nav button[aria-current="page"]::before {
+  content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 3px; background: var(--accent);
+}
+[data-edition="windows"] .nav button[aria-current="page"] svg { color: var(--accent-text); }
+[data-edition="windows"] :focus:not(:focus-visible) { outline: none; }
 [data-edition="windows"] .nav kbd { display: none; }
 [data-edition="windows"] .device { display: flex; padding: 9px; gap: 7px; }
 [data-edition="windows"] .sidebar-foot span { display: inherit; }
@@ -66,9 +83,9 @@
   gap: 0;
   min-height: 0;
   min-width: 0;
-  border: 1px solid #252b3a;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: #10131b;
+  background: var(--stage);
   overflow: hidden;
 }
 [data-edition="windows"] .leds-board-wrap {
@@ -99,8 +116,8 @@
   width: 100%;
   margin: 0;
   padding: 5px 10px;
-  color: #aab4ca;
-  background: #141924;
+  color: var(--muted);
+  background: var(--sunken);
   text-align: center;
   font-size: 11px;
 }
@@ -161,7 +178,7 @@
   padding: 14px;
   box-shadow: var(--lift);
 }
-.windows-preset-dialog::backdrop { background: #080b14af; }
+.windows-preset-dialog::backdrop { background: var(--scrim); }
 .windows-preset-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .windows-preset-dialog .leds-foot { padding: 14px 0; margin-top: 12px; border-radius: 0; }
 .windows-preset-dialog #toast { left: 50%; min-width: 240px; }

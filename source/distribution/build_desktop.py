@@ -26,6 +26,42 @@ def run(args):
     subprocess.run([str(x) for x in args], cwd=ROOT, check=True, env=environment)
 
 
+MIDI2_PACKAGE = ('https://github.com/microsoft/MIDI/releases/download/inbox-preview-11/'
+                 'Windows.Devices.Midi2.0.99.92-preview.11.nupkg')
+MIDI2_SHA256 = '13afc6e6da2adac309ab8c174352f46f1c0ebe2d79e65475bd6274defb73df74'
+
+
+def build_midi_port(destination, licenses):
+    """Self-contained MX2MidiPort.exe: creates the MX2 for djay port with the built-in Windows loopback."""
+    import urllib.request
+    feed = ROOT / 'build/nuget'
+    feed.mkdir(parents=True, exist_ok=True)
+    package = feed / MIDI2_PACKAGE.rsplit('/', 1)[1]
+    if not package.exists():
+        urllib.request.urlretrieve(MIDI2_PACKAGE, package)
+    if hashlib.sha256(package.read_bytes()).hexdigest() != MIDI2_SHA256:
+        package.unlink()
+        raise SystemExit('Windows MIDI Services SDK checksum mismatch.')
+    project = ROOT / 'tools/windows-midi-port/MX2MidiPort.csproj'
+    config = ROOT / 'build/nuget.config'
+    config.write_text('<configuration><packageSources><clear />'
+                      f'<add key="midi2" value="{feed}" />'
+                      '<add key="nuget.org" value="https://api.nuget.org/v3/index.json" />'
+                      '</packageSources></configuration>')
+    dotnet = shutil.which('dotnet') or os.environ.get('DOTNET') or 'dotnet'
+    runtime = 'win-arm64' if sysconfig.get_platform() == 'win-arm64' else 'win-x64'
+    run([dotnet, 'restore', project, '-r', runtime, '--configfile', config])
+    packages = Path(os.environ.get('NUGET_PACKAGES', Path.home() / '.nuget/packages'))
+    metadata = packages / 'microsoft.windows.sdk.net.ref/10.0.26100.57/winmd'
+    run([dotnet, 'publish', project, '--no-restore', '-c', 'Release', '-r', runtime, '-o', destination,
+         f'-p:CsWinRTWindowsMetadata={metadata}'])
+    run([destination / 'MX2MidiPort.exe', '--self-test'])
+    (licenses / 'Windows.Devices.Midi2-and-.NET-runtime-MIT.txt').write_text(
+        'MX2MidiPort.exe bundles the Microsoft Windows MIDI Services SDK (Windows.Devices.Midi2 '
+        '0.99.92-preview.11), C#/WinRT and the .NET runtime, all under the MIT license.\n'
+        'https://github.com/microsoft/MIDI  https://github.com/microsoft/CsWinRT  https://github.com/dotnet/runtime\n')
+
+
 def guide():
     docs = ROOT / 'distribution/docs'
     sections = ''.join('<details><summary>' + html.escape(title) + '</summary><pre>' + html.escape((docs / filename).read_text(encoding='utf-8')) + '</pre></details>'
@@ -76,13 +112,15 @@ def main():
     for filename in ['midi-profile.json', 'native-protocol-map.json']:
         shutil.copy2(ROOT / 'evidence' / filename, stage / 'evidence' / filename)
     for mapping in ['Traktor MX2 - Native RGB', 'Traktor MX2 - Windows RGB',
-                 'Traktor MX2 - Visual Complete', 'Traktor MX2 - Native RGB Hot Cue Sync']:
+                 'Traktor MX2 - Visual Complete', 'Traktor MX2 - Native RGB Hot Cue Sync',
+                 'Traktor MX2 - Windows RGB Hot Cue Sync']:
         shutil.copy2(ROOT / 'mappings' / (mapping + '.djayMidiMapping'), stage / 'mappings')
     shutil.copytree(licenses, stage / 'distribution/licenses', dirs_exist_ok=True)
     shutil.copytree(ROOT / 'distribution/ui', stage / 'distribution/ui', dirs_exist_ok=True)
     windows_entry = ROOT / 'tools/mx2_windows_desktop.py'
     if windows:
         run([sys.executable, windows_entry, '--stage-ui', stage / 'distribution/ui'])
+        build_midi_port(stage / 'tools/mx2-midi-port', stage / 'distribution/licenses')
     for path in (ROOT / 'distribution/docs').iterdir():
         if path.is_file(): shutil.copy2(path, stage / 'distribution/docs')
     dist_dir = Path(tempfile.mkdtemp(prefix='mx2-desktop-build-'))
@@ -146,9 +184,25 @@ def main():
             run(['/usr/bin/codesign', '--verify', '--deep', '--strict', extracted])
     else:
         shutil.make_archive(str(archive.with_suffix('')), 'zip', root_dir=release, base_dir=package.name)
+    if windows:
+        build_setup(product, stage, release / ('MX2-Companion-' + version + '-' + tag + '-Setup'))
     shutil.rmtree(dist_dir)
     build_resources.cleanup()
     print(json.dumps({'package': str(package), 'zip': str(archive), 'sha256': hashlib.sha256(archive.read_bytes()).hexdigest()}))
+
+
+def build_setup(product, stage, output):
+    """One-file per-user installer: the app folder as payload, drawn with Companion's own UI files."""
+    work = ROOT / 'build/setup'
+    shutil.rmtree(work, ignore_errors=True)
+    work.mkdir(parents=True)
+    shutil.make_archive(str(work / 'payload'), 'zip', root_dir=product)
+    run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--windowed', '--onefile',
+         '--name', output.name, '--distpath', output.parent, '--workpath', work / 'pyinstaller', '--specpath', work,
+         '--icon', ROOT / 'distribution/ui/app-icon.png', '--paths', ROOT / 'tools', '--collect-all', 'webview',
+         '--add-data', str(work / 'payload.zip') + ':.', '--add-data', str(stage / 'distribution/ui') + ':distribution/ui',
+         ROOT / 'tools/mx2_windows_setup.py'])
+    shutil.rmtree(work)
 
 
 if __name__ == '__main__':

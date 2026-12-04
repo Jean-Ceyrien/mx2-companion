@@ -7,13 +7,13 @@ import tempfile
 from mx2_desktop import dispatch, resources
 
 
-TITLE = 'MX2 Companion for Windows'
+TITLE = 'MX2 Companion'
 PAGE = 'windows.html'
 
 
 def stage_shell(ui, shell):
     """Build the Windows document from the shared controls and asset paths."""
-    for name in ('windows.css', 'windows.js'):
+    for name in ('windows.css', 'windows.js', 'setup.html'):
         shutil.copy2(shell / name, ui / name)
     template = (ui / 'index.html').read_text(encoding='utf-8')
     document = (template
@@ -55,5 +55,8 @@ def self_check():
 if __name__ == '__main__':
     if len(sys.argv) == 3 and sys.argv[1] == '--stage-ui':
         stage_shell(Path(sys.argv[2]), resources() / 'distribution/windows')
+    elif sys.argv[1:] == ['--uninstall']:  # Apps > Installed apps runs this from the install folder.
+        from mx2_windows_setup import main as setup
+        setup(uninstall=True)
     else:
         dispatch(main, self_check)

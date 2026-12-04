@@ -12,6 +12,7 @@ import time
 
 VERSION = '0.9.0-preview'
 HOTCUE_MAPPING = 'Traktor MX2 - Native RGB Hot Cue Sync'
+WINDOWS_HOTCUE_MAPPING = 'Traktor MX2 - Windows RGB Hot Cue Sync'
 UPDATE_PREVIEW = False
 
 if sys.platform == 'darwin' and getattr(sys, 'frozen', False):
@@ -80,8 +81,9 @@ def self_check():
     lights = mx2_native.NativeLEDs(profile, native_map).render(Router(profile), 0)
     if any(lights[i] != 46 for i in (*range(4, 8), *range(34, 38))):
         raise RuntimeError('Both decks must keep FAV, star, Preview and View lit.')
-    for name, rows in [('Traktor MX2 - Native RGB', 335), ('Traktor MX2 - Windows RGB', 335),
-                       ('Traktor MX2 - Visual Complete', 335), (HOTCUE_MAPPING, 335)]:
+    for name, rows in [('Traktor MX2 - Native RGB', 349), ('Traktor MX2 - Windows RGB', 349),
+                       ('Traktor MX2 - Visual Complete', 349), (HOTCUE_MAPPING, 349),
+                       (WINDOWS_HOTCUE_MAPPING, 349)]:
         mapping = plistlib.loads((root / 'mappings' / (name + '.djayMidiMapping')).read_bytes())
         assert len(mapping['controls']) == rows
     for filename in ['index.html', 'app.js', 'app-icon.png', 'style.css',

@@ -8,6 +8,13 @@ from mx2_bridge import Router, ROOT
 from test_decode_mx2 import frame
 
 
+def validated_djay_mapping():
+    """Validate against the mapping's own targets: CI has no djay to prove them."""
+    import build_djay_mapping as b
+    mapping = b.build()
+    return b.validate(mapping, {b.canonical(r['keyPath']) for r in mapping['controls']})
+
+
 class NativeTests(unittest.TestCase):
     def setUp(self):
         self.profile = json.loads((ROOT / 'evidence/midi-profile.json').read_text())
@@ -490,6 +497,81 @@ class StemsLayoutTests(unittest.TestCase):
         import build_djay_mapping
         rows = {(r['midiMessageType'], r['midiChannel'], r['midiData']): r['keyPath'] for r in build_djay_mapping.build()['controls']}
         self.assertEqual([rows[(3, 2, 48 + n)] for n in (1, 2, 3)], [f'turntable1.fx{n}WetDryValue' for n in (1, 2, 3)])
+
+    def test_shift_play_unlocks_djay_phrase_option(self):
+        import build_djay_mapping
+        import build_djay_windows_mapping
+        router = Router(json.loads((ROOT / 'evidence/midi-profile.json').read_text()))
+        router.input(0x90, [12, 127])  # Left SHIFT held.
+        self.assertEqual(router.input(0x90, [29, 127]), [('virtual', [0x92, 29, 127])])
+        for mapping in (validated_djay_mapping(), build_djay_windows_mapping.build()):
+            for deck in (1, 2):
+                rows = {r['keyPath']: r for r in mapping['controls'] if (r['midiChannel'], r['midiData']) == (deck + 1, 29)}
+                self.assertEqual(rows[f'turntable{deck}.gotoBeginningAndPause']['condition'],
+                                 'GlobalReplaceShiftPlayWithSchedulePlayback == 0')
+                scheduled = rows[f'turntable{deck}.playPauseScheduled']
+                self.assertEqual(scheduled['condition'], 'GlobalReplaceShiftPlayWithSchedulePlayback == 1')
+                self.assertNotIn('output', scheduled)
+        bad = build_djay_mapping.build()
+        bad['controls'][0]['condition'] = 'modifier1 == 1'
+        self.assertRaises(ValueError, build_djay_mapping.validate, bad,
+                          {build_djay_mapping.canonical(r['keyPath']) for r in bad['controls']})
+
+
+    def test_pad_mode_buttons_unlock_djay_stems_pad_option(self):
+        import build_djay_mapping
+        router = Router(json.loads((ROOT / 'evidence/midi-profile.json').read_text()))
+        out = router.input(0x91, [18, 127])  # Right PATTERN.
+        self.assertEqual(out[:4], [('virtual', [0x91, 18, 127]), ('virtual', [0x81, 18, 0]),
+                                   ('virtual', [0x91, 58, 127]), ('virtual', [0x81, 58, 0])])
+        self.assertEqual(router.pad_mode, [0, 2])
+        self.assertEqual([m for m in router.input(0x81, [18, 0]) if m[0] == 'virtual'], [])
+        rows = validated_djay_mapping()['controls']
+        def at(channel, number):
+            return {(r['keyPath'], r.get('condition')) for r in rows
+                    if (r['midiMessageType'], r['midiChannel'], r['midiData']) == (1, channel, number)}
+        self.assertEqual(at(1, 18), {('turntable2.padModeSampler', 'GlobalPadModeToReplaceWithNeuralMix != 13'),
+                                     ('turntable2.padModeUnmixer', 'GlobalPadModeToReplaceWithNeuralMix == 13')})
+        self.assertEqual(at(0, 16), {('turntable1.padModeHotCue', None)})
+        self.assertEqual(at(1, 58), {('turntable2.selectTool1UnmixerSection', 'GlobalPadModeToReplaceWithNeuralMix == 13')})
+        # FLUX LOOP pad 1 swaps bounce loop for the bank-1 stem action under value 8.
+        self.assertEqual(at(6, 48), {('turntable1.bounceLoop003125BeatInterval', 'GlobalPadModeToReplaceWithNeuralMix != 8'),
+                                     ('turntable1.unmixerFourTrackChannel4Muted', 'GlobalPadModeToReplaceWithNeuralMix == 8')})
+
+
+    def test_djay_option_rows_must_be_exclusive(self):
+        import build_djay_mapping as b
+        import build_djay_windows_mapping
+        def broken(edit):
+            mapping = b.build()
+            rows = [r for r in mapping['controls'] if (r['midiMessageType'], r['midiChannel'], r['midiData']) == (1, 1, 18)]
+            self.assertEqual(len(rows), 2)  # PATTERN: padModeSampler / padModeUnmixer pair
+            edit(rows)
+            return mapping
+        targets = {b.canonical(r['keyPath']) for r in b.build()['controls']}
+        for edit in (lambda rows: rows[1].update(condition=rows[0]['condition']),  # same condition twice
+                     lambda rows: rows[1].update(condition=b.PAD_STEMS + ' != 8'),  # != 13 and != 8 both hold
+                     lambda rows: rows[1].update(condition=b.SHIFT_PLAY + ' == 13'),  # two different Globals
+                     lambda rows: rows[1].update(condition=b.PAD_STEMS + ' > 13'),  # not a djay option test
+                     lambda rows: [r.update(output={}) for r in rows]):  # two LED writers
+            self.assertRaises(ValueError, b.validate, broken(edit), targets)
+        # Windows keeps the same conditioned inputs as the Mac mapping.
+        key = lambda r: (r['keyPath'], r['midiMessageType'], r['midiChannel'], r['midiData'], r.get('condition'))
+        mac = {key(r) for r in b.build()['controls'] if 'condition' in r}
+        self.assertEqual({key(r) for r in build_djay_windows_mapping.build()['controls'] if 'condition' in r}, mac)
+
+    def test_pad_mode_echo_reaches_djay_on_both_decks_with_or_without_shift(self):
+        for deck in (0, 1):
+            for shift in (False, True):
+                for number in (16, 17, 18, 19):
+                    router = Router(json.loads((ROOT / 'evidence/midi-profile.json').read_text()))
+                    if shift:
+                        router.input(0x90 | deck, [12, 127])
+                    out = router.input(0x90 | deck, [number, 127])
+                    self.assertEqual(out[:4], [('virtual', [0x90 | deck, number, 127]), ('virtual', [0x80 | deck, number, 0]),
+                                               ('virtual', [0x90 | deck, number + 40, 127]), ('virtual', [0x80 | deck, number + 40, 0])],
+                                     (deck, shift, number))
+                    self.assertEqual(router.pad_mode[deck], number - 16)
 
     def test_idle_light_show_starts_and_any_press_ends_it(self):
         import mx2_native

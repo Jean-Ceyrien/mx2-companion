@@ -157,7 +157,7 @@ class DesktopRuntimeTests(unittest.TestCase):
     def test_windows_mapping_control_inputs_are_feedback_disjoint(self):
         native = plistlib.loads((ROOT / 'mappings/Traktor MX2 - Native RGB.djayMidiMapping').read_bytes())
         windows = plistlib.loads((ROOT / 'mappings/Traktor MX2 - Windows RGB.djayMidiMapping').read_bytes())
-        self.assertEqual(len(windows['controls']), 349)  # 343 + six fixed-EQ rows (equalizerEQ High/Mid/Low).
+        self.assertEqual(len(windows['controls']), 437)  # 349 + 2 Shift+Play + 86 djay pad-mode rows.
         self.assertNotEqual(windows['uuid'], native['uuid'])
         self.assertEqual(windows['endpointName'], 'MX2 for djay')
         address_mapping = {}

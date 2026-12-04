@@ -36,7 +36,7 @@ At the MIX end of CUE MIX, the headphones play the main output. In the middle th
 
 Companion for Windows needs **Windows 11 25H2 or later** (64-bit). It creates the **MX2 for djay** MIDI port itself with the Windows MIDI loopback, so loopMIDI and other virtual MIDI drivers are not needed.
 
-1. Run **MX2-Companion-0.9.1-Windows-amd64-Setup.exe**. It installs Companion for your user account, without administrator rights. The installer is not code-signed: if SmartScreen appears, choose **More info**, then **Run anyway**.
+1. Run **MX2-Companion-0.9.2-Windows-amd64-Setup.exe**. It installs Companion for your user account, without administrator rights. The installer is not code-signed: if SmartScreen appears, choose **More info**, then **Run anyway**.
 2. Connect the MX2 by USB and put it in Native mode (press both SHIFT buttons together once if Companion asks). Windows always uses Native mode.
 3. Open **MX2 Companion** and click **Start connection**.
 4. Next to **djay mapping**, click **Install** and confirm the import in djay. Then quit and reopen djay while the connection keeps running, and select **MX2 for djay** with **Traktor MX2 - Windows RGB** (or **Windows RGB Hot Cue Sync** with Hot Cue color sync).

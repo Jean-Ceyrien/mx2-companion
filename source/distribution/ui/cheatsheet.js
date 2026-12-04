@@ -182,7 +182,9 @@ const CONTROL_DATA = {"version":1,"image":{"file":"mx2.png","width":1280,"height
   });
   $('reference-rows').innerHTML=tableRows().join('');
   window.addEventListener('message',event=>{
-    if(event.source!==window.parent||event.data?.type!=='mx2-options')return;
+    if(event.source!==window.parent)return;
+    if(event.data?.type==='mx2-theme'){document.documentElement.dataset.theme=event.data.theme;return;}
+    if(event.data?.type!=='mx2-options')return;
     options=event.data.options||{};
     const active=Object.entries(OPTION_LABELS).filter(([key,[on]])=>options[key]===on).map(([,[,label]])=>label);
     $('option-chips').hidden=!active.length;

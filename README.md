@@ -15,13 +15,13 @@
 
 ## Install on Mac
 
-1. Download **MX2-Companion-0.9.1-macOS-arm64.dmg** from [Releases](https://github.com/Jean-Ceyrien/mx2-companion/releases/latest), open it and drag **MX2 Companion** into **Applications**.
+1. Download **MX2-Companion-0.9.2-macOS-arm64.dmg** from [Releases](https://github.com/Jean-Ceyrien/mx2-companion/releases/latest), open it and drag **MX2 Companion** into **Applications**.
 2. Open MX2 Companion. It is not notarized by Apple: if macOS blocks the first launch, choose **Open Anyway** in **System Settings → Privacy & Security** after trying to open it ([Apple's steps](https://support.apple.com/en-ie/102445)). You don't need to turn off Mac security.
 3. Choose **Native** (RGB lights, all options) or **MIDI** (the original MIDI bridge) in Companion, and use the same mode on the MX2. Press both SHIFT buttons together once to switch the MX2's mode.
 
 ## Install on Windows
 
-1. Download **MX2-Companion-0.9.1-Windows-amd64-Setup.exe** from [Releases](https://github.com/Jean-Ceyrien/mx2-companion/releases/latest) and run it. It installs for your user account, without administrator rights, and adds MX2 Companion to Start.
+1. Download **MX2-Companion-0.9.2-Windows-amd64-Setup.exe** from [Releases](https://github.com/Jean-Ceyrien/mx2-companion/releases/latest) and run it. It installs for your user account, without administrator rights, and adds MX2 Companion to Start.
 2. The installer is not code-signed. If SmartScreen appears, choose **More info**, then **Run anyway**.
 3. Put the MX2 in Native mode: Windows always uses Native mode. Companion creates the **MX2 for djay** MIDI port itself when you start the connection.
 
@@ -41,7 +41,7 @@ To update, quit Companion and run the new installer. To remove it, use **Install
 
 ### Upgrading from the 0.9 previews
 
-The previews installed a separate **MX2 Companion Preview** app on macOS, with its own settings. Install 0.9.1 from the DMG, set your options and LED colors again, then delete MX2 Companion Preview. On Windows, run the 0.9.1 installer over the preview.
+The previews installed a separate **MX2 Companion Preview** app on macOS, with its own settings. Install the latest version from the DMG, set your options and LED colors again, then delete MX2 Companion Preview. On Windows, run the 0.9.1 installer over the preview.
 
 ## What Companion adds
 
@@ -249,6 +249,6 @@ MX2 Companion is a community project. Traktor MX2 is a Native Instruments produc
 
 Copyright (C) 2026 Jean-Ceyrien and contributors. Original project code is licensed under **GNU GPL version 3 only (GPL-3.0-only)**, without warranty. See [LICENSE](LICENSE) and [licensing scope](LICENSING.md). Third-party components and assets retain their own terms.
 
-**[Browse the 0.9.1 source](source/)** · **[Download the corresponding source](https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.9.1/MX2-Companion-0.9.1-source.zip)**
+**[Browse the 0.9.2 source](source/)** · **[Download the corresponding source](https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.9.2/MX2-Companion-0.9.2-source.zip)**
 
 The source kit includes the Mac and Windows application, the Classic MIDI bridge, Swift transports, the Windows MIDI port helper, mappings, interface resources, tests and build instructions. See the [source README](source/README.md).

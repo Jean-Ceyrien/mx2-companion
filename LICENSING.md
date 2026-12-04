@@ -13,7 +13,7 @@ the Corresponding Source as required by GPLv3. Preserve notices and identify
 your modifications and their dates. The software is provided without warranty;
 see sections 15 and 16 of the license.
 
-## Source for version 0.9.1
+## Source for version 0.9.2
 
 The public repository provides the Mac and Windows application and the
 Classic MIDI sources in `source/`, including Python, Swift and C# code,
@@ -21,7 +21,7 @@ interface assets, mappings, reference data, dependency requirements and
 build/install scripts. Each release attaches the same source kit next to
 its downloads:
 
-https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.9.1/MX2-Companion-0.9.1-source.zip
+https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.9.2/MX2-Companion-0.9.2-source.zip
 
 Use the source corresponding to the binary version you redistribute.
 

@@ -5,8 +5,8 @@ const LightShow = (() => {
   const MODES = ['Rainbow sweep', 'Shockwave', 'V comet', 'Color bounce', 'Solid color sweep', 'Galaxy vortex',
     'Matrix rain', 'Heartbeat', 'Pendulum scanner', 'Aurora', 'Fire and embers', 'Kaleidoscope',
     'Ocean tide', 'Strobe chase', 'Spectrum', 'Starfield', 'Plasma prism', 'Standby woosh', 'K2000',
-    'Red scanner', 'Main stage', 'Jog ripple'];
-  const BLURBS = ['A new mode every 8 seconds, all 22 in turn.',
+    'Red scanner', 'Main stage', 'Jog ripple', 'Quantum collider'];
+  const BLURBS = ['A new mode every 8 seconds, all 23 in turn.',
     'The full rainbow rolls from left to right.',
     'A ring bursts out of the mixer, white at its front, a new color each time.',
     'A comet dives in a V from both sides into the center.',
@@ -28,7 +28,8 @@ const LightShow = (() => {
     'A K2000 red scanner runs down the side lights and back up, the pads following, its trail fading.',
     'A red laser line sweeps the whole deck with a white-hot core, each end flaring as it hits.',
     'A 124 BPM club groove in blue and white: pumping side lights, bouncing meters, a build and a drop every 8 bars.',
-    'A cyan disc swells from the left jog and a magenta one from the right, twinkling where they meet. With interactive lights, turning a jog grows its disc.'];
+    'A cyan disc swells from the left jog and a magenta one from the right, twinkling where they meet. With interactive lights, turning a jog grows its disc.',
+    'A cyan beam and a magenta beam race in from both ends and collide at the mixer in a white shockwave.'];
   const SHUFFLE_SECONDS = 8;
   const RAINBOW = [1, 3, 5, 7, 9, 11, 14, 15];
   const [RED, ORANGE, YELLOW, GREEN, CYAN, BLUE, PURPLE, MAGENTA, WHITE] = [1, 3, 5, 7, 9, 11, 14, 15, 18];
@@ -239,6 +240,17 @@ const LightShow = (() => {
       }).filter(Boolean);
       if (lit.length === 2) return lit[sin(t * 9 + led * 1.7) < 0 ? 1 : 0];
       return lit[0] || null;
+    }
+    if (mode === 23) {
+      const cycle = mod(t * 0.85, 2.0);
+      if (cycle < 0.72) {
+        const p = cycle / 0.72, gap = abs(abs(x - 0.5) - 0.48 * (1 - p * p));
+        return gap < 0.16 ? [x < 0.5 ? CYAN : MAGENTA, gap < 0.06] : null;
+      }
+      const dx = (x - 0.5) * ASPECT, dy = y - 0.5, gap = abs(hypot(dx, dy) - (cycle - 0.72) / 1.28 * 1.18);
+      if (gap < 0.10) return [WHITE, true];
+      if (gap < 0.25) return [sin(Math.atan2(dy, dx) * 4 + t * 8) >= 0 ? CYAN : MAGENTA, gap < 0.17];
+      return null;
     }
     return null;
   }

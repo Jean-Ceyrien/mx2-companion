@@ -7,7 +7,7 @@ import math
 MODES = ('Rainbow sweep', 'Shockwave', 'V comet', 'Color bounce', 'Solid color sweep', 'Galaxy vortex',
          'Matrix rain', 'Heartbeat', 'Pendulum scanner', 'Aurora', 'Fire and embers', 'Kaleidoscope',
          'Ocean tide', 'Strobe chase', 'Spectrum', 'Starfield', 'Plasma prism', 'Standby woosh', 'K2000',
-         'Red scanner', 'Main stage', 'Jog ripple')
+         'Red scanner', 'Main stage', 'Jog ripple', 'Quantum collider')
 SHUFFLE_SECONDS = 8
 RAINBOW = (1, 3, 5, 7, 9, 11, 14, 15)
 RED, ORANGE, YELLOW, GREEN, CYAN, BLUE, PURPLE, MAGENTA, WHITE = 1, 3, 5, 7, 9, 11, 14, 15, 18
@@ -231,6 +231,19 @@ def pixel(mode, x, y, t, led, reach=None):
         if len(lit) == 2:  # Where they overlap, each LED twinkles between the two.
             return lit[math.sin(t * 9 + led * 1.7) < 0]
         return lit[0] if lit else None
+    if mode == 23:  # Quantum collider (cslacks, issue 18): cyan and magenta beams race to the mixer, then a white shockwave.
+        cycle = t * 0.85 % 2.0
+        if cycle < 0.72:  # Beams accelerate in from both ends.
+            p = cycle / 0.72
+            gap = abs(abs(x - 0.5) - 0.48 * (1 - p * p))
+            return ((CYAN if x < 0.5 else MAGENTA), gap < 0.06) if gap < 0.16 else None
+        dx, dy = (x - 0.5) * ASPECT, y - 0.5
+        gap = abs(math.hypot(dx, dy) - (cycle - 0.72) / 1.28 * 1.18)
+        if gap < 0.10:
+            return WHITE, True
+        if gap < 0.25:  # Behind the white front, the ring splits into cyan and magenta sectors.
+            return (CYAN if math.sin(math.atan2(dy, dx) * 4 + t * 8) >= 0 else MAGENTA), gap < 0.17
+        return None
     return None
 
 

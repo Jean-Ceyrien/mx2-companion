@@ -149,7 +149,7 @@ function buildPicker() {
     const range = (from, to) => Array.from({length: to - from + 1}, (_, i) => from + i);
     group('Deck A pads', range(1, 8));
     group('Deck B pads', range(9, 16));
-    group(`Shuffle, and ${17}–${count} with the arrows`, [0, ...range(17, count)]);
+    group(`Shuffle, then 17 on FILTER and 18–${count} with CUE (left back, right forward)`, [0, ...range(17, count)]);
     $('show-choose').onclick = () => $('show-board').hidden ? openBoard() : closeBoard();
     const step = delta => selectMode(showMode() ? (showMode() - 1 + delta + count) % count + 1 : delta > 0 ? 1 : count);
     $('show-prev').onclick = () => step(-1);

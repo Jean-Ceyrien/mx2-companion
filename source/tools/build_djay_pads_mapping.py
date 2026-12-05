@@ -3,58 +3,21 @@
 
 djay 6.0.1 only honors `padConfiguration` with software layering for a built-in controller class.
 `ReloopBuddy` is a MIDI-only class: it switches pad modes on fixed notes of channels 4/5 (DJAY_PAD_MODES)
-and exposes the active mode as `modifier1`. The bridge translates the MX2 mode buttons to those notes.
+and exposes each deck's mode as `modifier1` / `modifier2`. The bridge translates the MX2 mode buttons to
+those notes. Companion also runs build() at install time with the user's pad layout (mx2_pad_layout).
 """
 import copy
 import plistlib
 import uuid
+from pathlib import Path
 
-from build_djay_mapping import ROOT
-from mx2_desktop import DJAY_PADS_MAPPING, WINDOWS_DJAY_PADS_MAPPING
 from mx2_bridge import DJAY_PAD_MODES
 from mx2_native import DJAY_HOTCUE_ACTIVE, DJAY_HOTCUE_DIMMED, DJAY_HOTCUE_PALETTE, PALETTE
+import mx2_pad_layout
+from mx2_windows_feedback import encode_feedback
 
-MAPPINGS = ROOT / 'mappings'
-BOUNCE = ('1', '05', '025', '0125', '075', '066', '033', '0083')
-AUTO_LOOP = ('00625', '0125', '025', '05', '1', '2', '4', '8')
+MAPPINGS = Path(__file__).resolve().parent.parent / 'mappings'
 TOOLS = {56: 'CuePoints', 57: 'Unmixer', 58: 'Effects', 59: 'Looping'}  # Deck notes, see DJAY_MODE_TOOLS.
-
-
-def pad_actions(deck):
-    """keyPath per pad for each djay pad mode (modifier<deck> 0-7), and the mode's color (None: djay's cue colors)."""
-    t = f'turntable{deck + 1}'
-    stems = [f'{t}.unmixerGenericChannel{n}Active' for n in range(1, 5)]
-    stems += [f'{t}.unmixerGenericChannel{n}SoloExclusive' for n in range(1, 5)]
-    return (
-        # Colors follow the mode button: HOTCUE blue, STEMS purple, PATTERN orange, FLUX LOOP green.
-        ([f'{t}.cueOrJumpIfAlreadySet{n}' for n in range(1, 9)], None),
-        ([f'{t}.autoLoop{size}BeatInterval' for size in AUTO_LOOP], 'blue'),
-        ([f'{t}.instantFx{n}' for n in range(1, 9)], 'magenta'),
-        ([f'sampler.{t}.player{n}.playingConsideringHoldSetting' for n in range(1, 9)], 'orange'),
-        ([f'{t}.slicer8Slice{n}' for n in range(1, 9)], 'cyan'),
-        ([f'{t}.bounceLoop{size}BeatInterval' for size in BOUNCE], 'green'),
-        (stems, 'purple'),
-        ([f'looper.track{deck * 4 + n % 4 + 1}.sample{n // 4 + 1}.trigger' for n in range(8)], 'yellow'),
-    )
-
-
-def shift_actions(deck):
-    """SHIFT + pad per mode. Hot cue follows djay's Shift + Hot Cue setting; loops and stems wait for the
-    next section like Shift-click in djay; sampler stops; other modes keep their normal action."""
-    t = f'turntable{deck + 1}'
-    normal = [actions for actions, color in pad_actions(deck)]
-    stems = [f'{t}.unmixerGenericChannel{n}ScheduleActive' for n in range(1, 5)]
-    stems += [f'{t}.unmixerGenericChannel{n}ScheduleSoloExclusive' for n in range(1, 5)]
-    return (
-        [f'{t}.clearCuePoint{n}' for n in range(1, 9)],
-        [f'{t}.autoLoop{size}BeatIntervalScheduled' for size in AUTO_LOOP],
-        normal[2],
-        [f'sampler.{t}.player{n}.paused' for n in range(1, 9)],
-        normal[4],
-        normal[5],
-        stems,
-        normal[7],
-    )
 
 
 def palette_output(color):
@@ -63,7 +26,16 @@ def palette_output(color):
     return {'midiMinValue': DJAY_HOTCUE_DIMMED[index], 'midiMaxValue': DJAY_HOTCUE_ACTIVE[index]}
 
 
-def build(base):
+def pad_output(action, mode):
+    if action.startswith('cue') and not action.startswith('cue_delete'):
+        return {}  # djay's own cue colors (userInfo palette).
+    output = palette_output(mx2_pad_layout.MODE_COLORS[mode] or 'blue')
+    if action.startswith('sample') and not action.startswith('sample_stop'):
+        output['controlType'] = 'button-blinking'
+    return output
+
+
+def build(base, layout=mx2_pad_layout.DEFAULT):
     mapping = copy.deepcopy(base)
     controls = [row for row in mapping['controls']
                 # Old bridge pad banks and SHIFT banks are replaced; mode note 0 was a duplicate FX1 toggle (also note 41).
@@ -75,22 +47,22 @@ def build(base):
         for number, tool in TOOLS.items():  # The bridge sends these with each mode change.
             controls.append({'keyPath': f'turntable{deck + 1}.selectTool1{tool}Section', 'midiChannel': deck,
                              'midiData': number, 'midiMessageType': 1})
-        for mode, (actions, color) in enumerate(pad_actions(deck)):
-            for pad, key_path in enumerate(actions):
-                output = {} if color is None else palette_output(color)
-                if mode == 3:
-                    output['controlType'] = 'button-blinking'
-                controls.append({'keyPath': key_path, 'midiChannel': 6 + deck, 'midiData': pad,
-                                 'midiMessageType': 1, 'condition': f'{modifier} == {mode}', 'output': output})
-        for mode, actions in enumerate(shift_actions(deck)):
-            for pad, key_path in enumerate(actions):
-                controls.append({'keyPath': key_path, 'midiChannel': 8 + deck, 'midiData': pad,
-                                 'midiMessageType': 1, 'condition': f'{modifier} == {mode}'})
+        for channel, layer in ((6 + deck, 'normal'), (8 + deck, 'shift')):
+            for mode, name in enumerate(mx2_pad_layout.MODES):
+                for pad, action in enumerate(layout[name][layer]):
+                    key_path = mx2_pad_layout.key_path(action, deck)
+                    if key_path is None:
+                        continue
+                    row = {'keyPath': key_path, 'midiChannel': channel, 'midiData': pad,
+                           'midiMessageType': 1, 'condition': f'{modifier} == {mode}'}
+                    if layer == 'normal':  # The bridge ignores SHIFT-layer feedback.
+                        row['output'] = pad_output(action, mode)
+                    controls.append(row)
     for row in controls:
         if row['midiChannel'] in (2, 3) and row['midiMessageType'] == 1 and row['midiData'] == 32:
             # SHIFT + LOOP SIZE push: djay starts the loop (size set by turning) at the next section.
             row['keyPath'] = f'turntable{row["midiChannel"] - 1}.autoLoopOnOffScheduled'
-            row.pop('output', None)  # The bridge ignores SHIFT-layer feedback.
+            row.pop('output', None)
     mapping['controls'] = controls
     mapping['customClassName'] = 'ReloopBuddy'
     mapping['padConfiguration'] = [{
@@ -101,18 +73,18 @@ def build(base):
     return mapping
 
 
-def build_windows(base):
-    from build_djay_windows_mapping import remap
-    mapping = build(base)
+def build_windows(base, layout=mx2_pad_layout.DEFAULT):
+    mapping = build(base, layout)
     for row in mapping['controls']:
-        if row['midiChannel'] in (6, 7) and 'output' in row:
-            remap(row['output'], row)
+        if row['midiChannel'] in (6, 7) and 'output' in row:  # Pad feedback goes to the loopback channel.
+            status, data = encode_feedback(0x90 | row['midiChannel'], [row['midiData'], 0])
+            row['output'].update(midiChannel=status & 15, midiData=data[0], midiMessageType=1)
     mapping['uuid'] = str(uuid.uuid5(uuid.NAMESPACE_URL, 'mx2-for-djay/windows-djay-pads/v1')).upper()
     return mapping
 
 
 if __name__ == '__main__':
-    from mx2_desktop import HOTCUE_MAPPING, WINDOWS_HOTCUE_MAPPING
+    from mx2_desktop import DJAY_PADS_MAPPING, HOTCUE_MAPPING, WINDOWS_DJAY_PADS_MAPPING, WINDOWS_HOTCUE_MAPPING
     for source, name, builder in ((HOTCUE_MAPPING, DJAY_PADS_MAPPING, build),
                                   (WINDOWS_HOTCUE_MAPPING, WINDOWS_DJAY_PADS_MAPPING, build_windows)):
         base = plistlib.loads((MAPPINGS / (source + '.djayMidiMapping')).read_bytes())

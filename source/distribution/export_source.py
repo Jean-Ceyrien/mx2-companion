@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 VERSION = '0.9.2'
 MODULES = ['mx2_desktop.py', 'mx2_windows_desktop.py', 'mx2_webapp.py', 'mx2_tray.py', 'mx2_pickup.py', 'mx2_pad_game.py', 'mx2_updates.py', 'mx2_sparkle.py',
            'mx2_device_monitor.py', 'mx2_native_bridge.py', 'mx2_bridge.py', 'mx2_native.py',
-           'mx2_led_colors.py', 'mx2_options.py', 'mx2_light_show.py', 'decode_mx2.py', 'summarize_midi.py',
+           'mx2_led_colors.py', 'mx2_options.py', 'mx2_pad_layout.py', 'mx2_light_show.py', 'decode_mx2.py', 'summarize_midi.py',
            'mx2_runtime_lock.py', 'mx2_portable_transport.py', 'mx2_windows_feedback.py', 'mx2_windows_setup.py',
            'build_djay_mapping.py', 'build_djay_native_mapping.py', 'build_djay_windows_mapping.py',
            'build_djay_hotcue_mapping.py', 'build_djay_pads_mapping.py', 'test_djay_pads.py',

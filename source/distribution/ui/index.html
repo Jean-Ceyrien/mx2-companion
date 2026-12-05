@@ -32,6 +32,7 @@
    <button type="button" data-nav="connection" aria-current="page"><svg><use href="#i-home"/></svg>Connection</button>
    <button type="button" data-nav="show"><svg><use href="#i-show"/></svg>Light show</button>
    <button type="button" data-nav="leds" id="nav-leds"><svg><use href="#i-pads"/></svg>LED colors</button>
+   <button type="button" data-nav="pads" id="nav-pads"><svg><use href="#i-pads"/></svg>Pads</button>
    <button type="button" data-nav="controls"><svg><use href="#i-grid"/></svg>Controls<kbd>⌘K</kbd></button>
    <button type="button" data-nav="bonus" id="nav-bonus"><svg><use href="#i-pads"/></svg>Bonus</button>
    <button type="button" data-nav="options"><svg><use href="#i-sliders"/></svg>Options<kbd>⌘,</kbd></button>
@@ -225,6 +226,34 @@
    </div>
   </section>
 
+  <!-- Pads: preset, mode buttons and pad actions for djay pad modes -->
+  <section class="page" id="page-pads" aria-labelledby="pads-title" hidden>
+   <div class="pagebar pywebview-drag-region"></div>
+   <header class="page-head"><div><h1 id="pads-title">Pads</h1><p id="pads-intro">Choose who runs the pads. Switching opens the matching mapping in djay: import it, then quit and reopen djay once.</p></div></header>
+   <div class="settings">
+    <div class="group">
+     <div class="option"><span><b>Preset</b><small id="pads-preset-note">Traktor: Companion’s pad banks, like the MX2 in Traktor. djay Pro: djay’s own pad modes, colors and screen.</small></span>
+      <div class="segmented" role="radiogroup" aria-label="Pad preset"><label><input type="radio" name="pad-preset" value="companion"><span>Traktor</span></label><label><input type="radio" name="pad-preset" value="djay"><span>djay Pro</span></label></div></div>
+    </div>
+    <div id="pads-djay" hidden>
+     <h2>Mode buttons <small>Without SHIFT, with SHIFT · applies right away</small></h2>
+     <div class="group">
+     <div class="option"><span><b>HOTCUE</b></span><span class="pad-mode-pair"><select class="pad-mode-select" name="djay_hotcue" data-option data-text aria-label="HOTCUE"></select><select class="pad-mode-select" name="djay_hotcue_shift" data-option data-text aria-label="SHIFT + HOTCUE"></select></span></div>
+     <div class="option"><span><b>STEMS</b></span><span class="pad-mode-pair"><select class="pad-mode-select" name="djay_stems" data-option data-text aria-label="STEMS"></select><select class="pad-mode-select" name="djay_stems_shift" data-option data-text aria-label="SHIFT + STEMS"></select></span></div>
+     <div class="option"><span><b>PATTERN</b></span><span class="pad-mode-pair"><select class="pad-mode-select" name="djay_pattern" data-option data-text aria-label="PATTERN"></select><select class="pad-mode-select" name="djay_pattern_shift" data-option data-text aria-label="SHIFT + PATTERN"></select></span></div>
+     <div class="option"><span><b>FLUX LOOP</b></span><span class="pad-mode-pair"><select class="pad-mode-select" name="djay_flux_loop" data-option data-text aria-label="FLUX LOOP"></select><select class="pad-mode-select" name="djay_flux_loop_shift" data-option data-text aria-label="SHIFT + FLUX LOOP"></select></span></div>
+     </div>
+     <h2>Pad actions <small>Install puts the changes in djay</small></h2>
+     <div class="group pad-editor">
+      <div class="option"><span><b>Mode</b><small>The eight pads of this djay mode, then the same pads with SHIFT held.</small></span><select id="pad-editor-mode" aria-label="djay pad mode"></select></div>
+      <div class="pad-grid-block"><b>Pads</b><div class="pad-grid" id="pad-grid-normal"></div></div>
+      <div class="pad-grid-block"><b>SHIFT + pads</b><div class="pad-grid" id="pad-grid-shift"></div></div>
+      <div class="option pad-editor-actions"><span><small id="pad-editor-status">Matches the validated layout.</small></span><span><button type="button" class="secondary" id="pad-editor-reset">Reset this mode</button> <button type="button" id="pad-editor-install">Install in djay</button></span></div>
+     </div>
+    </div>
+   </div>
+  </section>
+
   <!-- Options -->
   <section class="page" id="page-options" aria-labelledby="options-title" hidden>
    <div class="pagebar pywebview-drag-region"></div>
@@ -243,7 +272,7 @@
     </div>
     <h2>Controls <small>Needs the current mapping</small></h2>
     <div class="group">
-     <label class="option"><span><b>djay pad modes</b><small id="pad-engine-note">djay runs the pads with its own modes and colors. HOTCUE: Hot Cues, SHIFT Auto Loop. STEMS: Neural Mix, SHIFT Instant FX. PATTERN: Sampler, SHIFT Slicer. FLUX LOOP: Bounce Loop, SHIFT Looper. Switching opens the matching mapping in djay.</small></span><input type="checkbox" role="switch" name="pad_engine" data-option data-on="djay" data-off="companion" aria-describedby="pad-engine-note"><i class="switch" aria-hidden="true"></i></label>
+     <button class="option option-link" type="button" data-nav="pads"><span><b>Pads</b><small>Traktor or djay Pro preset, mode buttons and pad actions.</small></span><span class="option-go">Edit</span></button>
      <label class="option"><span><b>Knob and fader pickup</b><small>Match djay’s value before taking control. Also applies to controls with pickup turned on in your own MX2 mappings.</small></span><input type="checkbox" role="switch" name="pickup" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
      <label class="option"><span><b>Crossfader pickup</b><small>With knob and fader pickup on, the crossfader also waits for djay’s position.</small></span><input type="checkbox" role="switch" name="crossfader_pickup" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
      <label class="option"><span><b>HIGH, MID, LOW stay on the EQ</b><small>Off: they follow djay’s mixer, so they control Neural Mix when the deck shows N. On: always the EQ.</small></span><input type="checkbox" role="switch" name="mixer_eq" data-option data-on="fixed" data-off="follow"><i class="switch" aria-hidden="true"></i></label>

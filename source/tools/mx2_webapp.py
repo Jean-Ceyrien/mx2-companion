@@ -19,6 +19,7 @@ import time
 from mx2_desktop import DJAY_PADS_MAPPING, HOTCUE_MAPPING, WINDOWS_DJAY_PADS_MAPPING, WINDOWS_HOTCUE_MAPPING, UPDATE_PREVIEW, command, open_item, resources, user_state, VERSION
 import mx2_led_colors
 import mx2_options
+import mx2_pad_layout
 from mx2_pickup import mapping_folders
 from mx2_pad_game import DIFFICULTIES, MODES as GAME_MODES, change_score, clear_scores, list_scores, valid_name
 import mx2_sparkle
@@ -358,13 +359,61 @@ class DesktopAPI:
         subprocess.Popen(['explorer.exe', 'shell:AppsFolder\\' + app])
         return {'ok': True}
 
+    def get_pad_editor(self):
+        """djay pad modes, the action catalog grouped for menus, and the current pad layout."""
+        groups = {}
+        for action, (group, label, _) in mx2_pad_layout.ACTIONS.items():
+            groups.setdefault(group, []).append({'id': action, 'label': label})
+        return {'modes': [{'id': m, 'label': label} for m, label in zip(mx2_pad_layout.MODES, mx2_pad_layout.MODE_LABELS)],
+                'groups': [{'group': group, 'actions': actions} for group, actions in groups.items()],
+                'layout': mx2_pad_layout.load(user_state() / 'pad-layout.json')}
+
+    def set_pad_action(self, mode, layer, pad, action):
+        """Change one pad of a djay mode; Install then puts the regenerated mapping in djay."""
+        path = user_state() / 'pad-layout.json'
+        with self._lock:
+            layout = mx2_pad_layout.load(path)
+            try:
+                layout[mode][layer][pad] = action
+                mx2_pad_layout.save(path, layout)
+            except (KeyError, IndexError, TypeError, ValueError, OSError):
+                return {'ok': False, 'message': 'Could not change this pad.'}
+            self._mapping_opened = False
+        return {'ok': True}
+
+    def reset_pads(self, mode):
+        path = user_state() / 'pad-layout.json'
+        with self._lock:
+            layout = mx2_pad_layout.load(path)
+            if mode not in layout:
+                return {'ok': False, 'message': 'Unknown pad mode.'}
+            layout[mode] = json.loads(json.dumps(mx2_pad_layout.DEFAULT[mode]))
+            try:
+                mx2_pad_layout.save(path, layout)
+            except OSError as error:
+                return {'ok': False, 'message': str(error)}
+            self._mapping_opened = False
+        return {'ok': True}
+
+    @staticmethod
+    def _mapping_bytes(name):
+        """The mapping file to install; djay pad modes are generated from the user's pad layout."""
+        if name not in (DJAY_PADS_MAPPING, WINDOWS_DJAY_PADS_MAPPING):
+            return (resources() / 'mappings' / (name + '.djayMidiMapping')).read_bytes()
+        from build_djay_pads_mapping import build, build_windows
+        windows = name == WINDOWS_DJAY_PADS_MAPPING
+        base = WINDOWS_HOTCUE_MAPPING if windows else HOTCUE_MAPPING
+        layout = mx2_pad_layout.load(user_state() / 'pad-layout.json')
+        mapping = (build_windows if windows else build)(
+            plistlib.loads((resources() / 'mappings' / (base + '.djayMidiMapping')).read_bytes()), layout)
+        return plistlib.dumps(mapping, sort_keys=False)
+
     def mapping_status(self):
         """Detect a matching installed mapping without altering djay's files."""
         name = self._mapping_name()
-        source = resources() / 'mappings' / (name + '.djayMidiMapping')
         folders = self._mapping_folders()
         try:
-            expected = plistlib.loads(source.read_bytes())
+            expected = plistlib.loads(self._mapping_bytes(name))
             keys = ('endpointName', 'controls', 'outputs')
             if name in (HOTCUE_MAPPING, WINDOWS_HOTCUE_MAPPING, DJAY_PADS_MAPPING, WINDOWS_DJAY_PADS_MAPPING):
                 keys += ('userInfo', 'customClassName', 'padConfiguration')
@@ -390,7 +439,7 @@ class DesktopAPI:
             self._move_mappings()
             target = user_state() / 'Import' / (name + '.djayMidiMapping')
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(resources() / 'mappings' / target.name, target)
+            target.write_bytes(self._mapping_bytes(name))
             open_item(target)
             self._mapping_opened = True
             return {'ok': True, 'message': 'Finish importing in djay, then quit and reopen djay once while keeping Companion open. Select ' + name + ' for MX2 for djay. Older MX2 mappings were moved to Companion’s Removed mappings folder.'}

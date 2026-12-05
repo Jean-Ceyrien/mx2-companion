@@ -1,6 +1,7 @@
 """Offline desktop API tests. No app, controller, or virtual MIDI port is opened."""
 import json
 import plistlib
+import shutil
 from pathlib import Path
 import sys
 import tempfile
@@ -208,6 +209,23 @@ class WebAppTests(unittest.TestCase):
                 patch.object(self.api, 'import_mapping', return_value={'ok': True}):
             self.assertTrue(self.api.set_option('pad_engine', 'djay')['ok'])
             self.assertEqual(self.api.get_state()['mapping']['name'], 'Traktor MX2 - Windows RGB djay Pads')
+
+    def test_pad_editor_generates_the_installed_mapping(self):
+        name = 'Traktor MX2 - Native RGB Hot Cue Sync.djayMidiMapping'
+        shutil.copyfile(Path(__file__).resolve().parent.parent / 'mappings' / name, self.root / 'mappings' / name)
+        editor = self.api.get_pad_editor()
+        self.assertEqual(editor['modes'][5], {'id': 'bounce_loop', 'label': 'Bounce Loop'})
+        self.assertIn({'id': 'roll_drums_05', 'label': 'Drums roll 1/2'},
+                      next(g['actions'] for g in editor['groups'] if g['group'] == 'Loop rolls'))
+        self.assertFalse(self.api.set_pad_action('bounce_loop', 'shift', 0, 'format_disk')['ok'])
+        self.assertTrue(self.api.set_pad_action('bounce_loop', 'shift', 0, 'roll_drums_05')['ok'])
+        self.assertEqual(self.api.get_pad_editor()['layout']['bounce_loop']['shift'][0], 'roll_drums_05')
+        with patch('mx2_webapp.sys.platform', 'darwin'):
+            rows = plistlib.loads(self.api._mapping_bytes('Traktor MX2 - Native RGB djay Pads'))['controls']
+        self.assertIn({'keyPath': 'turntable2.bounceLoopDrums05BeatInterval', 'midiChannel': 9, 'midiData': 0,
+                       'midiMessageType': 1, 'condition': 'modifier2 == 5'}, rows)
+        self.assertTrue(self.api.reset_pads('bounce_loop')['ok'])
+        self.assertEqual(self.api.get_pad_editor()['layout']['bounce_loop']['shift'][0], 'roll_1')
 
     def test_open_target_only_opens_djay(self):
         with patch('mx2_webapp.sys.platform', 'darwin'), \

@@ -53,8 +53,47 @@ function show(name) {
   if (name === 'controls' && !$('cheat-frame').src) $('cheat-frame').src = $('cheat-frame').dataset.src;
   if (name === 'show') buildPicker(); else if (!$('show-board').hidden) closeBoard(false);
   PadMemory.setVisible(name === 'bonus');
+  if (name === 'pads') loadPadEditor();
   closeMenu();
 }
+
+/* Pads page: djay pad modes editor. The catalog and layout come from Companion; each change is saved at once. */
+let padEditor = null;
+async function loadPadEditor() {
+  if (!api()) return;
+  padEditor = await api().get_pad_editor();
+  const modes = padEditor.modes.map(m => `<option value="${m.id}">${m.label}</option>`).join('');
+  document.querySelectorAll('.pad-mode-select').forEach(select => { if (!select.options.length) select.innerHTML = modes; });
+  if (!$('pad-editor-mode').options.length) $('pad-editor-mode').innerHTML = modes;
+  renderPadGrid();
+  if (lastState) render(lastState);
+}
+function renderPadGrid() {
+  const mode = $('pad-editor-mode').value;
+  const actions = padEditor.groups.map(g => `<optgroup label="${g.group}">`
+    + g.actions.map(a => `<option value="${a.id}">${a.label}</option>`).join('') + '</optgroup>').join('');
+  for (const layer of ['normal', 'shift']) {
+    const grid = $('pad-grid-' + layer);
+    grid.replaceChildren();
+    padEditor.layout[mode][layer].forEach((action, pad) => {
+      const select = document.createElement('select');
+      select.innerHTML = actions;
+      select.value = action;
+      select.setAttribute('aria-label', (layer === 'shift' ? 'SHIFT + pad ' : 'Pad ') + (pad + 1));
+      select.onchange = async () => { await call('set_pad_action', mode, layer, pad, select.value); await loadPadEditor(); };
+      grid.append(select);
+    });
+  }
+}
+$('pad-editor-mode').onchange = renderPadGrid;
+$('pad-editor-reset').onclick = async () => { await call('reset_pads', $('pad-editor-mode').value); await loadPadEditor(); };
+$('pad-editor-install').onclick = () => call('import_mapping');
+document.querySelectorAll('input[name="pad-preset"]').forEach(radio => {
+  radio.onchange = async () => {
+    const result = await call('set_option', 'pad_engine', radio.value);
+    if (!result?.ok && lastState) render(lastState);
+  };
+});
 
 function openDialog(id) {
   $(id).hidden = false;
@@ -363,9 +402,19 @@ function render(state) {
     : 'Uses the Hot Cue Sync mapping. The selected LED color scheme still applies to the other buttons.';
   applyAppearance(state.options?.appearance);
   if (state.options?.led_colors) $('led-scheme').value = state.options.led_colors;
+  const djayPads = state.options?.pad_engine === 'djay';
+  document.querySelectorAll('input[name="pad-preset"]').forEach(radio => {
+    radio.checked = radio.value === (djayPads ? 'djay' : 'companion');
+    radio.disabled = !state.hotcue_sync_available;
+  });
+  $('pads-djay').hidden = !djayPads;
+  if (!state.hotcue_sync_available) $('pads-preset-note').textContent = 'Available in Native mode. MIDI mode uses the Traktor preset.';
+  $('pad-editor-status').textContent = state.mapping?.installed
+    ? 'Installed in djay.' : 'Not in djay yet: Install, then quit and reopen djay once.';
   document.querySelectorAll('select[data-option]').forEach(select => {
     const value = state.options?.[select.name];
     if (value !== undefined) select.value = String(value);
+    if (select.classList.contains('pad-mode-select')) return;
     select.disabled = state.options?.idle_show !== 'on'
       || ('interactive' in select.dataset && state.options?.interactive_show !== 'on');
   });

@@ -19,6 +19,7 @@ import mx2_options
 from mx2_pad_game import PadGame
 import mx2_light_show
 from mx2_pickup import AMOUNT_ADDRESSES, STEM_ADDRESSES, Pickup
+from mx2_pad_layout import MODES as PAD_MODES
 
 ROOT = Path(__file__).resolve().parent.parent
 STEMS_EQ = 56
@@ -28,7 +29,8 @@ LIBRARY = {30: 52, 6: 53, 7: 54}  # Swapped library buttons: knob push, preview,
 # Pads managed by djay (ReloopBuddy class): djay's mode notes on channels 4/5, in its modifier1 order:
 # hot cue, auto loop, instant FX, sampler, slicer, bounce loop, Neural Mix, looper.
 DJAY_PAD_MODES = (0, 17, 2, 11, 15, 9, 8, 18)
-DJAY_MODE_BUTTONS = {16: (0, 1), 17: (6, 2), 18: (3, 7), 19: (5, 4)}  # Mode button: (mode, SHIFT mode).
+DJAY_MODE_BUTTONS = {16: (0, 1), 17: (6, 2), 18: (3, 7), 19: (5, 4)}  # Default: mode button -> (mode, SHIFT mode).
+DJAY_BUTTON_NAMES = {16: 'hotcue', 17: 'stems', 18: 'pattern', 19: 'flux_loop'}  # mx2_options djay_<name>[_shift].
 # Deck note that shows the mode's tool on djay's screen (mapping: 56 cues, 57 Neural Mix, 58 FX, 59 loops).
 # djay has no sampler or looper tool for a controller.
 DJAY_MODE_TOOLS = (56, 59, 58, None, 59, 59, 57, None)
@@ -47,6 +49,7 @@ class Router:
         self.pad_mode = [0, 0]
         self.djay_pads = False  # Option: djay manages the pads; pad_mode stays 0.
         self.djay_mode = [0, 0]
+        self.djay_buttons = dict(DJAY_MODE_BUTTONS)
         self.vinyl = [True, True]
         self.fx_mode = 4  # Filter
         self.stems = False  # Stems layout: deck FX buttons/knobs 1-4 drive djay's stems instead.
@@ -98,7 +101,7 @@ class Router:
             out += self.led(d, 10, self.vinyl[d])
             out += self.led(d, 11, not self.vinyl[d])
             for mode in range(4):
-                lit = self.djay_mode[d] in DJAY_MODE_BUTTONS[16 + mode] if self.djay_pads else self.pad_mode[d] == mode
+                lit = self.djay_mode[d] in self.djay_buttons[16 + mode] if self.djay_pads else self.pad_mode[d] == mode
                 out += self.led(d, 16 + mode, lit)
             for pad in range(8):
                 key = (6 + d, self.pad_mode[d] * 16 + pad)
@@ -123,6 +126,11 @@ class Router:
         self.fixed_eq = options.get('mixer_eq') == 'fixed'
         self.library_swapped = options.get('library_buttons') == 'swapped'
         djay_pads = self.native and options.get('pad_engine') == 'djay'
+        for number, name in DJAY_BUTTON_NAMES.items():
+            default = DJAY_MODE_BUTTONS[number]
+            self.djay_buttons[number] = tuple(
+                PAD_MODES.index(options[key]) if options.get(key) in PAD_MODES else fallback
+                for key, fallback in ((f'djay_{name}', default[0]), (f'djay_{name}_shift', default[1])))
         switched = djay_pads != self.djay_pads
         self.djay_pads = djay_pads
         if switched and djay_pads:
@@ -276,7 +284,7 @@ class Router:
                         if not self.vinyl[d]:
                             out += self.release((d, 0x90, 33))
                     elif self.djay_pads:
-                        self.djay_mode[d] = DJAY_MODE_BUTTONS[number][self.shift[d]]
+                        self.djay_mode[d] = self.djay_buttons[number][self.shift[d]]
                         mode_note = DJAY_PAD_MODES[self.djay_mode[d]]
                         out += [('virtual', [0x94 + d, mode_note, 127]), ('virtual', [0x84 + d, mode_note, 0])]
                         tool = DJAY_MODE_TOOLS[self.djay_mode[d]]

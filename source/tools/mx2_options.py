@@ -5,6 +5,7 @@ Defaults keep the validated behavior; every option is opt-in.
 import json
 
 import mx2_light_show
+from mx2_pad_layout import MODES as PAD_MODES
 
 CHOICES = {
     # Native mode only (MIDI LEDs are on/off). Lit level 1 low, 2 normal; level 3 looks
@@ -15,6 +16,11 @@ CHOICES = {
     'hotcue_sync': ('off', 'on'),
     # Native mode and Windows. djay: djay's own pad modes (ReloopBuddy class mapping); includes Hot Cue colors.
     'pad_engine': ('companion', 'djay'),
+    # djay pad modes: which djay mode each mode button opens, without and with SHIFT (Pads page).
+    **{f'djay_{button}{layer}': (default,) + tuple(m for m in PAD_MODES if m != default)
+       for button, modes in (('hotcue', ('hotcue', 'auto_loop')), ('stems', ('neural_mix', 'instant_fx')),
+                             ('pattern', ('sampler', 'looper')), ('flux_loop', ('bounce_loop', 'slicer')))
+       for layer, default in zip(('', '_shift'), modes)},
     # Native mode only. Meter: middle jog-ring LEDs show the deck level, corners keep loop/end
     # warnings (idea by cslacks, issue 3).
     'jog_ring': ('status', 'meter'),

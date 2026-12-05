@@ -124,6 +124,13 @@ class RouterTests(unittest.TestCase):
         self.assertIn(('hardware', [0x90, 18, 0]), out)
         self.assertEqual(router.djay_mode[0], 5)
 
+    def test_mode_buttons_follow_the_editor(self):
+        self.router.apply_options({'pad_engine': 'djay', 'djay_pattern': 'slicer', 'djay_pattern_shift': 'hotcue'})
+        self.assertEqual(self.virtual(note(self.router, 0, 18))[:2], [[0x94, 15, 127], [0x84, 15, 0]])  # Slicer.
+        note(self.router, 0, 18, False)
+        self.router.feedback(0x94, [0, 0x5c])  # djay: Hot Cues, now on SHIFT + PATTERN and still on HOTCUE.
+        self.assertEqual((self.router.last_led[(0, 16)], self.router.last_led[(0, 18)]), (127, 127))
+
     def test_companion_pads_unchanged_when_off(self):
         self.router.apply_options({'pad_engine': 'companion'})
         note(self.router, 0, 18)

@@ -71,6 +71,17 @@ DEFAULT = {
     'neural_mix': {'normal': STEM_PADS, 'shift': _pads('stem_mute_next', range(1, 5)) + _pads('stem_solo_next', range(1, 5))},
     'looper': {'normal': _pads('looper', range(1, 9)), 'shift': _pads('looper', range(1, 9))},
 }
+# Traktor's MX2 pads (Traktor's MX2Deck.qml / MX2Stems.qml) on djay's modes. Stems: pads 1-4 mute Drums, Bass,
+# Other, Vocals (djay channels 4-1); holding pads 5-8 selects that stem and LOOP MOVE sets its volume (bridge,
+# STEM_HOLD). Flux Loop: stutter loops 1/32 to 4 beats. Hot cues and the sampler (Pattern) match djay Pro.
+TRAKTOR_STEMS = (4, 3, 2, 1)
+TRAKTOR_ROLLS = ('003125', '00625', '0125', '025', '05', '1', '2', '4')
+TRAKTOR = dict(DEFAULT,
+               neural_mix={'normal': _pads('stem_mute', TRAKTOR_STEMS) + ['none'] * 4,
+                           'shift': _pads('stem_mute_next', TRAKTOR_STEMS) + ['none'] * 4},
+               bounce_loop={'normal': _pads('roll_', TRAKTOR_ROLLS), 'shift': _pads('roll_', TRAKTOR_ROLLS)})
+PRESETS = {'traktor': TRAKTOR, 'djay': DEFAULT}  # mx2_options pad_engine values that use djay's modes.
+STEM_HOLD = {4 + i: stem for i, stem in enumerate(TRAKTOR_STEMS)}  # Traktor preset: held Stems pad -> djay channel.
 
 
 def key_path(action, deck):
@@ -87,27 +98,37 @@ def valid(layout):
                     for layers in layout.values()))
 
 
-def load(path):
-    """Default layout with the user's valid changes on top."""
-    layout = json.loads(json.dumps(DEFAULT))
+def _stored(path):
+    """{preset: changes}. A file from before presets holds djay Pro changes only."""
     try:
         stored = json.loads(path.read_text())
     except (OSError, ValueError):
-        stored = {}
-    if valid(stored):
-        for mode, layers in stored.items():
+        return {}
+    if isinstance(stored, dict) and stored and set(stored) <= set(MODES):
+        return {'djay': stored}
+    return stored if isinstance(stored, dict) else {}
+
+
+def load(path, preset='djay'):
+    """The preset's layout with the user's valid changes on top."""
+    layout = json.loads(json.dumps(PRESETS[preset]))
+    changes = _stored(path).get(preset, {})
+    if valid(changes):
+        for mode, layers in changes.items():
             layout[mode].update(layers)
     return layout
 
 
-def save(path, layout):
+def save(path, layout, preset='djay'):
     if not valid(layout):
         raise ValueError('Unknown pad action.')
-    changes = {mode: {layer: pads for layer, pads in layers.items() if pads != DEFAULT[mode][layer]}
+    base = PRESETS[preset]
+    changes = {mode: {layer: pads for layer, pads in layers.items() if pads != base[mode][layer]}
                for mode, layers in layout.items()}
-    changes = {mode: layers for mode, layers in changes.items() if layers}
+    stored = _stored(path)
+    stored[preset] = {mode: layers for mode, layers in changes.items() if layers}
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix('.json.tmp')
-    temporary.write_text(json.dumps(changes, indent=2) + '\n')
+    temporary.write_text(json.dumps({p: c for p, c in stored.items() if c}, indent=2) + '\n')
     temporary.replace(path)
-    return load(path)
+    return load(path, preset)

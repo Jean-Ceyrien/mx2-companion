@@ -14,8 +14,9 @@ CHOICES = {
     # Native mode only. Colorful: per-pad hot cue colors and colored buttons (idea by cslacks, issue 3).
     'led_colors': ('classic', 'colorful', 'traktor'),
     'hotcue_sync': ('off', 'on'),
-    # Native mode and Windows. djay: djay's own pad modes (ReloopBuddy class mapping); includes Hot Cue colors.
-    'pad_engine': ('companion', 'djay'),
+    # Native mode and Windows. companion: the bridge's pad banks. traktor / djay: djay's own pad modes
+    # (ReloopBuddy class mapping, includes Hot Cue colors) with the Traktor or djay Pro pad layout (mx2_pad_layout).
+    'pad_engine': ('companion', 'traktor', 'djay'),
     # djay pad modes: which djay mode each mode button opens, without and with SHIFT (Pads page).
     **{f'djay_{button}{layer}': (default,) + tuple(m for m in PAD_MODES if m != default)
        for button, modes in (('hotcue', ('hotcue', 'auto_loop')), ('stems', ('neural_mix', 'instant_fx')),

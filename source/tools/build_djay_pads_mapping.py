@@ -11,7 +11,7 @@ import plistlib
 import uuid
 from pathlib import Path
 
-from mx2_bridge import DJAY_PAD_MODES
+from mx2_bridge import DJAY_PAD_MODES, STEM_VOLUME
 from mx2_native import DJAY_HOTCUE_ACTIVE, DJAY_HOTCUE_DIMMED, DJAY_HOTCUE_PALETTE, PALETTE
 import mx2_pad_layout
 from mx2_windows_feedback import encode_feedback
@@ -47,6 +47,9 @@ def build(base, layout=mx2_pad_layout.DEFAULT):
         for number, tool in TOOLS.items():  # The bridge sends these with each mode change.
             controls.append({'keyPath': f'turntable{deck + 1}.selectTool1{tool}Section', 'midiChannel': deck,
                              'midiData': number, 'midiMessageType': 1})
+        for stem in range(1, 5):  # Traktor preset: LOOP MOVE on a held Stems pad (bridge sends absolute levels).
+            controls.append({'keyPath': f'turntable{deck + 1}.unmixerGenericChannel{stem}Volume', 'midiChannel': deck,
+                             'midiData': STEM_VOLUME + stem - 1, 'midiMessageType': 3})
         for channel, layer in ((6 + deck, 'normal'), (8 + deck, 'shift')):
             for mode, name in enumerate(mx2_pad_layout.MODES):
                 for pad, action in enumerate(layout[name][layer]):

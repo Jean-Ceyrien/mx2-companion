@@ -92,6 +92,7 @@ document.querySelectorAll('input[name="pad-preset"]').forEach(radio => {
   radio.onchange = async () => {
     const result = await call('set_option', 'pad_engine', radio.value);
     if (!result?.ok && lastState) render(lastState);
+    else if (radio.value !== 'companion') await loadPadEditor();  // Each preset has its own pad layout.
   };
 });
 
@@ -392,23 +393,24 @@ function render(state) {
     const value = input.name === 'jog_ring' && typeof state.side_meter === 'boolean'
       ? (state.side_meter ? 'meter' : 'status') : state.options?.[input.name];
     if (value !== undefined) input.checked = String(value) === input.dataset.on;
-    if (input.name === 'hotcue_sync') input.disabled = !state.hotcue_sync_available || state.options?.pad_engine === 'djay';
+    if (input.name === 'hotcue_sync') input.disabled = !state.hotcue_sync_available || state.options?.pad_engine !== 'companion';
     if (input.name === 'pad_engine') input.disabled = !state.hotcue_sync_available;
     if (input.name === 'stems_eq') input.disabled = state.options?.layout !== 'stems';
     if (['interactive_show', 'undercarriage_controls', 'peak_led'].includes(input.name)) input.disabled = !native;
   });
   $('hotcue-sync-note').textContent = !state.hotcue_sync_available ? 'Available in Native mode.'
-    : state.options?.pad_engine === 'djay' ? 'Included with djay pad modes.'
+    : state.options?.pad_engine !== 'companion' ? 'Included with djay pad modes.'
     : 'Uses the Hot Cue Sync mapping. The selected LED color scheme still applies to the other buttons.';
   applyAppearance(state.options?.appearance);
   if (state.options?.led_colors) $('led-scheme').value = state.options.led_colors;
-  const djayPads = state.options?.pad_engine === 'djay';
+  const engine = state.options?.pad_engine || 'companion';
+  const djayPads = engine !== 'companion';
   document.querySelectorAll('input[name="pad-preset"]').forEach(radio => {
-    radio.checked = radio.value === (djayPads ? 'djay' : 'companion');
+    radio.checked = radio.value === engine;
     radio.disabled = !state.hotcue_sync_available;
   });
   $('pads-djay').hidden = !djayPads;
-  if (!state.hotcue_sync_available) $('pads-preset-note').textContent = 'Available in Native mode. MIDI mode uses the Traktor preset.';
+  if (!state.hotcue_sync_available) $('pads-preset-note').textContent = 'Available in Native mode. MIDI mode uses the Companion preset.';
   $('pad-editor-status').textContent = state.mapping?.installed
     ? 'Installed in djay.' : 'Not in djay yet: Install, then quit and reopen djay once.';
   document.querySelectorAll('select[data-option]').forEach(select => {

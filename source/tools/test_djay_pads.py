@@ -75,6 +75,34 @@ class MappingTests(unittest.TestCase):
                                  (0x90 | row['midiChannel'], [row['midiData'], 1]))
 
 
+class PresetTests(unittest.TestCase):
+    def test_traktor_preset_follows_traktor_pads(self):
+        import mx2_pad_layout
+        traktor = mx2_pad_layout.PRESETS['traktor']
+        self.assertEqual(traktor['neural_mix']['normal'][:4], ['stem_mute4', 'stem_mute3', 'stem_mute2', 'stem_mute1'])
+        self.assertEqual(traktor['bounce_loop']['normal'], ['roll_003125', 'roll_00625', 'roll_0125', 'roll_025',
+                                                           'roll_05', 'roll_1', 'roll_2', 'roll_4'])
+        self.assertEqual(traktor['hotcue'], mx2_pad_layout.DEFAULT['hotcue'])
+        rows = build(load(HOTCUE_MAPPING), traktor)['controls']
+        self.assertIn({'keyPath': 'turntable2.unmixerGenericChannel4Volume', 'midiChannel': 1, 'midiData': 103,
+                       'midiMessageType': 3}, rows)
+
+    def test_each_preset_keeps_its_own_changes(self):
+        import tempfile
+        import mx2_pad_layout
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'pad-layout.json'
+            path.write_text(json.dumps({'hotcue': {'shift': ['none'] * 8}}))  # Before presets: djay Pro changes.
+            self.assertEqual(mx2_pad_layout.load(path)['hotcue']['shift'], ['none'] * 8)
+            layout = mx2_pad_layout.load(path, 'traktor')
+            self.assertEqual(layout, mx2_pad_layout.PRESETS['traktor'])
+            layout['slicer']['normal'][0] = 'none'
+            mx2_pad_layout.save(path, layout, 'traktor')
+            self.assertEqual(mx2_pad_layout.load(path)['hotcue']['shift'], ['none'] * 8)
+            self.assertEqual(mx2_pad_layout.load(path)['slicer'], mx2_pad_layout.DEFAULT['slicer'])
+            self.assertEqual(mx2_pad_layout.load(path, 'traktor')['slicer']['normal'][0], 'none')
+
+
 class RouterTests(unittest.TestCase):
     def setUp(self):
         self.router = Router(json.loads((ROOT / 'evidence/midi-profile.json').read_text()), native=True)
@@ -137,6 +165,20 @@ class RouterTests(unittest.TestCase):
         self.assertEqual(self.router.pad_mode[0], 2)
         self.assertEqual(self.virtual(note(self.router, 0, 23)), [[0x96, 35, 127]])
         self.assertEqual(self.virtual(note(self.router, 2, 0)), [[0x94, 0, 127]])
+
+    def test_traktor_stems_hold_a_pad_and_turn_loop_move_for_its_volume(self):
+        self.router.apply_options({'pad_engine': 'traktor'})
+        note(self.router, 0, 17)  # STEMS: Neural Mix.
+        note(self.router, 0, 17, False)
+        self.assertEqual(self.router.input(0xb0, [17, 65]), [('virtual', [0xb0, 17, 65])])  # Not held: beat jump.
+        note(self.router, 0, 24)  # Pad 5: Drums (djay channel 4).
+        self.assertEqual(self.router.input(0xb0, [17, 62]), [('virtual', [0xb0, 103, 115])])  # Two clicks down.
+        self.assertEqual(self.router.input(0xb0, [17, 70]), [('virtual', [0xb0, 103, 127])])  # Capped at full.
+        note(self.router, 0, 24, False)
+        self.assertEqual(self.router.input(0xb0, [17, 65]), [('virtual', [0xb0, 17, 65])])
+        self.router.apply_options({'pad_engine': 'djay'})  # djay Pro preset: no stem hold.
+        note(self.router, 0, 24)
+        self.assertEqual(self.router.input(0xb0, [17, 65]), [('virtual', [0xb0, 17, 65])])
 
 
 class ColorTests(unittest.TestCase):

@@ -185,6 +185,7 @@ class DesktopAPI:
             if name in ('hotcue_sync', 'pad_engine') and not self._hotcue_sync_available():
                 return {'ok': False, 'message': 'This option requires Native mode.'}
             before = self._mapping_name() if name in ('hotcue_sync', 'pad_engine') else None
+            preset_before = self._pad_preset()
             try:
                 mx2_options.save(user_state() / 'options.json', name, value)
             except (OSError, ValueError) as error:
@@ -195,7 +196,10 @@ class DesktopAPI:
                 self._installer.set_automatic(value == 'on')
             if name == 'run_in_background':
                 self._tray.set_visible(value == 'on')
-            install = name == 'pad_engine' and before != self._mapping_name()
+            # Traktor and djay Pro share the mapping name but not its pads.
+            install = name == 'pad_engine' and (before != self._mapping_name() or preset_before != self._pad_preset())
+            if install:
+                self._mapping_opened = False
         # One click: switching who manages the pads opens the matching mapping in djay right away.
         return self.import_mapping() if install else {'ok': True}
 
@@ -366,16 +370,24 @@ class DesktopAPI:
             groups.setdefault(group, []).append({'id': action, 'label': label})
         return {'modes': [{'id': m, 'label': label} for m, label in zip(mx2_pad_layout.MODES, mx2_pad_layout.MODE_LABELS)],
                 'groups': [{'group': group, 'actions': actions} for group, actions in groups.items()],
-                'layout': mx2_pad_layout.load(user_state() / 'pad-layout.json')}
+                'preset': self._pad_preset(),
+                'layout': mx2_pad_layout.load(user_state() / 'pad-layout.json', self._pad_preset())}
+
+    @staticmethod
+    def _pad_preset():
+        """The pad layout preset being edited: Traktor or djay Pro (the Companion engine has no djay layout)."""
+        engine = mx2_options.load(user_state() / 'options.json')['pad_engine']
+        return engine if engine in mx2_pad_layout.PRESETS else 'djay'
 
     def set_pad_action(self, mode, layer, pad, action):
         """Change one pad of a djay mode; Install then puts the regenerated mapping in djay."""
         path = user_state() / 'pad-layout.json'
         with self._lock:
-            layout = mx2_pad_layout.load(path)
+            preset = self._pad_preset()
+            layout = mx2_pad_layout.load(path, preset)
             try:
                 layout[mode][layer][pad] = action
-                mx2_pad_layout.save(path, layout)
+                mx2_pad_layout.save(path, layout, preset)
             except (KeyError, IndexError, TypeError, ValueError, OSError):
                 return {'ok': False, 'message': 'Could not change this pad.'}
             self._mapping_opened = False
@@ -384,12 +396,13 @@ class DesktopAPI:
     def reset_pads(self, mode):
         path = user_state() / 'pad-layout.json'
         with self._lock:
-            layout = mx2_pad_layout.load(path)
+            preset = self._pad_preset()
+            layout = mx2_pad_layout.load(path, preset)
             if mode not in layout:
                 return {'ok': False, 'message': 'Unknown pad mode.'}
-            layout[mode] = json.loads(json.dumps(mx2_pad_layout.DEFAULT[mode]))
+            layout[mode] = json.loads(json.dumps(mx2_pad_layout.PRESETS[preset][mode]))
             try:
-                mx2_pad_layout.save(path, layout)
+                mx2_pad_layout.save(path, layout, preset)
             except OSError as error:
                 return {'ok': False, 'message': str(error)}
             self._mapping_opened = False
@@ -403,7 +416,7 @@ class DesktopAPI:
         from build_djay_pads_mapping import build, build_windows
         windows = name == WINDOWS_DJAY_PADS_MAPPING
         base = WINDOWS_HOTCUE_MAPPING if windows else HOTCUE_MAPPING
-        layout = mx2_pad_layout.load(user_state() / 'pad-layout.json')
+        layout = mx2_pad_layout.load(user_state() / 'pad-layout.json', DesktopAPI._pad_preset())
         mapping = (build_windows if windows else build)(
             plistlib.loads((resources() / 'mappings' / (base + '.djayMidiMapping')).read_bytes()), layout)
         return plistlib.dumps(mapping, sort_keys=False)
@@ -483,7 +496,7 @@ class DesktopAPI:
 
     def _mapping_name(self):
         options = mx2_options.load(user_state() / 'options.json')
-        if self._hotcue_sync_available() and options['pad_engine'] == 'djay':
+        if self._hotcue_sync_available() and options['pad_engine'] != 'companion':
             return WINDOWS_DJAY_PADS_MAPPING if sys.platform == 'win32' else DJAY_PADS_MAPPING
         if self._hotcue_sync_available() and options['hotcue_sync'] == 'on':
             return WINDOWS_HOTCUE_MAPPING if sys.platform == 'win32' else HOTCUE_MAPPING

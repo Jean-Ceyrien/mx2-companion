@@ -195,6 +195,11 @@ class WebAppTests(unittest.TestCase):
             self.assertEqual(result, {'ok': True, 'message': 'Opened'})
             install.assert_called_once()
             self.assertEqual(self.api.get_state()['mapping']['name'], 'Traktor MX2 - Native RGB djay Pads')
+            install.reset_mock()
+            self.assertTrue(self.api.set_option('pad_engine', 'traktor')['ok'])  # Same mapping name, other pads.
+            install.assert_called_once()
+            self.assertEqual(self.api.get_pad_editor()['preset'], 'traktor')
+            self.assertTrue(self.api.set_option('pad_engine', 'djay')['ok'])
             self.assertTrue(self.api.set_option('hotcue_sync', 'on')['ok'])  # djay Pads already include cue colors.
             self.assertEqual(self.api.get_state()['mapping']['name'], 'Traktor MX2 - Native RGB djay Pads')
             self.assertTrue(self.api.set_connection_mode('midi')['ok'])

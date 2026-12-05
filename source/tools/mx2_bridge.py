@@ -19,7 +19,7 @@ import mx2_options
 from mx2_pad_game import PadGame
 import mx2_light_show
 from mx2_pickup import AMOUNT_ADDRESSES, STEM_ADDRESSES, Pickup
-from mx2_pad_layout import MODES as PAD_MODES
+from mx2_pad_layout import MODES as PAD_MODES, STEM_HOLD
 
 ROOT = Path(__file__).resolve().parent.parent
 STEMS_EQ = 56
@@ -35,6 +35,8 @@ DJAY_BUTTON_NAMES = {16: 'hotcue', 17: 'stems', 18: 'pattern', 19: 'flux_loop'} 
 # djay has no sampler or looper tool for a controller.
 DJAY_MODE_TOOLS = (56, 59, 58, None, 59, 59, 57, None)
 DJAY_MODE_ACTIVE = 0x5c  # djay lights the active mode note with 0x5c, the others with 0x70.
+STEM_VOLUME = 100  # Deck CCs 100-103: djay stem channel 1-4 volume (Traktor preset, LOOP MOVE on a held Stems pad).
+STEM_VOLUME_STEP = 6  # Per LOOP MOVE click: Traktor's StemDeckStreams encoderStep 0.05 of 127.
 
 
 class Router:
@@ -50,6 +52,10 @@ class Router:
         self.djay_pads = False  # Option: djay manages the pads; pad_mode stays 0.
         self.djay_mode = [0, 0]
         self.djay_buttons = dict(DJAY_MODE_BUTTONS)
+        self.stem_hold = False  # Traktor preset: a held Stems pad 5-8 turns LOOP MOVE into that stem's volume.
+        self.held_stem = [None, None]
+        # ponytail: starts at full and only knows its own turns; a change made in djay's window is not read back.
+        self.stem_volume = {}
         self.vinyl = [True, True]
         self.fx_mode = 4  # Filter
         self.stems = False  # Stems layout: deck FX buttons/knobs 1-4 drive djay's stems instead.
@@ -125,7 +131,8 @@ class Router:
         self.shift_wetdry = options.get('shift_knobs') == 'wetdry'
         self.fixed_eq = options.get('mixer_eq') == 'fixed'
         self.library_swapped = options.get('library_buttons') == 'swapped'
-        djay_pads = self.native and options.get('pad_engine') == 'djay'
+        djay_pads = self.native and options.get('pad_engine', 'companion') != 'companion'
+        self.stem_hold = djay_pads and options.get('pad_engine') == 'traktor'
         for number, name in DJAY_BUTTON_NAMES.items():
             default = DJAY_MODE_BUTTONS[number]
             self.djay_buttons[number] = tuple(
@@ -285,6 +292,7 @@ class Router:
                             out += self.release((d, 0x90, 33))
                     elif self.djay_pads:
                         self.djay_mode[d] = self.djay_buttons[number][self.shift[d]]
+                        self.held_stem[d] = None
                         mode_note = DJAY_PAD_MODES[self.djay_mode[d]]
                         out += [('virtual', [0x94 + d, mode_note, 127]), ('virtual', [0x84 + d, mode_note, 0])]
                         tool = DJAY_MODE_TOOLS[self.djay_mode[d]]
@@ -298,6 +306,14 @@ class Router:
                             out += [('virtual', [0x90 | d, echo, 127]), ('virtual', [0x80 | d, echo, 0])]
                 return out + self.refresh_modes()
             dest_channel, dest_number = d + (2 if self.shift[d] else 0), number
+            if self.stem_hold and self.djay_mode[d] == PAD_MODES.index('neural_mix'):
+                if note and number - 20 in STEM_HOLD and not self.shift[d]:
+                    self.held_stem[d] = STEM_HOLD[number - 20] if pressed else None
+                elif not note and number == 17 and self.held_stem[d] is not None and not self.shift[d]:
+                    stem = self.held_stem[d]
+                    level = self.stem_volume.get((d, stem), 127) + (value - 64) * STEM_VOLUME_STEP
+                    self.stem_volume[(d, stem)] = level = max(0, min(127, level))
+                    return [('virtual', [0xb0 | d, STEM_VOLUME + stem - 1, level])]
             if note and 20 <= number <= 27:
                 dest_channel = 6 + d + (2 if self.shift[d] else 0)
                 dest_number = self.pad_mode[d] * 16 + number - 20

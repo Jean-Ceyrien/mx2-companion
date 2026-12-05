@@ -198,3 +198,13 @@ Checked on 2026-12-04 on macOS, djay 6.0.1, MX2 in Native mode, both decks, Opti
 - SHIFT + LOOP SIZE push starts the loop of the size set by turning at the next section.
 - djay has no controller tab for the sampler or looper, so its screen only follows the other modes.
 - Not yet checked: Windows.
+
+## Pad presets: Companion, Traktor, djay Pro (unreleased, `feature/traktor-preset`)
+
+Pads page › Preset. Companion keeps the bridge's pad banks. Traktor and djay Pro both use djay's pad modes (505-row mapping); each keeps its own pad edits in `pad-layout.json`. Traktor follows Traktor's MX2 pad mapping (`MX2Deck.qml`, `MX2Stems.qml`):
+
+- STEMS: pads 1–4 mute Drums, Bass, Other, Vocals; hold pad 5–8 and turn LOOP MOVE to set that stem's volume (deck CCs 100–103, absolute, starting at full). djay has no per-stem filter, so LOOP SIZE keeps its loop size.
+- FLUX LOOP: held loop rolls 1/32, 1/16, 1/8, 1/4, 1/2, 1, 2, 4 beats.
+- HOTCUE and PATTERN as in djay Pro. Traktor's 16-step Pattern Player has no djay equivalent: PATTERN opens the sampler.
+
+Not yet checked with the MX2.

@@ -55,6 +55,11 @@ def build_midi_port(destination, licenses):
     metadata = packages / 'microsoft.windows.sdk.net.ref/10.0.26100.57/winmd'
     run([dotnet, 'publish', project, '--no-restore', '-c', 'Release', '-r', runtime, '-o', destination,
          f'-p:CsWinRTWindowsMetadata={metadata}'])
+    for symbols in Path(destination).glob('*.pdb'):
+        symbols.unlink()  # package symbols are not needed by users
+    leaks = [f.name for f in Path(destination).iterdir() if f.is_file() and b'\\Users\\' in f.read_bytes()]
+    if leaks:
+        raise SystemExit('Build machine user path found in: ' + ', '.join(leaks))
     run([destination / 'MX2MidiPort.exe', '--self-test'])
     (licenses / 'Windows.Devices.Midi2-and-.NET-runtime-MIT.txt').write_text(
         'MX2MidiPort.exe bundles the Microsoft Windows MIDI Services SDK (Windows.Devices.Midi2 '

@@ -42,4 +42,4 @@ Mac builds with native updates include Sparkle. Its license is provided in
 The Native Instruments product photograph and third-party trademarks are
 excluded from this project's GPL grant. Their presence or attribution does
 not grant permission to reuse them. This is an independent community project,
-not an official Native Instruments or Algoriddim product.
+not affiliated with, endorsed by or supported by Native Instruments or Algoriddim.

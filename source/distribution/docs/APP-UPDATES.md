@@ -46,3 +46,14 @@ See [Sparkle's publishing guide](https://sparkle-project.org/documentation/publi
 ## Public preview feed
 
 Use the separate Keychain account `mx2-companion-preview` and the feed at `https://raw.githubusercontent.com/Jean-Ceyrien/mx2-companion/preview-updates/appcast.xml` for builds ending in `-test`. Add the official preview URL using `--sparkle-feed`. Publish the app-only ZIP to the GitHub prerelease and the signed appcast to the root of the `preview-updates` branch. Reuse the preview key and increment the build number for each preview. Preview builds use their own app identifier and preferences.
+
+## Build a release in GitHub Actions
+
+The **Release** workflow builds the Mac and Windows packages from the same commit, installs every build dependency by SHA-256 hash, runs the unit tests, publishes `SHA256SUMS.txt` with a build provenance attestation and opens a **draft** release. It does not sign the appcast: the Sparkle private key stays in your Keychain.
+
+1. Once: in the repository settings, add the variable `SPARKLE_PUBLIC_KEY` (output of `generate_keys --account mx2-companion -p`) and, under Environments, give the `release` environment yourself as required reviewer.
+2. Set `VERSION` in `distribution/build_desktop.py` and write `distribution/release-notes/<version>.md` from `TEMPLATE.md`. The workflow refuses to build without its three sections: Tested on hardware, Tested without hardware, Experimental.
+3. Run it: `gh workflow run release.yml -f version=<version> -f build_number=<build number>`.
+4. Download the draft's files, check them on the MX2, sign the appcast locally with `generate_appcast` as above, then publish the draft.
+
+Anyone can check a download with `gh attestation verify <file> --repo Jean-Ceyrien/mx2-companion`.

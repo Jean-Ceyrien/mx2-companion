@@ -243,7 +243,7 @@ Near-term: a test on a physical Windows PC and one-click updates on Mac. Later i
 - [Publishing macOS updates]({G}APP-UPDATES.md), [source README](source/README.md), and the build scripts [BUILD-MAC.command](source/distribution/BUILD-MAC.command) and [BUILD-WINDOWS.ps1](source/distribution/BUILD-WINDOWS.ps1).
 - [Licensing](LICENSING.md), [notices](NOTICES.md) and [third-party components]({G}THIRD-PARTY-NOTICES.md).
 
-MX2 Companion is a community project. Traktor MX2 is a Native Instruments product, and djay is an Algoriddim product.
+MX2 Companion is an independent community project. It is not affiliated with, endorsed by or supported by Native Instruments or Algoriddim. Traktor and Traktor MX2 are trademarks of Native Instruments; djay is a trademark of Algoriddim.
 
 ## License and source code
 

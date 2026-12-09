@@ -1,0 +1,161 @@
+name: Release
+
+# Builds the Mac and Windows packages from one commit, publishes their SHA-256
+# sums with a build provenance attestation, and opens a DRAFT release.
+# Nothing is published until a maintainer reviews the draft. Hardware checks
+# stay manual: this workflow proves the build, not the controller.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version, e.g. 0.9.3 (must match VERSION in build_desktop.py)'
+        required: true
+      build_number:
+        description: 'Sparkle build number, greater than the previous release'
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  VERSION: ${{ inputs.version }}
+  BUILD_NUMBER: ${{ inputs.build_number }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check version, build number and release notes
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Invalid version: $VERSION"; exit 1; }
+          [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]*$ ]] || { echo "::error::Invalid build number: $BUILD_NUMBER"; exit 1; }
+          grep -qxF "VERSION = '$VERSION'" source/distribution/build_desktop.py \
+            || { echo "::error::Set VERSION = '$VERSION' in source/distribution/build_desktop.py"; exit 1; }
+          notes="source/distribution/release-notes/$VERSION.md"
+          [ -f "$notes" ] || { echo "::error::Write $notes from TEMPLATE.md"; exit 1; }
+          for heading in '## Tested on hardware' '## Tested without hardware' '## Experimental'; do
+            grep -qxF "$heading" "$notes" || { echo "::error::$notes needs the section: $heading"; exit 1; }
+          done
+          ! git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null || { echo "::error::Tag v$VERSION already exists"; exit 1; }
+
+  mac:
+    needs: check
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Install build dependencies (hash-checked)
+        run: python -m pip install --require-hashes -r distribution/requirements-macos-lock.txt
+      - name: Unit tests
+        working-directory: source/tools
+        run: python -m unittest discover -p 'test_*.py'
+      - name: Download Sparkle (checksum verified by sparkle_build.py)
+        run: curl -fsSL --proto '=https' -o "$RUNNER_TEMP/Sparkle-2.10.1.tar.xz" https://github.com/sparkle-project/Sparkle/releases/download/2.10.1/Sparkle-2.10.1.tar.xz
+      - name: Build the app, DMG and Sparkle archive
+        env:
+          SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
+        run: |
+          [ -n "$SPARKLE_PUBLIC_KEY" ] || { echo "::error::Set the repository variable SPARKLE_PUBLIC_KEY"; exit 1; }
+          python distribution/build_desktop.py --version "$VERSION" --build-number "$BUILD_NUMBER" \
+            --sparkle-archive "$RUNNER_TEMP/Sparkle-2.10.1.tar.xz" --sparkle-public-key "$SPARKLE_PUBLIC_KEY"
+          python distribution/build_dmg.py "$VERSION"
+          ditto -c -k --norsrc --noextattr --keepParent \
+            "release/MX2-Companion-$VERSION-macOS-arm64/MX2 Companion.app" \
+            "release/MX2-Companion-$VERSION-Sparkle-arm64.zip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mac
+          if-no-files-found: error
+          path: |
+            source/release/MX2-Companion-${{ inputs.version }}-macOS-arm64.dmg
+            source/release/MX2-Companion-${{ inputs.version }}-macOS-arm64.zip
+            source/release/MX2-Companion-${{ inputs.version }}-Sparkle-arm64.zip
+
+  windows:
+    needs: check
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: source
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - name: Install build dependencies (hash-checked)
+        run: python -m pip install --require-hashes -r distribution/requirements-windows-lock.txt
+      - name: Build the app and installer
+        run: python distribution/build_desktop.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows
+          if-no-files-found: error
+          path: |
+            source/release/MX2-Companion-${{ inputs.version }}-Windows-amd64-Setup.exe
+            source/release/MX2-Companion-${{ inputs.version }}-Windows-amd64-workspace.zip
+
+  draft-release:
+    needs: [mac, windows]
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - name: SHA-256 sums
+        working-directory: dist
+        run: sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            cat "source/distribution/release-notes/$VERSION.md"
+            cat <<EOF
+
+          ## Verify your download
+
+          Every file below was built by GitHub Actions from commit \`$GITHUB_SHA\`. Compare its SHA-256 with \`SHA256SUMS.txt\`, or check where it was built with the [GitHub CLI](https://cli.github.com/):
+
+          \`\`\`
+          gh attestation verify <downloaded file> --repo $GITHUB_REPOSITORY
+          \`\`\`
+
+          ---
+
+          MX2 Companion is an independent community project. It is not affiliated with, endorsed by or supported by Native Instruments or Algoriddim. Traktor and Traktor MX2 are trademarks of Native Instruments; djay is a trademark of Algoriddim.
+          EOF
+          } > body.md
+          gh release create "v$VERSION" dist/* --draft --target "$GITHUB_SHA" \
+            --title "MX2 Companion $VERSION" --notes-file body.md

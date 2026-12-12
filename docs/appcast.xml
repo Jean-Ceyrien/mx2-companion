@@ -5,7 +5,7 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
         <title>MX2 Companion</title>
         <item>
             <title>0.9.3</title>
-            <pubDate>Sat, 12 Dec 2026 10:48:53 +0100</pubDate>
+            <pubDate>Sat, 12 Dec 2026 11:43:18 +0100</pubDate>
             <link>https://jean-ceyrien.github.io/mx2-companion/</link>
             <sparkle:version>9300</sparkle:version>
             <sparkle:shortVersionString>0.9.3</sparkle:shortVersionString>
@@ -24,7 +24,7 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
 </ul>
 <h2>Minor changes</h2>
 <ul>
-<li>Pages fit the window better. The Light show preview grows in tall windows. Pads keeps the pads a usable size in small windows and lets them grow in large ones.</li>
+<li>Pages fit the window better. The Light show preview grows in tall windows. Pads keeps the pads a usable size in small windows and lets them grow in large ones. On Windows, Pads no longer shows a sideways scroll bar.</li>
 <li>Easier to read: hint text meets 4.5:1 contrast, no text is smaller than 11 px, and a lit pad keeps its label fully readable.</li>
 <li>Light show names break between syllables instead of mid-word, and the full name shows on hover.</li>
 <li>Controls keeps the same point in view when you resize the window, and opens with nothing selected.</li>
@@ -51,10 +51,10 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
 <li>The Traktor layout&#x27;s stem volume (hold a Stems pad and turn LOOP MOVE) with a controller.</li>
 </ul>
 ]]></description>
-            <enclosure url="https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.9.3/MX2-Companion-0.9.3-Sparkle-arm64.zip" length="16392532" type="application/octet-stream" sparkle:edSignature="wyx7S7r7iBUGSpU16lsIkJRxpJCy76En7HAY4YCAnkoqAt4XIjsrpG5sxvT1ikmbYm9DY1ATRoT+ve9lpM1fAg=="></enclosure>
+            <enclosure url="https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.9.3/MX2-Companion-0.9.3-Sparkle-arm64.zip" length="16391352" type="application/octet-stream" sparkle:edSignature="xUrbYxXhGo1x40VzRmoTVIHzTElT4qaDw/s6G+VGs/LVlFSdLMUBsQQx4eWJ9GBFNSAlBdueDy2FHAD45TzbCQ=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: u8W28r+0/tUTl0+giSCQplpVVyHf/ifTxpE6k/7CbuTfJ0EyxP513dC1jAHDaLFZV1fEYLmKmhknw+JoZbf5AA==
-length: 4498
+edSignature: H6cWuMiU11//Dt2QU6l+VHUormDyA2Cx2itsF1oZE0g9CkhdelYof4aLN7b8wO21yxKhPe+aJ03GOn9kREbUDg==
+length: 4554
 -->

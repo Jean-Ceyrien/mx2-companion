@@ -55,7 +55,9 @@ class DesktopAPI:
         self._quit_progress = {'stage': 'idle', 'percent': 0, 'message': ''}
         self._window = None
         self._tray = None
-        self._controls_fullscreen = False
+        self._controls_window = None  # The floating Controls window, while it is open.
+        self._controls_opening = False  # Set while it is being created, so a second click cannot make another.
+        self._status_cache = None  # (inputs, result) of the last mapping_status.
         self._update = {'status': 'idle', 'manual': False}
         self._release_notes = ''
 
@@ -91,15 +93,18 @@ class DesktopAPI:
                     'midi_available': sys.platform == 'darwin',
                     'hardware': hardware, 'bridge': {'running': alive, 'ready': bool(bridge.get('ready')),
                     'fresh': bool(bridge.get('fresh')), 'feedback_messages': bridge.get('feedback_messages', 0),
-                    'decode_errors': bridge.get('decode_errors', 0)}, 'mapping_opened': self._mapping_opened,
+                    'decode_errors': bridge.get('decode_errors', 0), 'hid_frames': bridge.get('hid_frames', 0),
+                    'timing': bridge.get('timing')}, 'mapping_opened': self._mapping_opened,
                     'mapping': self.mapping_status(), 'error': self._error,
                     'side_meter': bridge.get('side_meter'),
                     'live_show_mode': bridge.get('live_show_mode'),
                     'pad_game': bridge.get('pad_game', {'phase': 'idle', 'score': 0, 'best': 0}),
                     'background_available': self._tray is not None,
                     'options': mx2_options.load(user_state() / 'options.json'),
+                    'option_defaults': mx2_options.DEFAULTS,
                     'hotcue_sync_available': self._hotcue_sync_available(),
                     'update': dict(self._update),
+                    'controls_window': self._controls_window is not None,
                     'installer': {'available': self._installer is not None,
                                   'busy': bool(self._installer and self._installer.busy.is_set())}}
 
@@ -145,7 +150,7 @@ class DesktopAPI:
         with self._lock:
             if self._closed or self._quitting or self._update['status'] != 'available':
                 return {'ok': False}
-            return {'ok': True, 'version': self._update['version'], 'notes': self._release_notes}
+            return {'ok': True, 'version': self._update['version'], 'major': mx2_updates.major_changes(self._release_notes)}
 
     def open_update_release(self, version):
         with self._lock:
@@ -156,7 +161,7 @@ class DesktopAPI:
         try:
             open_item(url)
         except OSError:
-            return {'ok': False, 'message': 'Could not open GitHub.'}
+            return {'ok': False, 'message': 'Could not open the release notes.'}
         return {'ok': True}
 
     def get_led_colors(self):
@@ -196,12 +201,11 @@ class DesktopAPI:
                 self._installer.set_automatic(value == 'on')
             if name == 'run_in_background':
                 self._tray.set_visible(value == 'on')
-            # Traktor and djay Pro share the mapping name but not its pads.
-            install = name == 'pad_engine' and (before != self._mapping_name() or preset_before != self._pad_preset())
-            if install:
+            # Traktor and djay Pro share the mapping name but not its pads. Installing is the caller's choice
+            # (Pads: Install now or Later); until then mapping_status reports the old mapping as outdated.
+            if name == 'pad_engine' and preset_before != self._pad_preset():
                 self._mapping_opened = False
-        # One click: switching who manages the pads opens the matching mapping in djay right away.
-        return self.import_mapping() if install else {'ok': True}
+        return {'ok': True}
 
     def _register_tray(self, tray):
         with self._lock:
@@ -309,6 +313,38 @@ class DesktopAPI:
                 return {'ok': False, 'message': str(error)}
         return {'ok': True}
 
+    def set_led_learn(self, seconds):
+        """LED colors page: while it paints from the MX2, the bridge keeps presses out of djay. 0 ends it."""
+        with self._lock:
+            if type(seconds) not in (int, float) or not 0 <= seconds <= 5 or self._closed or self._quitting:
+                return {'ok': False}
+            if self._connection_mode != 'native' or not self._process or self._process.poll() is not None:
+                return {'ok': False, 'message': 'Start a Native connection to paint from the MX2.'}
+            request = user_state() / 'led-learn.request'
+            temporary = request.with_suffix('.tmp')
+            try:
+                temporary.write_text(json.dumps({'pid': self._process.pid, 'seconds': seconds}))
+                temporary.replace(request)
+            except OSError as error:
+                return {'ok': False, 'message': str(error)}
+        return {'ok': True}
+
+    def play_show(self, play):
+        """Light show page: Play now or Stop. The show plays only with "Play when idle" on, as with SHIFT + MIC."""
+        with self._lock:
+            if type(play) is not bool or self._closed or self._quitting:
+                return {'ok': False}
+            if self._connection_mode != 'native' or not self._process or self._process.poll() is not None:
+                return {'ok': False, 'message': 'Start a Native connection to play the show on the MX2.'}
+            request = user_state() / 'show.request'
+            temporary = request.with_suffix('.tmp')
+            try:
+                temporary.write_text(json.dumps({'pid': self._process.pid, 'play': play}))
+                temporary.replace(request)
+            except OSError as error:
+                return {'ok': False, 'message': str(error)}
+        return {'ok': True}
+
     def start_bridge(self):
         with self._lock:
             if self._closed or self._quitting:
@@ -355,23 +391,40 @@ class DesktopAPI:
             open_item(path)
             return {'ok': True}
         # djay Pro on Windows is a Microsoft Store app: find it in the Start menu's app list, whatever its package id.
-        app = subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command',
-                              "(Get-StartApps | Where-Object Name -like 'djay*' | Select-Object -First 1).AppID"],
-                             capture_output=True, text=True, creationflags=0x08000000).stdout.strip()
+        try:  # A stuck PowerShell must not freeze the button (djay_running uses the same limit).
+            app = subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command',
+                                  "(Get-StartApps | Where-Object Name -like 'djay*' | Select-Object -First 1).AppID"],
+                                 capture_output=True, text=True, creationflags=0x08000000, timeout=10).stdout.strip()
+        except (OSError, subprocess.TimeoutExpired):
+            app = ''
         if not app:
             return {'ok': False, 'message': 'djay Pro was not found. Install it from the Microsoft Store.'}
         subprocess.Popen(['explorer.exe', 'shell:AppsFolder\\' + app])
         return {'ok': True}
 
-    def get_pad_editor(self):
-        """djay pad modes, the action catalog grouped for menus, and the current pad layout."""
+    def get_pad_live(self):
+        """The Pads page polls this often: only the bridge's pad surface, no mapping check."""
+        with self._lock:
+            process = self._process
+        try:
+            state = json.loads((user_state() / 'bridge-status.json').read_text())
+        except (OSError, ValueError):
+            return None
+        fresh = (process is not None and process.poll() is None and state.get('pid') == process.pid
+                 and 0 <= time.time() - state.get('updated_unix_time', 0) < 4)
+        return state.get('pads') if fresh else None
+
+    def get_pad_editor(self, preset=None):
+        """djay pad modes, the action catalog grouped for menus, and a pad layout (the saved preset unless `preset` asks to preview another)."""
+        preset = preset if preset in mx2_pad_layout.PRESETS else self._pad_preset()
         groups = {}
         for action, (group, label, _) in mx2_pad_layout.ACTIONS.items():
             groups.setdefault(group, []).append({'id': action, 'label': label})
-        return {'modes': [{'id': m, 'label': label} for m, label in zip(mx2_pad_layout.MODES, mx2_pad_layout.MODE_LABELS)],
+        return {'modes': [{'id': m, 'label': label, 'color': color or 'blue'}
+                          for m, label, color in zip(mx2_pad_layout.MODES, mx2_pad_layout.MODE_LABELS, mx2_pad_layout.MODE_COLORS)],
                 'groups': [{'group': group, 'actions': actions} for group, actions in groups.items()],
-                'preset': self._pad_preset(),
-                'layout': mx2_pad_layout.load(user_state() / 'pad-layout.json', self._pad_preset())}
+                'preset': preset,
+                'layout': mx2_pad_layout.load(user_state() / 'pad-layout.json', preset)}
 
     @staticmethod
     def _pad_preset():
@@ -381,6 +434,8 @@ class DesktopAPI:
 
     def set_pad_action(self, mode, layer, pad, action):
         """Change one pad of a djay mode; Install then puts the regenerated mapping in djay."""
+        if type(pad) is not int or not 0 <= pad < 8:
+            return {'ok': False, 'message': 'Could not change this pad.'}
         path = user_state() / 'pad-layout.json'
         with self._lock:
             preset = self._pad_preset()
@@ -425,6 +480,28 @@ class DesktopAPI:
         """Detect a matching installed mapping without altering djay's files."""
         name = self._mapping_name()
         folders = self._mapping_folders()
+        # get_state asks several times a second: rebuild and reparse only when an input changed
+        # (the mapping wanted, the user's pad layout, or the installed candidates and their dates).
+        key = [name, self._pad_preset(), self._mtime(user_state() / 'pad-layout.json')]
+        for folder in folders:
+            try:
+                key += sorted((str(c), c.stat().st_mtime_ns) for c in folder.glob('Traktor MX2 - *.djayMidiMapping'))
+            except OSError:
+                key.append((str(folder), None))
+        if self._status_cache and self._status_cache[0] == key:
+            return dict(self._status_cache[1])
+        status = self._mapping_status(name, folders)
+        self._status_cache = (key, status)
+        return dict(status)
+
+    @staticmethod
+    def _mtime(path):
+        try:
+            return path.stat().st_mtime_ns
+        except OSError:
+            return None
+
+    def _mapping_status(self, name, folders):
         try:
             expected = plistlib.loads(self._mapping_bytes(name))
             keys = ('endpointName', 'controls', 'outputs')
@@ -435,12 +512,17 @@ class DesktopAPI:
                     try:
                         actual = plistlib.loads(candidate.read_bytes())
                         if all(actual.get(key) == expected.get(key) for key in keys):
-                            return {'installed': True, 'selection_verified': False, 'name': name}
+                            return {'installed': True, 'outdated': False, 'selection_verified': False, 'name': name}
                     except (OSError, ValueError, plistlib.InvalidFileException):
                         continue
         except (OSError, ValueError, plistlib.InvalidFileException):
             pass
-        return {'installed': False, 'selection_verified': False, 'name': name}
+        # An older Companion mapping is still in djay: the pad choice (or a pad) changed since it was installed.
+        try:
+            outdated = any(next(folder.glob('Traktor MX2 - *.djayMidiMapping'), None) for folder in folders if folder.is_dir())
+        except OSError:
+            outdated = False
+        return {'installed': False, 'outdated': outdated, 'selection_verified': False, 'name': name}
 
     def import_mapping(self):
         if self.mapping_status()['installed']:
@@ -468,7 +550,11 @@ class DesktopAPI:
         backup = user_state() / 'Removed mappings' / time.strftime('%Y-%m-%d %H-%M-%S')
         moved, seen = [], set()
         for folder in self._mapping_folders():
-            for candidate in folder.glob('Traktor MX2 - *.djayMidiMapping'):
+            try:  # A folder macOS refuses must not stop the other one from being handled.
+                candidates = list(folder.glob('Traktor MX2 - *.djayMidiMapping'))
+            except OSError:
+                continue
+            for candidate in candidates:
                 real = candidate.resolve()
                 if real in seen or real.name == keep:  # The djay container folder can link to the same files.
                     continue
@@ -507,21 +593,56 @@ class DesktopAPI:
     def _hotcue_sync_available(self):
         return sys.platform == 'win32' or (sys.platform == 'darwin' and self._connection_mode == 'native')
 
-    def open_cheat_sheet(self):
-        open_item(resources() / 'distribution/ui/cheatsheet.html')
+    def open_controls_window(self):
+        """Unpin Controls from the app: a small window beside djay, kept above other apps until its own pin is off."""
+        with self._lock:
+            if self._closed or self._quitting:
+                return {'ok': False, 'message': 'The companion is closing.'}
+            window = self._controls_window
+            if window is None and self._controls_opening:  # A second click while the first one builds it.
+                return {'ok': True, 'pinned': True}
+            self._controls_opening = window is None
+        if window is not None:
+            window.show()
+            return {'ok': True, 'pinned': window.on_top}
+        import webview
+        mac = sys.platform == 'darwin'
+        try:
+            window = webview.create_window('MX2 Controls', str(resources() / 'distribution/ui/controls-window.html'),
+                                           js_api=self, width=620, height=470, min_size=(480, 380), on_top=True,
+                                           background_color=window_background(), text_select=False, frameless=mac, easy_drag=False)
+        finally:
+            with self._lock:
+                self._controls_opening = False
+        window.events.closed += lambda: self._forget_controls_window(window)
+        with self._lock:
+            self._controls_window = window
+        if mac:
+            threading.Thread(target=show_traffic_lights, args=(window,), daemon=True).start()
+        tray = self._tray
+        if tray is not None:  # Once shown, the new window has taken the app delegate: give it back.
+            threading.Thread(target=lambda: window.events.shown.wait(10) and tray.reclaim(), daemon=True).start()
+        return {'ok': True, 'pinned': True}
+
+    def _forget_controls_window(self, window):
+        with self._lock:
+            if self._controls_window is window:
+                self._controls_window = None
+
+    def close_controls_window(self):
+        """Pin Controls back into the app."""
+        window = self._controls_window
+        if window is not None:
+            window.destroy()
         return {'ok': True}
 
-    def toggle_controls_fullscreen(self):
-        """Toggle the companion window while the controls reference is open."""
-        with self._lock:
-            if self._closed or self._window is None:
-                return {'ok': False, 'message': 'The companion window is unavailable.'}
-            try:
-                self._window.toggle_fullscreen()
-            except Exception as error:
-                return {'ok': False, 'message': 'Could not change full screen mode: ' + str(error)}
-            self._controls_fullscreen = not self._controls_fullscreen
-            return {'ok': True, 'fullscreen': self._controls_fullscreen}
+    def pin_controls_window(self, pinned):
+        """Pinned: the Controls window stays above every app. Unpinned: it goes behind like any window."""
+        window = self._controls_window
+        if type(pinned) is not bool or window is None:
+            return {'ok': False}
+        window.on_top = pinned
+        return {'ok': True, 'pinned': pinned}
 
     def quit_app(self):
         """Keep the window responsive while its worker stops every child process."""
@@ -555,6 +676,8 @@ class DesktopAPI:
             self._set_quit_progress('done', 100, 'Everything is stopped. Closing the window…')
         # Let the completed state render before the native window closes.
         time.sleep(0.45)
+        if self._controls_window is not None:
+            self._controls_window.destroy()
         if self._window is not None:
             self._window.destroy()
 
@@ -577,7 +700,7 @@ class DesktopAPI:
             process = self._process
         self._set_quit_progress('bridge', 10, 'Asking the djay connection to stop…')
         self.stop_bridge()
-        self._set_quit_progress('bridge', 30, 'Attente de la fin de la connexion…')
+        self._set_quit_progress('bridge', 30, 'Waiting for the connection to stop…')
         try:
             if not self._wait_for_bridge_exit() and process:
                 self._set_quit_progress('bridge', 45, 'The connection is slow to stop: forcing it…')
@@ -627,7 +750,19 @@ def show_traffic_lights(window):
     AppHelper.callAfter(apply)
 
 
-def run(ui_page=None, title='MX2 Companion', width=1240, height=820, min_size=(900, 640)):
+def window_background():
+    """The window's color before the page paints, so a light theme opens without a dark flash."""
+    appearance = mx2_options.load(user_state() / 'options.json')['appearance']
+    if appearance == 'system' and sys.platform == 'darwin':
+        try:
+            from Foundation import NSUserDefaults
+            appearance = 'dark' if NSUserDefaults.standardUserDefaults().stringForKey_('AppleInterfaceStyle') else 'light'
+        except ImportError:
+            appearance = 'dark'
+    return '#f5f6f8' if appearance == 'light' else '#101317'  # --bg in style.css.
+
+
+def run(ui_page=None, title='MX2 Companion', width=1240, height=820, min_size=(1180, 760)):
     if sys.platform == 'win32':
         from mx2_windows_setup import sharp_text
         sharp_text()
@@ -647,9 +782,10 @@ def run(ui_page=None, title='MX2 Companion', width=1240, height=820, min_size=(9
     mac = sys.platform == 'darwin'
     window = webview.create_window(title, str(ui_page or resources() / 'distribution/ui/index.html'),
                                    js_api=api, width=width, height=height, min_size=min_size,
-                                   background_color='#101317', text_select=False,
+                                   background_color=window_background(), text_select=False,
                                    frameless=mac, easy_drag=False)
     api._window = window
+    window.events.closed += api.close_controls_window  # Otherwise the floating window keeps the app alive alone.
 
     def initialize_window():
         if mac:

@@ -22,8 +22,8 @@ def _catalog():
     """action id -> (group, label, keyPath template). {t} is turntableN, {deck} the deck index."""
     actions = {'none': ('Nothing', 'Nothing', None)}
     for n in range(1, 9):
-        actions[f'cue{n}'] = ('Hot cues', f'Hot cue {n}', f'{{t}}.cueOrJumpIfAlreadySet{n}')
-        actions[f'cue_delete{n}'] = ('Hot cues', f'Delete hot cue {n}', f'{{t}}.clearCuePoint{n}')
+        actions[f'cue{n}'] = ('Hot Cues', f'Hot Cue {n}', f'{{t}}.cueOrJumpIfAlreadySet{n}')
+        actions[f'cue_delete{n}'] = ('Hot Cues', f'Delete Hot Cue {n}', f'{{t}}.clearCuePoint{n}')
     for size in LOOP_SIZES:
         actions[f'loop_{size}'] = ('Loops', f'Loop {BEATS[size]}', f'{{t}}.autoLoop{size}BeatInterval')
         actions[f'loop_next_{size}'] = ('Loops', f'Loop {BEATS[size]} at next section',

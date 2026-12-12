@@ -3,6 +3,8 @@
 Defaults keep the validated behavior; every option is opt-in.
 """
 import json
+import os
+import threading
 
 import mx2_light_show
 from mx2_pad_layout import MODES as PAD_MODES
@@ -58,6 +60,10 @@ CHOICES = {
     'show_mode': tuple(range(len(mx2_light_show.MODES) + 1)),  # 0 = shuffle, then mx2_light_show.MODES
 }
 DEFAULTS = {name: values[0] for name, values in CHOICES.items()}
+# Native mode only. Which show each slot opens: Deck A pads 1-8, Deck B pads 1-8, FILTER, then the rest
+# (reached with CUE ◀ ▶ only). A permutation of the show numbers; set by dragging tiles on the Light show page.
+SHOW_ORDER = list(range(1, len(mx2_light_show.MODES) + 1))
+DEFAULTS['show_order'] = SHOW_ORDER
 
 
 def load(path):
@@ -69,10 +75,13 @@ def load(path):
     if not isinstance(stored, dict):
         stored = {}
     return {name: stored.get(name) if valid(name, stored.get(name)) else DEFAULTS[name]
-            for name, values in CHOICES.items()}
+            for name in DEFAULTS}
 
 
 def valid(name, value):
+    if name == 'show_order':
+        return (isinstance(value, list) and all(type(v) is int for v in value)
+                and sorted(value) == SHOW_ORDER)
     values = CHOICES.get(name, ())
     # Exact type match: JSON true would otherwise equal 1.
     return any(type(value) is type(v) and value == v for v in values)
@@ -85,7 +94,8 @@ def save(path, name, value):
     if name == 'jog_ring':
         options['jog_ring_revision'] = 1 - options['jog_ring_revision']
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix('.json.tmp')
+    # Companion and the bridge both save here: each writer gets its own temporary file.
+    temporary = path.with_name(f'{path.name}.{os.getpid()}.{threading.get_ident()}.tmp')
     temporary.write_text(json.dumps(options, indent=2) + '\n')
     temporary.replace(path)
     return options

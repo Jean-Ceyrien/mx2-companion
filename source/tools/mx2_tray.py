@@ -69,8 +69,7 @@ def mac_tray(window, api, dispatch):
                 return AppKit.NSTerminateCancel
 
             def applicationShouldHandleReopen_hasVisibleWindows_(self, sender, visible):
-                if not visible:
-                    window.show()
+                window.show()  # The floating Controls window counts as visible: still bring the main one back.
                 return True
 
         delegate = MX2BackgroundWindowDelegate.alloc().init()
@@ -96,7 +95,12 @@ def mac_tray(window, api, dispatch):
         app.setDelegate_(original_app_delegate)
         status_bar.removeStatusItem_(item)
 
-    return Tray(set_visible, dispose, (delegate, app_delegate))
+    def reclaim():
+        # pywebview makes each new window's delegate the app delegate; take ours back so a Dock click
+        # still shows Companion and Quit still stops the connection cleanly.
+        dispatch(lambda: app.setDelegate_(app_delegate))
+
+    return Tray(set_visible, dispose, (delegate, app_delegate), reclaim)
 
 
 def windows_tray(window, api, dispatch):
@@ -290,10 +294,11 @@ class TrayMenu:
 
 
 class Tray:
-    def __init__(self, set_visible, dispose=None, delegate=None):
+    def __init__(self, set_visible, dispose=None, delegate=None, reclaim=None):
         self.set_visible = set_visible
         self.dispose = dispose
         self.delegate = delegate
+        self.reclaim = reclaim or (lambda: None)
 
     def close(self):
         if self.dispose:

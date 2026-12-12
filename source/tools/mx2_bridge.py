@@ -54,6 +54,11 @@ class Router:
         self.djay_buttons = dict(DJAY_MODE_BUTTONS)
         self.stem_hold = False  # Traktor preset: a held Stems pad 5-8 turns LOOP MOVE into that stem's volume.
         self.held_stem = [None, None]
+        self.pad_touch = None  # Last physical pad press [deck, pad, shift, count]: Companion's Pads page follows it.
+        self.press = None  # Last button pressed [control name, SHIFT held, count]: LED colors paints it.
+        self.touched = None  # Last control pressed or moved, same shape: Controls follows the MX2 with it.
+        self.learn_until = 0.0  # While Companion's LED colors page paints from the MX2, presses stay out of djay.
+        self.learn_held = set()
         # ponytail: starts at full and only knows its own turns; a change made in djay's window is not read back.
         self.stem_volume = {}
         self.vinyl = [True, True]
@@ -84,6 +89,7 @@ class Router:
         self.show_palette = 0
         self.show_brightness = 1  # 0 low (all dim), 1 normal, 2 high (trails lit too).
         self.show_loop_size = 'palette_left'
+        self.show_order = mx2_options.SHOW_ORDER
         self.lighting_held = set()
         self.undercarriage_controls = False
         self.under_level = None
@@ -149,6 +155,8 @@ class Router:
         self.undercarriage_controls = self.native and options.get('undercarriage_controls') == 'on'
         self.jog_show_reset = options.get('jog_show_reset', 'both')
         self.show_loop_size = options.get('show_loop_size', 'palette_left')
+        order = options.get('show_order')
+        self.show_order = order if mx2_options.valid('show_order', order) else mx2_options.SHOW_ORDER
         self.jog_color_names = [options.get(f'jog_color_{side}', 'cycle') for side in ('left', 'right')]
         preference = (options.get('jog_ring'), options.get('jog_ring_revision'))
         if preference != self.under_preference:
@@ -225,18 +233,20 @@ class Router:
             return True
         if not (note and pressed):
             return False
+        order = self.show_order  # Slot n (1-based) opens show order[n - 1].
         if channel == 4 and number == 4:
-            self.live_show_mode = 17
+            self.live_show_mode = order[16]
         elif channel < 2 and number < 4:
-            self.live_show_mode = 1 + channel * 4 + number
-        elif channel < 2 and number == 28:
-            modes = len(mx2_light_show.MODES)
-            self.live_show_mode = ((self.live_show_mode or self.active_show_mode or 1) - 1 + (-1 if channel == 0 else 1)) % modes + 1
+            self.live_show_mode = order[channel * 4 + number]
+        elif channel < 2 and number == 28:  # CUE ◀ ▶ steps through the slots, the ones past FILTER included.
+            current = self.live_show_mode or self.active_show_mode or order[0]
+            slot = order.index(current) if current in order else 0
+            self.live_show_mode = order[(slot + (-1 if channel == 0 else 1)) % len(order)]
         elif channel < 2 and number == 33:
             self.show_jog_touch[channel] = True
             self.last_show_jog[channel] = time.monotonic()
         elif channel < 2 and 20 <= number <= 27:
-            self.live_show_mode = 1 + channel * 8 + number - 20
+            self.live_show_mode = order[channel * 8 + number - 20]
         else:
             return False
         self.lighting_held.add(key)
@@ -255,6 +265,21 @@ class Router:
             return []
         self.input_count += 1
         pressed = family == 0x90 and value > 0
+        if pressed or not note:
+            shift = self.shift[channel] if channel < 2 else any(self.shift)
+            # Every press counts, so pressing the same button again shows it again; a turning knob counts once.
+            if pressed or not (self.touched and self.touched[0] == name and self.touched[1] == shift):
+                self.touched = [name, shift, (self.touched or [0, 0, 0])[2] + 1]
+        if key in self.learn_held:
+            if not pressed:
+                self.learn_held.discard(key)
+            return []
+        if pressed and note:
+            shift = self.shift[channel] if channel < 2 else any(self.shift)
+            self.press = [name, shift, (self.press or [0, 0, 0])[2] + 1]
+            if time.monotonic() < self.learn_until and not (channel < 2 and number == 12):  # SHIFT still works.
+                self.learn_held.add(key)
+                return []
         if key in self.game_held:
             if not pressed:
                 self.game_held.discard(key)
@@ -306,6 +331,8 @@ class Router:
                             out += [('virtual', [0x90 | d, echo, 127]), ('virtual', [0x80 | d, echo, 0])]
                 return out + self.refresh_modes()
             dest_channel, dest_number = d + (2 if self.shift[d] else 0), number
+            if note and pressed and 20 <= number <= 27 and (d, 0x90, number) not in self.held:
+                self.pad_touch = [d, number - 20, self.shift[d], (self.pad_touch or [0, 0, 0, 0])[3] + 1]
             if self.stem_hold and self.djay_mode[d] == PAD_MODES.index('neural_mix'):
                 if note and number - 20 in STEM_HOLD and not self.shift[d]:
                     self.held_stem[d] = STEM_HOLD[number - 20] if pressed else None
@@ -448,8 +475,19 @@ class Router:
                 out += self.led(ch, number, 0)
         return out
 
+    def learn(self, seconds):
+        """Paint from the MX2 for the next few seconds; Companion renews this while its LED page paints."""
+        self.learn_until = time.monotonic() + max(0.0, min(float(seconds), 5.0))
+
+    def pads_surface(self):
+        """What the Pads page mirrors: each deck's mode, SHIFT, held pads and the last pad touched."""
+        held = sorted([k[0], k[2] - 20] for k in self.held if k[0] < 2 and k[1] == 0x90 and 20 <= k[2] <= 27)
+        return {'djay': self.djay_pads, 'djay_mode': list(self.djay_mode), 'pad_mode': list(self.pad_mode),
+                'shift': list(self.shift), 'held': held, 'touch': self.pad_touch, 'press': self.press, 'touched': self.touched,
+                'learning': time.monotonic() < self.learn_until}
+
     def snapshot(self):
-        return {'shift': list(self.shift), 'pad_mode': list(self.pad_mode), 'vinyl': list(self.vinyl),
+        return {'pads': self.pads_surface(), 'shift': list(self.shift), 'pad_mode': list(self.pad_mode), 'vinyl': list(self.vinyl),
                 'channel_fx_mode': self.fx_mode, 'held_notes': len(self.held),
                 'pad_game': self.pad_game.snapshot(),
                 'input_messages': self.input_count, 'feedback_messages': self.feedback_count,
@@ -492,9 +530,14 @@ def main(resource_root=None, state_root=None, transport_command=None, argv=None)
     log = args.log.open('a')
 
     def record(row):
+        nonlocal log
         with log_lock:
             log.write(json.dumps(row, separators=(',', ':')) + '\n')
             log.flush()
+            if log.tell() > 20 * 1024 * 1024:  # Keep the newest 20 MB and one older file.
+                log.close()
+                args.log.replace(args.log.with_suffix('.old.jsonl'))
+                log = args.log.open('a')
 
     def send(messages):
         with send_lock:

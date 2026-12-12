@@ -12,14 +12,14 @@
   const DEFAULT_COLOR = Array.from({ length: 86 }, (_, led) =>
     FIXED_WHITE.has(led) ? 18 : ({ 17: 14, 18: 3, 19: 7, 28: 3, 29: 7 })[led < 60 ? led % 30 : -1] || 11);
 
-  const layerSelect = document.getElementById('leds-layer');
+  let layer = '';  // '' or 'shift': the layer being edited.
   const bankSelect = document.getElementById('leds-bank');
-  function layerKey(led, shift = layerSelect.value, bank = bankSelect.value) {
+  function layerKey(led, shift = layer, bank = bankSelect.value) {
     const isPad = (led >= 20 && led < 28) || (led >= 50 && led < 58);
     return [String(led), shift, isPad ? bank : ''].filter(Boolean).join(':');
   }
   function effectiveOverride(led) {
-    return overrides[layerKey(led)] ?? overrides[layerKey(led, layerSelect.value, '')]
+    return overrides[layerKey(led)] ?? overrides[layerKey(led, layer, '')]
       ?? overrides[layerKey(led, '')] ?? overrides[String(led)];
   }
   function defaultColor(led) {
@@ -71,7 +71,7 @@
   ];
 
   const BUILTIN_THEMES = {
-    '__default__': { label: 'Default MX2 colors', overrides: {} },
+    '__default__': { label: 'Classic MX2', overrides: {} },
     '__cyberpunk__': {
       label: 'Cyberpunk (Cyan / Magenta)',
       overrides: (() => {
@@ -129,7 +129,6 @@
   const selTitleEl = document.getElementById('leds-sel-title');
   const selSubEl = document.getElementById('leds-sel-sub');
   const countNoteEl = document.getElementById('leds-count-note');
-  const themeSelectEl = document.getElementById('leds-theme-select');
   const presetNameEl = document.getElementById('leds-preset-name');
   const btnMirror = document.getElementById('leds-mirror');
   const btnResetOne = document.getElementById('leds-reset-one');
@@ -196,37 +195,110 @@
     } catch (err) {
       // keep defaults
     }
-    rebuildThemeDropdown();
+    renderThemeList();
     refreshAllSpots();
     refreshInspector();
   }
 
-  function rebuildThemeDropdown() {
-    const prev = themeSelectEl.value;
-    themeSelectEl.innerHTML = '<option value="">Apply a theme…</option>';
-    const g1 = document.createElement('optgroup');
-    g1.label = 'Built-in Themes';
-    for (const [key, item] of Object.entries(BUILTIN_THEMES)) {
-      const opt = document.createElement('option');
-      opt.value = key;
-      opt.textContent = item.label;
-      g1.appendChild(opt);
-    }
-    themeSelectEl.appendChild(g1);
-    const presetNames = Object.keys(presets).sort();
-    if (presetNames.length) {
-      const g2 = document.createElement('optgroup');
-      g2.label = 'Saved Presets';
-      for (const name of presetNames) {
-        const opt = document.createElement('option');
-        opt.value = 'preset:' + name;
-        opt.textContent = name;
-        g2.appendChild(opt);
-      }
-      themeSelectEl.appendChild(g2);
-    }
-    if (prev) themeSelectEl.value = '';
+  /* Themes as rows (canvas L1): a strip of their colors, Apply, or In use for the one that matches now.
+     Saved presets follow, each with Rename and Delete (Delete asks once more on the same button). */
+  function themeEntries() {
+    return [...Object.entries(BUILTIN_THEMES).map(([key, item]) => ({ key, label: item.label.replace(/ \(.*\)$/, ''), overrides: item.overrides })),
+      ...Object.keys(presets).sort().map(name => ({ key: 'preset:' + name, label: name, overrides: presets[name], preset: name }))];
   }
+  function applyTheme(entry) {
+    overrides = JSON.parse(JSON.stringify(entry.overrides || {}));
+    showMsg(entry.preset ? `Loaded preset: ${entry.label}` : `Applied theme: ${entry.label}`);
+    refreshAllSpots();
+    refreshInspector();
+    persistConfig();
+  }
+  function iconButton(icon, label) {
+    const button = Object.assign(document.createElement('button'), { type: 'button', className: 'icon-button' });
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    button.innerHTML = `<svg><use href="#${icon}"/></svg>`;
+    return button;
+  }
+  function renamePreset(name, nameEl) {
+    const input = Object.assign(document.createElement('input'), { type: 'text', value: name, maxLength: 32, className: 'leds-rename' });
+    input.setAttribute('aria-label', 'Preset name');
+    nameEl.replaceWith(input);
+    input.focus();
+    input.select();
+    let done = false;
+    const finish = save => {
+      if (done) return;
+      done = true;
+      const next = input.value.trim();
+      if (save && next && next !== name) {
+        if (next in presets) { showMsg(`A preset named "${next}" already exists.`); return renderThemeList(); }
+        presets[next] = presets[name];
+        delete presets[name];
+        persistConfig();
+        showMsg(`Renamed to "${next}".`);
+      }
+      renderThemeList();
+    };
+    input.addEventListener('keydown', event => {
+      if (event.key === 'Enter') finish(true);
+      if (event.key === 'Escape') { event.stopPropagation(); finish(false); }
+    });
+    input.addEventListener('blur', () => finish(true));
+  }
+  // The same LEDs set in another order are the same theme.
+  const sameKey = colors => JSON.stringify(Object.keys(colors).sort().map(id => [id, colors[id]]));
+  function renderThemeList() {
+    const list = document.getElementById('leds-theme-list');
+    if (list.contains(document.activeElement) && document.activeElement.matches('.leds-rename')) return;  // Mid-rename.
+    const now = sameKey(overrides);
+    list.replaceChildren(...themeEntries().map(entry => {
+      const theme = entry.overrides || {};
+      const colors = [...new Set(Object.values(theme).map(spec => spec?.color).filter(Boolean))].slice(0, 4);
+      if (!colors.length) colors.push(11, 3, 7);
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'leds-theme';
+      const inUse = sameKey(theme) === now;
+      row.classList.toggle('is-on', inUse);
+      row.innerHTML = '<span class="leds-strip"></span><b></b><i></i>';
+      row.firstChild.append(...colors.map(c => Object.assign(document.createElement('span'), {style: `background:${LightShow.RGB[c]}`})));
+      row.querySelector('b').textContent = entry.label;
+      row.querySelector('i').textContent = inUse ? 'In use' : 'Apply';
+      row.onclick = () => applyTheme(entry);
+      if (!entry.preset) return row;
+      const item = document.createElement('div');
+      item.className = 'leds-preset-item';
+      const rename = iconButton('i-edit', `Rename ${entry.label}`);
+      rename.onclick = () => renamePreset(entry.preset, row);  // The field takes the row's place: no input inside a button.
+      const remove = iconButton('i-trash', `Delete ${entry.label}`);
+      let armed = null;
+      remove.onclick = () => {
+        if (!armed) {  // First click arms it for 3 seconds; a second click deletes.
+          remove.classList.add('is-armed');
+          remove.title = 'Click again to delete';
+          armed = setTimeout(() => { armed = null; remove.classList.remove('is-armed'); remove.title = `Delete ${entry.label}`; }, 3000);
+          return;
+        }
+        clearTimeout(armed);
+        delete presets[entry.preset];
+        persistConfig();
+        renderThemeList();
+        showMsg(`Deleted preset "${entry.label}".`);
+      };
+      item.append(row, rename, remove);
+      return item;
+    }));
+  }
+  window.ledSummary = () => Object.keys(overrides).length;
+  const layerButtons = document.querySelectorAll('[data-layer]');
+  function syncLayer() {
+    layerButtons.forEach(b => b.setAttribute('aria-checked', String(b.dataset.layer === layer)));
+  }
+  layerButtons.forEach(b => b.addEventListener('click', () => {
+    layer = b.dataset.layer;
+    refreshSelection();
+  }));
 
   function refreshSpot(ledId) {
     const spot = spots.get(ledId);
@@ -401,42 +473,67 @@
     dim: 'Always on, at the low level.',
     off: 'Never lights.',
   };
+  const GROUP_NAMES = {all: 'All LEDs', deckA: 'Deck A', deckB: 'Deck B', padsA: 'Pads A', padsB: 'Pads B', mixer: 'Mixer', under: 'Side lights'};
+  const kickerEl = document.getElementById('leds-kicker');
+  const emptyHintEl = document.getElementById('leds-empty-hint');
+  function selectionName(ids) {
+    if (ids.length === 1) return ledById[ids[0]]?.label || '1 LED';
+    const all = ledItems.map(item => item.ledId);
+    const group = Object.keys(GROUPS).find(key => {
+      const members = all.filter(GROUPS[key]);
+      return members.length === ids.length && members.every(id => selectedIds.has(id));
+    });
+    return group ? GROUP_NAMES[group] : `${ids.length} LEDs`;
+  }
   function refreshInspector() {
+    syncLayer();
+    renderThemeList();
     const ids = Array.from(selectedIds);
     const hasSel = ids.length > 0;
-    inspectorEl.classList.toggle('is-empty', !hasSel);
+    const view = paintMode ? 'paint' : hasSel ? 'sel' : 'empty';
+    inspectorEl.dataset.view = view;
+    emptyHintEl.hidden = view !== 'empty';
     clearEl.hidden = !hasSel;
     btnResetOne.disabled = !hasSel || !ids.some(id => overrides[layerKey(id)]);
     btnMirror.disabled = !hasSel || !ids.some(id => mirrorIdFor(id) !== null);
+    const shift = layer === 'shift';
 
     const specs = ids.map(id => effectiveOverride(id) || { color: defaultColor(id), mode: 'auto' });
     const same = key => specs.length && specs.every(s => s[key] === specs[0][key]) ? specs[0][key] : null;
     const activeColor = same('color'), activeMode = same('mode');
 
-    if (!hasSel) {
-      selTitleEl.textContent = 'Nothing selected';
-      selSubEl.textContent = 'Click an LED, or drag across the controller to select several.';
-    } else if (ids.length === 1) {
-      const item = ledById[ids[0]];
-      selTitleEl.textContent = item.label;
-      selSubEl.textContent = `${deckName(item)[0].toUpperCase() + deckName(item).slice(1)}, ${effectiveOverride(ids[0]) ? 'custom color' : 'classic color'}`;
+    if (view === 'paint') {
+      kickerEl.textContent = 'Paint on the MX2';
+      selTitleEl.textContent = paintColor === null ? 'Pick a color' : `Painting ${PALETTE_BY_ENUM[paintColor]?.name.toLowerCase()}`;
+      selSubEl.textContent = paintColor === null ? 'Then press buttons on the MX2.' : '';
+    } else if (view === 'empty') {
+      kickerEl.textContent = shift ? 'Nothing selected · SHIFT layer' : 'Nothing selected';
+      selTitleEl.textContent = 'Pick LEDs to color';
+      selSubEl.textContent = shift ? 'What they show while SHIFT is held. Or start from a group:' : 'Or start from a group:';
     } else {
-      selTitleEl.textContent = `${ids.length} LEDs`;
-      selSubEl.textContent = 'A color or behavior applies to all of them.';
+      kickerEl.textContent = `${ids.length} LED${ids.length === 1 ? '' : 's'} selected${shift ? ' · SHIFT' : ''}`;
+      selTitleEl.textContent = selectionName(ids);
+      selSubEl.textContent = ids.length === 1
+        ? `${deckName(ledById[ids[0]])[0].toUpperCase() + deckName(ledById[ids[0]]).slice(1)} · ${effectiveOverride(ids[0]) ? 'custom color' : 'classic color'}` : '';
     }
-    selectedColorName = hasSel ? (activeColor === null ? 'Mixed' : PALETTE_BY_ENUM[activeColor]?.name || '') : '';
+    selectedColorName = view === 'sel' ? (activeColor === null ? 'Mixed colors' : PALETTE_BY_ENUM[activeColor]?.name || '') : '';
     colorNameEl.textContent = selectedColorName;
     modeNoteEl.textContent = hasSel && activeMode ? MODE_NOTES[activeMode] : '';
 
     swatchesEl.querySelectorAll('.led-swatch').forEach(btn => {
-      btn.disabled = !hasSel;
-      btn.setAttribute('aria-pressed', String(hasSel && Number(btn.dataset.color) === activeColor));
+      btn.disabled = view === 'empty';
+      const on = view === 'paint' ? Number(btn.dataset.color) === paintColor : Number(btn.dataset.color) === activeColor;
+      btn.setAttribute('aria-pressed', String(view !== 'empty' && on));
     });
     document.querySelectorAll('.led-mode-btn').forEach(btn => {
       btn.disabled = !hasSel;
       btn.setAttribute('aria-pressed', String(hasSel && btn.dataset.mode === activeMode));
     });
   }
+  window.ledThemeName = () => {
+    const now = sameKey(overrides);
+    return themeEntries().find(entry => sameKey(entry.overrides || {}) === now)?.label ?? null;
+  };
 
   function applyColorToSelection(colorEnum) {
     if (selectedIds.size === 0) return;
@@ -471,7 +568,11 @@
       btn.style.setProperty('--swatch', c.hex);
       const [red, green, blue] = c.hex.slice(1).match(/../g).map(channel => parseInt(channel, 16));
       btn.style.setProperty('--check-ink', red * .299 + green * .587 + blue * .114 > 140 ? '#101317' : '#fff');
-      btn.addEventListener('click', () => applyColorToSelection(c.enum));
+      btn.addEventListener('click', () => {
+        paintColor = c.enum;
+        if (paintMode) { if (!painting) startPaint(); refreshPaint(); refreshInspector(); return; }
+        applyColorToSelection(c.enum);
+      });
       btn.addEventListener('pointerenter', () => { if (selectedIds.size) colorNameEl.textContent = c.name; });
       btn.addEventListener('pointerleave', () => { colorNameEl.textContent = selectedColorName; });
       swatchesEl.appendChild(btn);
@@ -543,7 +644,6 @@
     });
   });
 
-  layerSelect.addEventListener('change', refreshSelection);
   bankSelect.addEventListener('change', refreshSelection);
 
   btnMirror.addEventListener('click', () => {
@@ -580,25 +680,6 @@
     showMsg('Reset all LEDs to default MX2 colors.');
   });
 
-  themeSelectEl.addEventListener('change', () => {
-    const val = themeSelectEl.value;
-    if (!val) return;
-    if (BUILTIN_THEMES[val]) {
-      overrides = JSON.parse(JSON.stringify(BUILTIN_THEMES[val].overrides));
-      showMsg(`Applied theme: ${BUILTIN_THEMES[val].label}`);
-    } else if (val.startsWith('preset:')) {
-      const name = val.slice(7);
-      if (presets[name]) {
-        overrides = JSON.parse(JSON.stringify(presets[name]));
-        showMsg(`Loaded preset: ${name}`);
-      }
-    }
-    themeSelectEl.value = '';
-    refreshAllSpots();
-    refreshInspector();
-    persistConfig();
-  });
-
   btnSavePreset.addEventListener('click', () => {
     const name = (presetNameEl.value || '').trim();
     if (!name || name.length > 32) {
@@ -611,10 +692,73 @@
     }
     presets[name] = JSON.parse(JSON.stringify(overrides));
     presetNameEl.value = '';
-    rebuildThemeDropdown();
+    document.getElementById('leds-preset-row').hidden = true;
+    renderThemeList();
     persistConfig();
     showMsg(`Saved preset "${name}".`);
   });
+
+  /* Paint on the MX2: pick a color, then each button pressed on the controller takes it. While painting, the bridge
+     keeps those presses out of djay (set_led_learn renews a short window, so a closed page lets go by itself). */
+  let paintColor = null, painting = false, paintMode = false, lastPress = null, paintTimer = null, learnAt = 0;
+  const paintBtn = document.getElementById('leds-paint');
+  const paintNote = document.getElementById('leds-paint-note');
+  const ledsApi = () => window.pywebview?.api;
+  function refreshPaint() {
+    paintBtn.setAttribute('aria-pressed', String(painting));
+    paintBtn.style.setProperty('--paint', paintColor === null ? 'var(--red)' : LightShow.RGB[paintColor]);
+    document.getElementById('leds-paint-label').textContent = paintMode ? 'Done' : 'Paint on the MX2';
+    paintNote.textContent = !paintMode ? ''
+      : painting ? 'Press buttons on the MX2 to paint them. Hold SHIFT for the SHIFT layer. Presses don’t reach djay meanwhile.'
+      : 'Pick a color, then press buttons on the MX2 to paint them.';
+  }
+  async function stopPaint() {
+    painting = false;
+    paintMode = false;
+    clearInterval(paintTimer);
+    refreshPaint();
+    refreshInspector();
+    await ledsApi()?.set_led_learn(0);
+  }
+  function startPaint() {
+    painting = true; lastPress = null; learnAt = 0;
+    clearInterval(paintTimer);
+    paintTimer = setInterval(paintTick, 150);
+  }
+  async function paintTick() {
+    if (document.getElementById('page-leds').hidden || document.hidden) return stopPaint();
+    const api = ledsApi();
+    if (!api) return;
+    if (Date.now() - learnAt > 1000) {
+      learnAt = Date.now();
+      const result = await api.set_led_learn(3);
+      if (!result?.ok) { showMsg(result?.message || 'Start the connection in Native mode to paint.'); return stopPaint(); }
+    }
+    const press = (await api.get_pad_live())?.press;
+    if (!press || !painting) return;
+    if (lastPress === null) { lastPress = press[2]; return; }  // Ignore what was pressed before painting started.
+    if (press[2] === lastPress) return;
+    lastPress = press[2];
+    const id = NAME_TO_LED_ID[press[0]];
+    if (id === undefined || FIXED_WHITE.has(id)) { showMsg('That control has no LED to paint.'); return; }
+    layer = press[1] ? 'shift' : '';
+    selectedIds = new Set([id]);
+    applyColorToSelection(paintColor);
+  }
+  paintBtn.addEventListener('click', () => {
+    if (paintMode) return stopPaint();
+    paintMode = true;
+    selectedIds = new Set();
+    if (paintColor !== null) startPaint();
+    refreshPaint();
+    refreshSelection();
+  });
+  document.getElementById('leds-preset-open').addEventListener('click', () => {
+    const row = document.getElementById('leds-preset-row');
+    row.hidden = !row.hidden;
+    if (!row.hidden) presetNameEl.focus();
+  });
+  refreshPaint();
 
   window.addEventListener('pywebviewready', loadConfig);
   initBoard();

@@ -36,7 +36,7 @@ The package contains the original 293-action mapping, MIDI bridge and full setup
 
 The English site is in `docs/`. The GitHub Actions workflow deploys it through GitHub Pages from the `main` branch after Pages is enabled in repository settings.
 
-MX2 Companion is a community project. Traktor MX2 is a Native Instruments product, and djay is an Algoriddim product. See [notices](NOTICES.md).
+MX2 Companion is an independent community project. It is not affiliated with, endorsed by or supported by Native Instruments or Algoriddim. Traktor and Traktor MX2 are trademarks of Native Instruments; djay is a trademark of Algoriddim. See [notices](NOTICES.md).
 
 ## Credits
 
@@ -57,7 +57,7 @@ NOTICES = """# Third-party notices
 - Manrope and Space Grotesk fonts: SIL Open Font License 1.1. Their license texts are in `LICENSES/`.
 - The Mac app bundles Python, pywebview, PyObjC and PyInstaller components. Their distribution notices are included inside the app bundle.
 
-Traktor MX2 and djay are trademarks of their respective owners. This is an independent community project.
+MX2 Companion is an independent community project. It is not affiliated with, endorsed by or supported by Native Instruments or Algoriddim. Traktor and Traktor MX2 are trademarks of Native Instruments; djay is a trademark of Algoriddim.
 """
 
 

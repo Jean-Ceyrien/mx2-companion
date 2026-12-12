@@ -470,6 +470,8 @@ class WebAppTests(unittest.TestCase):
             spawning.return_value.poll.return_value = None
             with patch('mx2_webapp.djay_running', return_value=True):
                 self.assertIn('quit and reopen', self.api.start_bridge()['message'])
+            # The bridge stops: the status poll closes its log, or Windows can't delete the folder.
+            self.api._log.close()
             self.api._process = None
             with patch('mx2_webapp.djay_running', return_value=False):
                 self.assertNotIn('message', self.api.start_bridge())

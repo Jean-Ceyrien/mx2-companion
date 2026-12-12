@@ -124,7 +124,7 @@ kbd{margin-left:auto;font:600 11px Manrope,sans-serif;color:var(--faint)}
 .stage{align-items:center}
 .stage .mx2-crop{width:min(100%,calc((100vh - 300px) * 934 / 604));filter:drop-shadow(0 22px 30px #4548f530);transition:opacity .25s var(--ease)}
 .stage[data-kind="offline"] .mx2-crop{filter:grayscale(.85);opacity:.6}
-.page{display:flex;flex-direction:column;height:100%;overflow:auto;padding:0 var(--s7) var(--s6)}
+.page{--page-x:var(--s7);display:flex;flex-direction:column;height:100%;overflow:auto;padding:0 var(--page-x) var(--s6)}
 .page-full{padding:0;overflow:hidden}
 .pagebar{flex:none;height:52px;display:flex;align-items:center;gap:var(--s3)}
 .page-full .pagebar{padding:0 var(--s3) 0 var(--s5);border-bottom:1px solid var(--line)}
@@ -422,7 +422,7 @@ kbd{margin-left:auto;font:600 11px Manrope,sans-serif;color:var(--faint)}
 .inspector-field{display:flex;flex-direction:column;gap:4px;width:100%;font-weight:700}
 .inspector-field select{width:100%}
 .inspector-note{color:var(--faint);font-size:12px}
-.pads-status{position:sticky;bottom:0;display:flex;align-items:center;gap:var(--s3);margin:var(--s4) calc(-1 * var(--s7)) 0;padding:12px var(--s7);border-top:1px solid var(--line);background:var(--side)}
+.pads-status{position:sticky;bottom:0;display:flex;align-items:center;gap:var(--s3);margin:var(--s4) calc(-1 * var(--page-x)) 0;padding:12px var(--page-x);border-top:1px solid var(--line);background:var(--side)}
 .pads-status small{flex:1;color:var(--muted)}
 .pads-status.is-preview{border-top-color:var(--accent)}  /* Unsaved choice: the bar says so before anything else. */
 @media(prefers-reduced-motion:reduce){.pad,.mode-main,.mode-alt,.shift-toggle{transition:background-color .15s}.pad.is-held,.mode-main:active,.mode-alt:active,.pad:active,.shift-toggle:active{transform:none}}
@@ -534,7 +534,7 @@ div.option .secondary{flex:none}
 
 @media(max-width:1060px){
   .app{grid-template-columns:168px minmax(0,1fr)}
-  .page{padding:0 var(--s5) var(--s5)}
+  .page{--page-x:var(--s5);padding:0 var(--page-x) var(--s5)}
   h1{font-size:34px}
   .conn-body{flex-direction:column}.steps{flex:none}
 }

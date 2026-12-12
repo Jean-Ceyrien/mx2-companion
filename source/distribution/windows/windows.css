@@ -41,7 +41,7 @@
 [data-edition="windows"] .sidebar-foot span { display: inherit; }
 [data-edition="windows"] .foot-version { display: flex; }
 [data-edition="windows"] .sidebar-foot { gap: 1px; }
-[data-edition="windows"] .page { padding: 14px var(--windows-gutter); scroll-behavior: auto; }
+[data-edition="windows"] .page { --page-x: var(--windows-gutter); padding: 14px var(--page-x); scroll-behavior: auto; }
 [data-edition="windows"] .page-full { padding: 0; }
 [data-edition="windows"] .page:not(.page-full)>.pagebar { display: none; }
 [data-edition="windows"] .page-head { padding-bottom: 14px; }

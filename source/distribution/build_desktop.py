@@ -60,7 +60,9 @@ def build_midi_port(destination, licenses):
     leaks = [f.name for f in Path(destination).iterdir() if f.is_file() and b'\\Users\\' in f.read_bytes()]
     if leaks:
         raise SystemExit('Build machine user path found in: ' + ', '.join(leaks))
-    run([destination / 'MX2MidiPort.exe', '--self-test'])
+    # The self-test needs Windows MIDI Services (Windows 11 25H2), which GitHub's build machines lack.
+    if not os.environ.get('GITHUB_ACTIONS'):
+        run([destination / 'MX2MidiPort.exe', '--self-test'])
     (licenses / 'Windows.Devices.Midi2-and-.NET-runtime-MIT.txt').write_text(
         'MX2MidiPort.exe bundles the Microsoft Windows MIDI Services SDK (Windows.Devices.Midi2 '
         '0.99.92-preview.11), C#/WinRT and the .NET runtime, all under the MIT license.\n'

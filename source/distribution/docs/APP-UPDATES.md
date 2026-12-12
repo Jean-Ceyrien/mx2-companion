@@ -52,7 +52,7 @@ Use the separate Keychain account `mx2-companion-preview` and the feed at `https
 The **Release** workflow builds the Mac and Windows packages from the same commit, installs every build dependency by SHA-256 hash, runs the unit tests, publishes `SHA256SUMS.txt` with a build provenance attestation and opens a **draft** release. It does not sign the appcast: the Sparkle private key stays in your Keychain.
 
 1. Once: in the repository settings, add the variable `SPARKLE_PUBLIC_KEY` (output of `generate_keys --account mx2-companion -p`) and, under Environments, give the `release` environment yourself as required reviewer.
-2. Set `VERSION` in `distribution/build_desktop.py` and write `distribution/release-notes/<version>.md` from `TEMPLATE.md`. The workflow refuses to build without its three sections: Tested on hardware, Tested without hardware, Experimental.
+2. Set `VERSION` in `distribution/build_desktop.py` and write `distribution/release-notes/<version>.md` from `TEMPLATE.md`. The workflow refuses to build without its five sections: Major changes, Minor changes, Tested on hardware, Tested without hardware, Experimental. The Windows build skips the MIDI port self-test there (GitHub's machines lack Windows MIDI Services): check it on a Windows 11 25H2 PC.
 3. Run it: `gh workflow run release.yml -f version=<version> -f build_number=<build number>`.
 4. Download the draft's files, check them on the MX2, sign the appcast locally with `generate_appcast` as above, then publish the draft.
 

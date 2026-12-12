@@ -28,7 +28,15 @@ class UpdateTests(unittest.TestCase):
                 mx2_updates.latest_update('0.8.2')
 
     def test_release_link_is_built_from_validated_version(self):
-        self.assertEqual(mx2_updates.release_url('0.9.0'),
-                         'https://github.com/Jean-Ceyrien/mx2-companion/releases/tag/v0.9.0')
+        self.assertEqual(mx2_updates.release_url('0.9.0'), 'https://github.com/Jean-Ceyrien/mx2-companion/releases')
         with self.assertRaises(ValueError):
             mx2_updates.release_url('0.9.0/../../releases')
+
+
+class MajorChangesTests(unittest.TestCase):
+    def test_only_the_major_section_as_plain_text(self):
+        notes = ('# MX2 Companion 0.9.3\n\nIntro.\n\n## Major changes\n\n- **Pads**: choose `djay` [here](https://x.invalid)\n'
+                 '* Second\n\n## Minor changes\n\n- Not this one\n')
+        self.assertEqual(mx2_updates.major_changes(notes), ['Pads: choose djay here', 'Second'])
+        self.assertEqual(mx2_updates.major_changes('## Changes\n- Old style notes'), [])
+

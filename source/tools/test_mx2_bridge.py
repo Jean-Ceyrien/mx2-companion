@@ -34,6 +34,29 @@ class RoutingTests(unittest.TestCase):
         self.input(1, 12)
         self.assertEqual(self.virtual(self.input(1, 20, 0)), [[0x87, 32, 0]])
 
+    def test_led_paint_keeps_presses_out_of_djay(self):
+        self.assertTrue(self.input(0, 29))  # PLAY reaches djay normally
+        self.input(0, 29, 0)
+        self.router.learn(2)
+        self.assertEqual(self.input(0, 29), [])
+        self.assertEqual(self.router.pads_surface()['press'][:2], ['left.play', False])
+        self.assertTrue(self.router.pads_surface()['learning'])
+        self.router.learn(0)
+        self.assertEqual(self.input(0, 29, 0), [])  # the release of a painted press stays out too
+        self.assertTrue(self.input(0, 29))
+
+    def test_pad_press_is_published_for_the_pads_page(self):
+        self.input(1, 12)  # shift on deck B
+        self.input(1, 22)
+        surface = self.router.pads_surface()
+        self.assertEqual(surface['touch'], [1, 2, True, 1])
+        self.assertEqual(surface['held'], [[1, 2]])
+        self.input(1, 22)  # repeat while held: not a new touch
+        self.assertEqual(self.router.pads_surface()['touch'][3], 1)
+        self.input(1, 22, 0)
+        self.assertEqual(self.router.pads_surface()['held'], [])
+        self.assertIn('pads', self.router.snapshot())
+
     def test_repeat_touch_ignored_and_jog_mode_releases_scratch(self):
         self.assertEqual(self.virtual(self.input(0, 33)), [[0x90, 33, 127]])
         self.assertEqual(self.virtual(self.input(0, 33)), [])
@@ -137,6 +160,34 @@ class RoutingTests(unittest.TestCase):
         self.router.show_active = False
         self.assertEqual(self.virtual(self.input(1, 28)), [[0x91, 28, 127]])
 
+    def test_touched_follows_presses_and_moves_once_per_control(self):
+        self.input(0, 2), self.input(0, 2, 0)
+        first = self.router.touched
+        self.assertIsNotNone(first)
+        self.input(0, 17, 65, 0xb0), self.input(0, 17, 66, 0xb0)  # A knob turning counts once.
+        self.assertEqual(self.router.touched[2], first[2] + 1)
+        self.assertNotEqual(self.router.touched[0], first[0])
+        self.input(0, 2), self.input(0, 2, 0)
+        self.input(0, 2), self.input(0, 2, 0)  # The same button pressed twice counts twice.
+        self.assertEqual(self.router.touched[2], first[2] + 3)
+
+    def test_show_order_moves_shows_to_other_pads(self):
+        import mx2_options
+        order = [19] + [m for m in mx2_options.SHOW_ORDER if m != 19]  # K2000 dragged to the first slot.
+        order.remove(5)
+        order.insert(16, 5)  # Show 5 dragged onto FILTER.
+        self.router.native = True
+        self.router.apply_options({'interactive_show': 'on', 'show_order': order})
+        self.router.show_active = True
+        self.input(0, 20), self.input(0, 20, 0)
+        self.assertEqual(self.router.live_show_mode, 19)
+        self.input(4, 4), self.input(4, 4, 0)
+        self.assertEqual(self.router.live_show_mode, 5)
+        self.input(1, 28), self.input(1, 28, 0)  # CUE ▶ goes to the slot after FILTER.
+        self.assertEqual(self.router.live_show_mode, order[17])
+        self.router.apply_options({'show_order': [1, 1]})  # Invalid: back to the default order.
+        self.assertEqual(self.router.show_order, mx2_options.SHOW_ORDER)
+
     def test_pad_game_consumes_pads_and_shift_without_leaking_to_djay(self):
         import time
 
@@ -229,3 +280,15 @@ class RoutingTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class PickupFolderTests(unittest.TestCase):
+    def test_a_refused_mappings_folder_counts_as_empty(self):
+        # macOS privacy can refuse ~/Music/djay/MIDI Mappings: pickup must carry on, not crash the bridge.
+        import mx2_pickup
+
+        class Refused:
+            def glob(self, pattern):
+                raise PermissionError(1, 'Operation not permitted')
+
+        self.assertEqual(mx2_pickup.custom_controls([Refused()]), {})

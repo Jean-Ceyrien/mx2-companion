@@ -38,7 +38,11 @@ def custom_controls(folders=None):
     # an empty `output` is taken as feedback on the input address, unverified in djay.
     found = {}
     for folder in folders or mapping_folders():
-        for file in sorted(folder.glob('*.djayMidiMapping')):
+        try:  # macOS can refuse the folder (privacy): then it simply has no mappings for us.
+            files = sorted(folder.glob('*.djayMidiMapping'))
+        except OSError:
+            continue
+        for file in files:
             try:
                 data = plistlib.loads(file.read_bytes())
             except (OSError, ValueError, plistlib.InvalidFileException):

@@ -18,7 +18,7 @@ import sparkle_build
 
 ROOT = Path(__file__).resolve().parent.parent
 NAME = 'MX2 Companion Preview'
-VERSION = '0.9.2'
+VERSION = '0.9.3'
 
 
 def run(args):

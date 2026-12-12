@@ -1,6 +1,7 @@
 """Offline desktop API tests. No app, controller, or virtual MIDI port is opened."""
 import json
 import plistlib
+import shutil
 from pathlib import Path
 import sys
 import tempfile
@@ -64,6 +65,17 @@ class WebAppTests(unittest.TestCase):
         self.assertEqual(json.loads((self.state / 'pad-game.request').read_text())['action'], 'stop')
         self.api._connection_mode = 'midi'
         self.assertFalse(self.api.set_pad_game(True)['ok'])
+
+    def test_light_show_play_and_stop_target_the_running_native_bridge(self):
+        self.assertFalse(self.api.play_show(True)['ok'])  # No bridge yet.
+        process = self.process()
+        self.assertFalse(self.api.play_show('yes')['ok'])
+        self.assertTrue(self.api.play_show(True)['ok'])
+        self.assertEqual(json.loads((self.state / 'show.request').read_text()), {'pid': process.pid, 'play': True})
+        self.assertTrue(self.api.play_show(False)['ok'])
+        self.assertFalse(json.loads((self.state / 'show.request').read_text())['play'])
+        self.api._connection_mode = 'midi'
+        self.assertFalse(self.api.play_show(True)['ok'])
 
     def test_led_presets_are_validated_and_persisted(self):
         configuration = {'overrides': {'21': {'color': 3, 'mode': 'auto'},
@@ -152,11 +164,11 @@ class WebAppTests(unittest.TestCase):
             self.assertEqual(self.api.get_state()['update'],
                              {'status': 'available', 'version': '0.9.0', 'manual': True})
             self.assertEqual(self.api.get_update_details(),
-                             {'ok': True, 'version': '0.9.0', 'notes': '## Changes\n- Everything in the release notes'})
+                             {'ok': True, 'version': '0.9.0', 'major': []})
             lookup.assert_called_once()
             self.assertFalse(self.api.open_update_release('0.9.1')['ok'])
             self.assertTrue(self.api.open_update_release('0.9.0')['ok'])
-            opening.assert_called_once_with('https://github.com/Jean-Ceyrien/mx2-companion/releases/tag/v0.9.0')
+            opening.assert_called_once_with('https://github.com/Jean-Ceyrien/mx2-companion/releases')
 
     def test_update_failure_does_not_change_bridge_status(self):
         self.api._update['manual'] = True
@@ -187,13 +199,15 @@ class WebAppTests(unittest.TestCase):
             self.assertTrue(self.api.set_option('hotcue_sync', 'off')['ok'])
             self.assertEqual(self.api.get_state()['mapping']['name'], 'Traktor MX2 - Windows RGB')
 
-    def test_djay_pads_switch_installs_its_mapping_in_one_click(self):
+    def test_djay_pads_switch_saves_without_installing(self):
         with patch('mx2_webapp.sys.platform', 'darwin'), \
                 patch.object(self.api, 'import_mapping', return_value={'ok': True, 'message': 'Opened'}) as install:
-            result = self.api.set_option('pad_engine', 'djay')
-            self.assertEqual(result, {'ok': True, 'message': 'Opened'})
-            install.assert_called_once()
+            self.assertEqual(self.api.set_option('pad_engine', 'djay'), {'ok': True})  # Later: saved, djay untouched.
             self.assertEqual(self.api.get_state()['mapping']['name'], 'Traktor MX2 - Native RGB djay Pads')
+            install.reset_mock()
+            self.assertTrue(self.api.set_option('pad_engine', 'traktor')['ok'])  # Same mapping name, other pads.
+            self.assertEqual(self.api.get_pad_editor()['preset'], 'traktor')
+            self.assertTrue(self.api.set_option('pad_engine', 'djay')['ok'])
             self.assertTrue(self.api.set_option('hotcue_sync', 'on')['ok'])  # djay Pads already include cue colors.
             self.assertEqual(self.api.get_state()['mapping']['name'], 'Traktor MX2 - Native RGB djay Pads')
             self.assertTrue(self.api.set_connection_mode('midi')['ok'])
@@ -202,12 +216,29 @@ class WebAppTests(unittest.TestCase):
             self.assertTrue(self.api.set_connection_mode('native')['ok'])
             install.reset_mock()
             self.assertTrue(self.api.set_option('pad_engine', 'companion')['ok'])
-            install.assert_called_once()
+            install.assert_not_called()
             self.assertEqual(self.api.get_state()['mapping']['name'], 'Traktor MX2 - Native RGB Hot Cue Sync')
         with patch('mx2_webapp.sys.platform', 'win32'), \
                 patch.object(self.api, 'import_mapping', return_value={'ok': True}):
             self.assertTrue(self.api.set_option('pad_engine', 'djay')['ok'])
             self.assertEqual(self.api.get_state()['mapping']['name'], 'Traktor MX2 - Windows RGB djay Pads')
+
+    def test_pad_editor_generates_the_installed_mapping(self):
+        name = 'Traktor MX2 - Native RGB Hot Cue Sync.djayMidiMapping'
+        shutil.copyfile(Path(__file__).resolve().parent.parent / 'mappings' / name, self.root / 'mappings' / name)
+        editor = self.api.get_pad_editor()
+        self.assertEqual(editor['modes'][5], {'id': 'bounce_loop', 'label': 'Bounce Loop', 'color': 'green'})
+        self.assertIn({'id': 'roll_drums_05', 'label': 'Drums roll 1/2'},
+                      next(g['actions'] for g in editor['groups'] if g['group'] == 'Loop rolls'))
+        self.assertFalse(self.api.set_pad_action('bounce_loop', 'shift', 0, 'format_disk')['ok'])
+        self.assertTrue(self.api.set_pad_action('bounce_loop', 'shift', 0, 'roll_drums_05')['ok'])
+        self.assertEqual(self.api.get_pad_editor()['layout']['bounce_loop']['shift'][0], 'roll_drums_05')
+        with patch('mx2_webapp.sys.platform', 'darwin'):
+            rows = plistlib.loads(self.api._mapping_bytes('Traktor MX2 - Native RGB djay Pads'))['controls']
+        self.assertIn({'keyPath': 'turntable2.bounceLoopDrums05BeatInterval', 'midiChannel': 9, 'midiData': 0,
+                       'midiMessageType': 1, 'condition': 'modifier2 == 5'}, rows)
+        self.assertTrue(self.api.reset_pads('bounce_loop')['ok'])
+        self.assertEqual(self.api.get_pad_editor()['layout']['bounce_loop']['shift'][0], 'roll_1')
 
     def test_open_target_only_opens_djay(self):
         with patch('mx2_webapp.sys.platform', 'darwin'), \
@@ -294,14 +325,19 @@ class WebAppTests(unittest.TestCase):
         self.api._shutdown()
         self.monitor.stop.assert_called_once()
 
-    def test_controls_fullscreen_toggles_window_and_reports_state(self):
-        window = SimpleNamespace(toggle_fullscreen=Mock())
-        self.api._window = window
-        self.assertEqual(self.api.toggle_controls_fullscreen(), {'ok': True, 'fullscreen': True})
-        self.assertEqual(self.api.toggle_controls_fullscreen(), {'ok': True, 'fullscreen': False})
-        self.assertEqual(window.toggle_fullscreen.call_count, 2)
-        self.api._shutdown()
-        self.assertFalse(self.api.toggle_controls_fullscreen()['ok'])
+    def test_controls_window_pins_and_unpins(self):
+        self.assertFalse(self.api.pin_controls_window(True)['ok'])  # No window open yet.
+        window = SimpleNamespace(on_top=True, show=Mock())
+        self.api._controls_window = window
+        self.assertEqual(self.api.pin_controls_window(False), {'ok': True, 'pinned': False})
+        self.assertFalse(window.on_top)
+        self.assertFalse(self.api.pin_controls_window('yes')['ok'])
+        self.assertEqual(self.api.open_controls_window(), {'ok': True, 'pinned': False})  # Reuses the open one.
+        window.show.assert_called_once()
+        self.assertTrue(self.api.get_state()['controls_window'])
+        window.destroy = Mock(side_effect=lambda: setattr(self.api, '_controls_window', None))  # As its closed event does.
+        self.assertTrue(self.api.close_controls_window()['ok'])
+        self.assertFalse(self.api.get_state()['controls_window'])
 
     def test_wrong_pid_or_previous_run_status_ignored(self):
         self.process()
@@ -452,12 +488,34 @@ class WebAppTests(unittest.TestCase):
         with patch('mx2_webapp.Path.home', return_value=self.root):
             self.assertFalse(self.api.mapping_status()['installed'])
 
+    def test_pad_editor_previews_a_preset_without_saving_it(self):
+        self.assertEqual(self.api.get_pad_editor('traktor')['layout']['neural_mix']['normal'][4], 'none')
+        self.assertEqual(self.api.get_pad_editor()['preset'], 'djay')
+        self.assertEqual(self.api.get_pad_editor('nope')['preset'], 'djay')
+
+    def test_an_older_companion_mapping_is_reported_as_outdated(self):
+        (self.root / 'mappings' / (self.api._mapping_name() + '.djayMidiMapping')).write_bytes(
+            plistlib.dumps(dict(endpointName='MX2 for djay', controls=[{}], outputs=[])))
+        with patch('mx2_webapp.Path.home', return_value=self.root):
+            self.assertFalse(self.api.mapping_status()['outdated'])
+            installed = self.root / 'Music/djay/MIDI Mappings'
+            installed.mkdir(parents=True)
+            (installed / 'Traktor MX2 - Visual Complete.djayMidiMapping').write_bytes(plistlib.dumps(dict(endpointName='MX2 for djay')))
+            status = self.api.mapping_status()
+        self.assertEqual((status['installed'], status['outdated']), (False, True))
+
     def test_run_starts_monitor_without_starting_bridge(self):
         import mx2_webapp
         self.monitor.running = False
         def render(*args, **kwargs):
             self.assertTrue(self.monitor.running)
-        webview = SimpleNamespace(create_window=Mock(), start=Mock(side_effect=render))
+        window = Mock()
+        class Event(list):  # pywebview's Event: += adds a handler.
+            def __iadd__(self, handler):
+                self.append(handler)
+                return self
+        window.events.closed = Event()
+        webview = SimpleNamespace(create_window=Mock(return_value=window), start=Mock(side_effect=render))
         with patch.dict(sys.modules, webview=webview), \
                 patch('mx2_device_monitor.DeviceMonitor', return_value=self.monitor) as factory, \
                 patch('mx2_webapp.subprocess.Popen') as spawning:
@@ -466,6 +524,7 @@ class WebAppTests(unittest.TestCase):
         self.monitor.stop.assert_called_once()
         self.assertEqual(factory.call_args.args[0][-1], '--observe')
         spawning.assert_not_called()
+        self.assertEqual(len(window.events.closed), 1)  # Closing the main window closes the floating one too.
 
 
 if __name__ == '__main__':

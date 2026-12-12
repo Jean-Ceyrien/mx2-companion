@@ -28,7 +28,7 @@ def main():
     from mx2_webapp import run
 
     ui = resources() / 'distribution/ui'
-    options = dict(title=TITLE, width=1140, height=740, min_size=(720, 480))
+    options = dict(title=TITLE, width=1180, height=760, min_size=(1100, 700))  # Smaller screens of 1366×768 laptops still fit.
     if getattr(sys, 'frozen', False):
         run(ui_page=ui / PAGE, **options)
     else:

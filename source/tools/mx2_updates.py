@@ -67,7 +67,19 @@ def latest_update(current_version):
     return None
 
 
+def major_changes(notes, limit=8):
+    """The bullets under '## Major changes' in the release notes, as plain text (the update window lists them)."""
+    found, inside = [], False
+    for line in notes.splitlines():
+        if line.startswith('## '):
+            inside = line.strip().lower() == '## major changes'
+        elif inside and line.lstrip().startswith(('- ', '* ')):
+            found.append(re.sub(r'\*\*|`|\[([^\]]*)\]\([^)]*\)', lambda m: m.group(1) or '', line.lstrip()[2:]).strip())
+    return found[:limit]
+
+
 def release_url(version):
+    """The releases page: every version's full notes, newest first (Details in the update window)."""
     if re.fullmatch(VERSION_PATTERN, version) is None:
         raise ValueError('Invalid release version')
-    return f'https://github.com/{REPOSITORY}/releases/tag/v{version}'
+    return f'https://github.com/{REPOSITORY}/releases'

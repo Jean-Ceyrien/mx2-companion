@@ -3,14 +3,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const page = $('page-leds');
-  const workspace = page.querySelector('.leds-workspace');
   const toolbar = page.querySelector('.leds-toolbar');
-  const inspector = page.querySelector('.leds-inspector');
-  const groups = inspector.querySelector('.leds-groups');
-  const editor = inspector.querySelector('.leds-editor');
-  const behavior = inspector.querySelector('.leds-behavior');
-  const actions = inspector.querySelector('.leds-actions');
-  const presetForm = inspector.querySelector('.leds-foot');
   const board = $('leds-board');
   const frame = document.createElement('div');
   frame.className = 'windows-board-frame';
@@ -48,51 +41,12 @@
   spotsReady.observe(board, {childList: true});
   showView();
 
-  const dock = document.createElement('div');
-  dock.className = 'windows-led-dock';
-  const behaviorPane = document.createElement('div');
-  behaviorPane.className = 'windows-led-behavior';
-  behaviorPane.append(behavior, actions);
-  dock.append(groups, editor, behaviorPane);
-  inspector.replaceChildren(dock);
-  $('leds-sel-title').setAttribute('aria-live', 'polite');
-  $('leds-sel-sub').hidden = true;
-  workspace.classList.add('windows-workspace');
   page.querySelector('.page-head p').hidden = true;
-  page.querySelector('.leds-hint').textContent = 'Click or drag to select LEDs. Hold Shift to add more.';
-
-  const presets = document.createElement('dialog');
-  presets.className = 'windows-preset-dialog';
-  presets.setAttribute('aria-labelledby', 'windows-presets-title');
-  presets.innerHTML = `<header><h2 id="windows-presets-title">LED presets</h2>
-    <form method="dialog"><button class="secondary" type="submit">Done</button></form></header>`;
-  const reset = $('leds-reset-all');
-  presets.append(presetForm, reset);
-  page.append(presets);
-  const openPresets = document.createElement('button');
-  openPresets.type = 'button';
-  openPresets.className = 'secondary';
-  openPresets.textContent = 'Presets…';
-  openPresets.setAttribute('aria-haspopup', 'dialog');
-  toolbar.append(openPresets);
-
-  const toast = $('toast');
-  openPresets.addEventListener('click', () => {
-    presets.append(toast);
-    presets.showModal();
-    $('leds-preset-name').focus();
-  });
-  presets.addEventListener('keydown', event => {
-    if (event.key === 'Escape') event.stopPropagation();
-  });
-  presets.addEventListener('close', () => {
-    document.body.append(toast);
-    openPresets.focus();
-  });
+  // Shortcuts and wording written for the Mac.
+  document.querySelectorAll('kbd').forEach(key => { key.textContent = key.textContent.replace('⌘', 'Ctrl+'); });
+  document.querySelectorAll('small').forEach(note => { if (note.textContent === 'This Mac') note.textContent = 'This PC'; });
 
   document.querySelectorAll('.nav button').forEach(button => {
-    const shortcut = button.querySelector('kbd');
-    if (shortcut) shortcut.textContent = shortcut.textContent.replace('⌘', 'Ctrl+');
     const name = [...button.childNodes].filter(node => node.nodeType === Node.TEXT_NODE)
       .map(node => node.textContent.trim()).join(' ');
     button.title = name;

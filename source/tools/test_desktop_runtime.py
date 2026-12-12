@@ -31,6 +31,12 @@ class DesktopRuntimeTests(unittest.TestCase):
             self.assertTrue(write_status(path, {'ready': True}))
             self.assertEqual(json.loads(path.read_text()), {'ready': True})
 
+    def test_timing_summary_reports_typical_slow_and_worst(self):
+        from mx2_native_bridge import timing_summary
+        self.assertIsNone(timing_summary([]))
+        summary = timing_summary([1.0] * 18 + [4.0, 9.0])
+        self.assertEqual(summary, {'typical': 1.0, 'slow': 9.0, 'worst': 9.0, 'samples': 20})
+
     def test_native_worker_persists_transport_exit_details(self):
         import mx2_native_bridge
 

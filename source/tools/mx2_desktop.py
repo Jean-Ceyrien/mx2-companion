@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 
-VERSION = '0.9.2'
+VERSION = '0.9.3'
 HOTCUE_MAPPING = 'Traktor MX2 - Native RGB Hot Cue Sync'
 WINDOWS_HOTCUE_MAPPING = 'Traktor MX2 - Windows RGB Hot Cue Sync'
 DJAY_PADS_MAPPING = 'Traktor MX2 - Native RGB djay Pads'
@@ -85,13 +85,15 @@ def self_check():
         raise RuntimeError('Both decks must keep FAV, star, Preview and View lit.')
     for name, rows in [('Traktor MX2 - Native RGB', 437), ('Traktor MX2 - Windows RGB', 437),
                        ('Traktor MX2 - Visual Complete', 437), (HOTCUE_MAPPING, 437),
-                       (WINDOWS_HOTCUE_MAPPING, 437), (DJAY_PADS_MAPPING, 497),
-                       (WINDOWS_DJAY_PADS_MAPPING, 497)]:
+                       (WINDOWS_HOTCUE_MAPPING, 437), (DJAY_PADS_MAPPING, 505),
+                       (WINDOWS_DJAY_PADS_MAPPING, 505)]:
         mapping = plistlib.loads((root / 'mappings' / (name + '.djayMidiMapping')).read_bytes())
         assert len(mapping['controls']) == rows
     for filename in ['index.html', 'app.js', 'app-icon.png', 'style.css',
                      'cheatsheet.html', 'cheatsheet.js', 'cheat.css', 'light-show.js',
-                     'mx2.png', 'mx2-wordmark.svg']:
+                     'mx2.png', 'mx2-wordmark.svg', 'control-actions.js', 'controls.js',
+                     'controls-window.html', 'leds.js', 'leds.css', 'pad-memory.js',
+                     'app-symbol.svg', 'mx2-glow.png', 'select.js']:
         if not (root / 'distribution/ui' / filename).is_file():
             raise RuntimeError('Missing UI resource: ' + filename)
     controls = json.loads((root / 'distribution/ui/controls.json').read_text())['controls']

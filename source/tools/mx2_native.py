@@ -117,7 +117,7 @@ class NativeLEDs:
         self.colorful = options.get('led_colors') == 'colorful'
         self.traktor = options.get('led_colors') == 'traktor'
         # Pads managed by djay: djay sends every mode's pad colors in the hot cue palette.
-        self.hotcue_sync = options.get('hotcue_sync') == 'on' or options.get('pad_engine') == 'djay'
+        self.hotcue_sync = options.get('hotcue_sync') == 'on' or options.get('pad_engine', 'companion') != 'companion'
         self.ring_meter = options.get('jog_ring') == 'meter'
         self.idle_show = options.get('idle_show') == 'on'
         self.show_mode = options.get('show_mode', 0)

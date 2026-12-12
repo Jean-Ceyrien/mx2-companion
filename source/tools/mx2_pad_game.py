@@ -39,6 +39,7 @@ class PadGame:
         self.since = 0.0
         self.deadline = 0.0
         self.last_hit = None
+        self.last_flash = None
         self.remaining = 0
         self.score = 0
         self.best = 0
@@ -184,7 +185,10 @@ class PadGame:
     def snapshot(self):
         return {'phase': self.phase, 'score': self.score, 'best': self.best, 'remaining': self.remaining,
                 'level': self.level, 'mode': self.mode, 'difficulty': self.difficulty,
-                'pool_size': len(self.pool()), 'lit': dict(self.lit), 'events': list(self.events)}
+                'pool_size': len(self.pool()), 'lit': dict(self.lit), 'events': list(self.events),
+                # Progress for the app: pads in this round, pads shown so far (watching), pads played (your turn).
+                'length': len(self.sequence), 'index': self.index,
+                'shown': 0 if self.last_flash is None else self.last_flash + 1}
 
 
 @contextmanager

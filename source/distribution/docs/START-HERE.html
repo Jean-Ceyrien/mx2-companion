@@ -36,7 +36,7 @@ At the MIX end of CUE MIX, the headphones play the main output. In the middle th
 
 Companion for Windows needs **Windows 11 25H2 or later** (64-bit). It creates the **MX2 for djay** MIDI port itself with the Windows MIDI loopback, so loopMIDI and other virtual MIDI drivers are not needed.
 
-1. Run **MX2-Companion-0.9.2-Windows-amd64-Setup.exe**. It installs Companion for your user account, without administrator rights. The installer is not code-signed: if SmartScreen appears, choose **More info**, then **Run anyway**.
+1. Run **MX2-Companion-0.9.3-Windows-amd64-Setup.exe**. It installs Companion for your user account, without administrator rights. The installer is not code-signed: if SmartScreen appears, choose **More info**, then **Run anyway**.
 2. Connect the MX2 by USB and put it in Native mode (press both SHIFT buttons together once if Companion asks). Windows always uses Native mode.
 3. Open **MX2 Companion** and click **Start connection**.
 4. Next to **djay mapping**, click **Install** and confirm the import in djay. Then quit and reopen djay while the connection keeps running, and select **MX2 for djay** with **Traktor MX2 - Windows RGB** (or **Windows RGB Hot Cue Sync** with Hot Cue color sync).
@@ -425,6 +425,25 @@ Checked on 2026-12-04 with Companion 0.9.2 built from `feature/djay-options` (PR
 - Windows 11 25H2 (ARM64 Parallels VM), djay Pro for Windows, MX2 attached to the VM: both options stay greyed out with the previous Windows RGB Hot Cue Sync mapping and become available with the new one. Hardware test of both steps confirmed by the user.
 - Pad LEDs in both stems-replacement modes: confirmed correct by the user.
 - Needle Search alignment stays greyed out and is out of scope: the MX2 has no touch strip. Controller stem order also stays greyed out.
+
+## djay pad modes (unreleased, `research/djay-software-pads`)
+
+Checked on 2026-12-04 on macOS, djay 6.0.1, MX2 in Native mode, both decks, Options › Controls › djay pad modes (497-row mapping, `ReloopBuddy` class):
+- HOTCUE: Hot Cues / SHIFT Auto Loop. STEMS: Neural Mix / SHIFT Instant FX. PATTERN: Sampler / SHIFT Looper. FLUX LOOP: Bounce Loop / SHIFT Slicer. Each deck keeps its own mode; pad colors and mode LEDs follow djay.
+- SHIFT + pad: stems and auto loops are scheduled for the next section, hot cues follow djay&#x27;s Shift + Hot Cue setting.
+- SHIFT + LOOP SIZE push starts the loop of the size set by turning at the next section.
+- djay has no controller tab for the sampler or looper, so its screen only follows the other modes.
+- Not yet checked: Windows.
+
+## Pad presets: Companion, Traktor, djay Pro (unreleased, `feature/traktor-preset`)
+
+Pads page › Preset. Companion keeps the bridge&#x27;s pad banks. Traktor and djay Pro both use djay&#x27;s pad modes (505-row mapping); each keeps its own pad edits in `pad-layout.json`. Traktor follows Traktor&#x27;s MX2 pad mapping (`MX2Deck.qml`, `MX2Stems.qml`):
+
+- STEMS: pads 1–4 mute Drums, Bass, Other, Vocals; hold pad 5–8 and turn LOOP MOVE to set that stem&#x27;s volume (deck CCs 100–103, absolute, starting at full). djay has no per-stem filter, so LOOP SIZE keeps its loop size.
+- FLUX LOOP: held loop rolls 1/32, 1/16, 1/8, 1/4, 1/2, 1, 2, 4 beats.
+- HOTCUE and PATTERN as in djay Pro. Traktor&#x27;s 16-step Pattern Player has no djay equivalent: PATTERN opens the sampler.
+
+Not yet checked with the MX2.
 </pre></details><details><summary>Optional Hot Cue color sync</summary><pre># Hot Cue color sync in MX2 Companion 0.8.1
 
 This macOS Apple silicon build includes optional Hot Cue color sync for djay Pro in Native mode. It is off by default. Hot Cue color sync was confirmed on the MX2 with djay Pro 6.0.1 and the Companion 0.8.1 test build.

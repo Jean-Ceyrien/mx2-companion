@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MX2 Controls</title>
+<script>document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'</script>
+<link rel="stylesheet" href="style.css">
+<style>
+/* The floating Controls window: the photo, what the last control does, a pin. Same code as the Controls page. */
+body.mini{height:100vh;display:flex;flex-direction:column;gap:8px;padding:0 10px 10px;background:var(--bg);overflow:hidden}
+.mini-bar{flex:none;display:flex;align-items:center;gap:12px;height:38px;padding-left:72px}
+.mini-bar b{font:600 13px var(--display);letter-spacing:-.01em}
+.mini-tools{margin-left:auto;display:flex;align-items:center;gap:10px}
+.mini-pin{display:grid;place-items:center;width:28px;height:28px;border-radius:7px;color:var(--muted);transition:background-color .15s,color .15s,transform .16s cubic-bezier(.23,1,.32,1)}
+.mini-pin svg{width:15px;height:15px;transition:transform .2s cubic-bezier(.23,1,.32,1)}
+.mini-pin[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent-text)}
+.mini-pin[aria-pressed="false"] svg{transform:rotate(45deg)}
+.mini-pin:active{transform:scale(.94)}
+.mini .ctl-stage{flex:1;min-height:0;border-radius:12px}
+.mini .ctl-photo{width:min(96%,calc((100cqh - 56px) * 1167 / 754));margin-bottom:36px}  /* Clear of the zoom bar, which only takes the bottom. */
+.mini-info{flex:none;display:flex;align-items:center;gap:14px;min-height:92px;max-block-size:40vh;overflow:auto;padding:12px 16px;border-radius:12px;background:var(--panel)}
+.mini-info > div:first-child{flex:1;min-width:0}
+.mini-info .kicker{color:var(--accent-text)}
+.mini-info .ctl-title{display:block;margin:2px 0 6px;font-size:20px}
+.mini #ctl-actions{display:grid;gap:2px}
+.mini .ctl-row{padding:0;border:0;gap:10px;font-size:12px}
+.mini .ctl-row b{flex:none;width:100px;color:var(--muted);font-weight:600}
+.mini .ctl-row span{flex:1;min-width:0;max-width:none;text-align:left;font-weight:650;overflow-wrap:anywhere}
+.mini .ctl-row:nth-child(n+3){display:none}
+.mini-step{flex:none;display:flex;gap:6px}
+.mini-step .secondary{width:34px;padding:0}
+</style></head>
+<body class="mini">
+ <header class="mini-bar pywebview-drag-region"><b>MX2 Controls</b>
+  <span class="mini-tools">
+   <label class="head-toggle"><span>Follow the MX2</span><input type="checkbox" role="switch" id="controls-follow"><i class="switch" aria-hidden="true"></i></label>
+   <button type="button" class="mini-pin" id="mini-pin" aria-pressed="true" title="Pinned: stays above other apps. Click to unpin" aria-label="Keep on top">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 1.5l4 4-2.5 1-3 3 .5 3-1.5 1.5-3.5-3.5-3 3M6 7.5L3.5 5 5 3.5l3 .5 3-3"/></svg>
+   </button>
+  </span>
+ </header>
+ <section class="ctl-stage">
+  <div class="ctl-photo" id="controls-photo"><div class="ctl-zoom" id="controls-zoom"><img src="mx2.png" alt="Traktor MX2 controller"><div class="ctl-marks" id="controls-marks"></div></div><div class="ctl-tip" id="controls-tip" hidden></div></div><div class="ctl-zoombar" role="group" aria-label="Zoom"><button type="button" id="controls-zoom-out" disabled aria-label="Zoom out" title="Zoom out (−)"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3.5 8h9"/></svg></button><button type="button" id="controls-zoom-in" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3.5 8h9M8 3.5v9"/></svg></button><button type="button" id="controls-fit" disabled title="Show the whole controller (0)">Fit</button></div>
+  <div class="glass-hint" id="controls-live" hidden><span class="status-dot ok" aria-hidden="true"></span><span><b id="controls-live-text"></b></span></div>
+ </section>
+ <footer class="mini-info" aria-live="polite">
+  <div><small class="kicker" id="ctl-where"></small><b class="ctl-title" id="ctl-title"></b><div id="ctl-actions"></div></div>
+  <div class="mini-step"><button type="button" class="secondary" id="ctl-prev" aria-label="Previous control">←</button><button type="button" class="secondary" id="ctl-next" aria-label="Next control">→</button></div>
+ </footer>
+ <!-- The page's search, categories and texts: not shown in this small window. -->
+ <div hidden><input id="controls-search"><div class="head-tools"><div id="controls-results"></div></div><div id="controls-chips"></div>
+  <button data-ctl-layer="">Normal</button><button data-ctl-layer="shift">SHIFT</button><input type="checkbox" id="sb-follow-input">
+  <p id="controls-sentence"></p><p id="controls-caption"></p><p id="ctl-note"></p></div>
+<script>
+let lastState = null;
+const page = 'controls';
+function renderStatus() {}
+</script>
+<script src="select.js"></script><script src="control-actions.js"></script><script src="controls.js"></script>
+<script>
+const pin = document.getElementById('mini-pin');
+pin.onclick = async () => {
+  const result = await window.pywebview?.api?.pin_controls_window(pin.getAttribute('aria-pressed') !== 'true');
+  if (result?.ok) {
+    pin.setAttribute('aria-pressed', String(result.pinned));
+    pin.title = result.pinned ? 'Pinned: stays above other apps. Click to unpin' : 'Not pinned. Click to keep it above other apps';
+  }
+};
+async function refresh() {  // Options and the theme can change in the main window while this one stays open.
+  const before = JSON.stringify(lastState?.options);
+  lastState = await window.pywebview.api.get_state();
+  if (before !== undefined && before !== JSON.stringify(lastState?.options)) window.controlsRender?.();  // New action texts.
+  window.controlsPads?.();  // Pad layout edits on the Pads page; redraws only on a change.
+  const choice = lastState?.options?.appearance;
+  document.documentElement.dataset.theme = choice === 'light' || choice === 'dark' ? choice
+    : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+}
+window.addEventListener('pywebviewready', async () => {
+  await refresh();
+  setInterval(refresh, 2000);
+  const follow = document.getElementById('controls-follow');
+  follow.checked = true;
+  follow.dispatchEvent(new Event('change'));
+});
+</script>
+</body></html>

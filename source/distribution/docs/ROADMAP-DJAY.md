@@ -1,14 +1,14 @@
 # Roadmap djay : options grisées et prochaines intégrations
 
-Dernière mise à jour : 2026-12-04 (étape 3 codée, test matériel en attente). Cible : djay Pro 6.0.1 (macOS), MX2 piloté par Companion (passerelle « MX2 for djay »).
+Dernière mise à jour : 2026-12-12 (étapes 1 à 3 publiées dans Companion 0.9.3). Cible : djay Pro 6.0.1 (macOS), MX2 piloté par Companion (passerelle « MX2 for djay »).
 
 ## État pour reprendre (lire d'abord)
 
 | Étape | Statut |
 |---|---|
-| 1. Shift + Play pré-aligné | **Fait, sur `main`** (PR #22). Option activable et vérifiée sur la MX2, Mac et Windows |
-| 2. Pad modes visibles par djay | **Fait, sur `main`** (PR #22). « Mode de pad pour Stems » activable : Sampler → pads PATTERN, Loop Roll → pads FLUX LOOP. Stems, écran de djay et LEDs des pads vérifiés sur les deux platines, Mac et Windows |
-| 3. Pads gérés par djay | **Codé sur `research/djay-software-pads`** : option Companion « djay pad modes » (`pad_engine`). Tests verts. Test sur la MX2 à faire |
+| 1. Shift + Play pré-aligné | **Publié dans 0.9.3** (PR #22). Option activable et vérifiée sur la MX2, Mac et Windows |
+| 2. Pad modes visibles par djay | **Publié dans 0.9.3** (PR #22). « Mode de pad pour Stems » activable : Sampler → pads PATTERN, Loop Roll → pads FLUX LOOP. Stems, écran de djay et LEDs des pads vérifiés sur les deux platines, Mac et Windows |
+| 3. Pads gérés par djay | **Publié dans 0.9.3** : page Pads (Companion ou djay), disposition Traktor et éditeur de pads. djay jouant les pads vérifié sur la MX2 (macOS, djay 6, 2026-12-04). Reste à vérifier sur la MX2 : le volume des stems de la disposition Traktor (pad Stems maintenu + LOOP MOVE) |
 | 4. Pistes ultérieures | À évaluer |
 
 Validation du 2026-12-04, Companion 0.9.2 construit depuis la branche :

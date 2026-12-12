@@ -50,7 +50,7 @@
 .leds-link:disabled{display:none}
 @media(hover:hover) and (pointer:fine){.leds-link:hover{text-decoration:underline}}
 .leds-theme-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-.leds-theme{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:9px;background:var(--sunken);text-align:left;transition:box-shadow .15s,transform .16s var(--ease)}
+.leds-theme{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:9px;background:var(--sunken);text-align:left;transition:background-color .15s,box-shadow .15s,transform .16s var(--ease)}
 .leds-theme:active{transform:scale(.98)}
 .leds-theme b{flex:1;min-width:0;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .leds-theme i{flex:none;color:var(--accent-text);font-size:13px;font-style:normal;font-weight:700}
@@ -72,3 +72,8 @@
 .leds-preset-item .leds-theme{flex:1;min-width:0}
 .leds-preset-item .icon-button.is-armed{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}
 .leds-rename{flex:1;min-width:0;height:40px;padding:0 8px;border:1px solid var(--accent-text);border-radius:6px;background:var(--bg);color:var(--ink);font:700 13px Manrope,sans-serif;outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+@media(hover:hover) and (pointer:fine){
+  .led-swatch:not([aria-pressed="true"]):hover{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--line-strong)}
+  .leds-theme:not(.is-on):hover{background:color-mix(in srgb,var(--ink) 8%,var(--sunken))}
+}
+

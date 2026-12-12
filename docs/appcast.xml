@@ -5,7 +5,7 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
         <title>MX2 Companion</title>
         <item>
             <title>0.9.3</title>
-            <pubDate>Sat, 12 Dec 2026 11:43:18 +0100</pubDate>
+            <pubDate>Sat, 12 Dec 2026 11:47:03 +0100</pubDate>
             <link>https://jean-ceyrien.github.io/mx2-companion/</link>
             <sparkle:version>9300</sparkle:version>
             <sparkle:shortVersionString>0.9.3</sparkle:shortVersionString>
@@ -21,6 +21,7 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
 <li>djay&#x27;s Shift + Play and Pad mode for Stems settings now work with the MX2.</li>
 <li>Controls: a floating Controls window, zoom with the mouse or the zoom bar, and two-finger panning on a trackpad.</li>
 <li>The update window lists the major changes. Details opens every release note.</li>
+<li>Mac: Companion now installs its own updates, signed with the project&#x27;s key. Install 0.9.3 once from the download; later versions arrive in the app.</li>
 </ul>
 <h2>Minor changes</h2>
 <ul>
@@ -33,6 +34,8 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
 <li>Update messages no longer mention GitHub.</li>
 <li>Windows: LED page fixes, safer handling of unreadable folders, and a time limit on PowerShell checks.</li>
 <li>Mappings go from 349 to 437 rows; each djay option row is now checked to be truly exclusive.</li>
+<li>Releases are built by GitHub Actions from one commit, with hash-locked dependencies. Every download has a build provenance attestation: check it with <code>gh attestation verify &lt;file&gt; --repo Jean-Ceyrien/mx2-companion</code>.</li>
+<li>Published apps and images no longer carry build machine details.</li>
 </ul>
 <h2>Tested on hardware</h2>
 <ul>
@@ -44,6 +47,7 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
 <li>Pads page, Traktor layout switch, pad editor, Save with Install now or Later, and the reminders on Connection, Options and Help. Covered by unit tests and by running the app on macOS without a controller.</li>
 <li>Window sizes, contrast and text sizes on every page, from 1100 × 700 to 2560 × 1440.</li>
 <li>Controls window, zoom and trackpad panning, update window.</li>
+<li>Windows 11 25H2 in a virtual machine, without a controller: update through the installer, the built-in MIDI port, all 8 pages and the 167 unit tests, on 2026-12-12.</li>
 </ul>
 <h2>Experimental</h2>
 <ul>
@@ -55,6 +59,6 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: H6cWuMiU11//Dt2QU6l+VHUormDyA2Cx2itsF1oZE0g9CkhdelYof4aLN7b8wO21yxKhPe+aJ03GOn9kREbUDg==
-length: 4554
+edSignature: FQLwF99Rb8mFOfaWhfkLv6a92ol/i3t6XRZHmT0E0SsUSysIG8YCVFdIX5RHu5eg+9Ea8iUVHHs26WzvjGkXDA==
+length: 5206
 -->

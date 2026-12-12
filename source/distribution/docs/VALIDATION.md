@@ -122,6 +122,16 @@ Checked on 2026-12-04 with a physical MX2 connected to Windows 11 25H2 (ARM64) i
 
 Not yet checked: a physical Windows PC, an x64 processor, and the audio routing of the MX2's Windows driver.
 
+## Companion 0.9.3
+
+Built by the GitHub Actions Release workflow from one commit, with hash-checked dependencies and a build provenance attestation for every download.
+
+- macOS, with an MX2 and djay 6 on 2026-12-04: djay playing the pads with its own pad modes, and djay's Shift + Play and Pad mode for Stems settings, pad LEDs included.
+- Windows 11 25H2 (ARM64) in Parallels Desktop, without a controller, on 2026-12-12: update from the earlier build through the installer, the built-in MIDI port self-test and two port open/close cycles, every page of the app, and the 167 unit tests (Node.js present, so none skipped). The Pads page showed a sideways scroll bar on Windows; fixed before release.
+- macOS update feed: the signed `appcast.xml` matches the published Sparkle archive (EdDSA signature, length and release notes), and the published app reads that feed with the production key.
+
+Not yet checked: the Traktor layout's stem volume (hold a Stems pad and turn LOOP MOVE) with a controller, the new pages on a physical Windows PC, and a Mac update installed by Companion itself, which needs the next release.
+
 ## Recheck a shared release
 
 On a recipient's machine, start with paused tracks and a moderate volume. Check PLAY/CUE on A/B, scratch touch/release, headphone preview, and one held loop per deck before a longer session. Check reconnect and restart recovery. Report the app version, operating system, djay version, selected mapping and port names, plus the exact control/gesture and observed result. Share diagnostics only after reviewing them; personal session logs are not part of the distribution archive.
@@ -166,13 +176,13 @@ Hot Cue color sync was confirmed on the MX2 with djay Pro 6.0.1 on macOS and the
 
 On-screen LED colors (2026-12-03): the LED colors page and the light show preview draw each MX2 color number with the RGB of Native Instruments' own LED palette, read from Traktor Pro 4 (`qml/Screens/Defines/Colors.qml`), and use its names (Dark orange, Light orange, Warm yellow, Violet, Purple). The MX2 uses the same numbers. This matches the earlier hardware notes (2 orange, 3 a lighter, yellower orange, 13 pinker than djay's blue-violet). Each color side by side with the hardware has not been checked yet.
 
-## djay "Shift + Play" option (unreleased)
+## djay "Shift + Play" option (released in 0.9.3)
 
 Ported onto `main` (branch `feature/djay-options`) on 2026-12-04. Row counts in these djay sections were measured on the older `feature/sidebar-redesign` base (335 rows). On `main` the same additions take each mapping from 349 to 437 rows (+2 Shift + Play, +86 pad modes and tool selection). The hardware checks below were made with that older branch's bridge and mapping.
 
 djay 6.0.1 greys out Settings › MIDI › Shift + Play unless the mapping cites `GlobalReplaceShiftPlayWithSchedulePlayback`, the way Numark Mixtrack Pro (no native class) does. The mappings gained 2 rows (351 each on main). On each deck's SHIFT channel, note 29 now has two exclusive rows: `gotoBeginningAndPause` under `== 0` (unchanged behavior, option off) and `playPauseScheduled` under `== 1` (option on: play or pause at the next phrase, Pre-Trigger). The scheduled row has no feedback, so the PLAY LED keeps a single writer. No bridge change: SHIFT + PLAY already reaches channel 2/3, note 29. The builder validator now accepts only djay `Global…` option conditions, and only as mutually exclusive rows with one feedback writer. It also reads the installed `MidiModelMetadata.plist`, because djay 6 dropped `sampler.turntableN.playerN.paused` from its factory mappings while still declaring it. Automated test `test_shift_play_unlocks_djay_phrase_option`. Checked in djay 6.0.1 on macOS on 2026-12-04 in Native mode: with the patched Hot Cue Sync mapping installed, Settings › MIDI devices › Shift + Play is no longer greyed out and can be switched on. Not yet checked on hardware: SHIFT + PLAY starting at the next phrase, and the return to start with the option off.
 
-## djay "Pad mode for Stems" option (unreleased)
+## djay "Pad mode for Stems" option (released in 0.9.3)
 
 djay 6.0.1 greys out Settings › MIDI › Pad mode for Stems unless the mapping cites `GlobalPadModeToReplaceWithNeuralMix` on `padMode*` rows. The bridge now also sends each pad mode press to djay, on the deck channel: HOTCUES note 16, STEMS 17, PATTERN 18, FLUX LOOP 19 (note on then off; the bridge still owns the banks and their LEDs). The mappings gained 76 rows (413 each): `padModeHotCue` (16), `padModeUnmixer` (17), and two exclusive pairs taken from the factory mappings, `padModeSampler` under `!= 13` / `padModeUnmixer` under `== 13` (18) and `padModeBounceLoop` under `!= 8` / `padModeUnmixer` under `== 8` (19). The PATTERN and FLUX LOOP pads (normal and SHIFT) got the same pairs: under `== 13` or `== 8` they send the STEMS bank actions (upper pads mute, lower pads solo). Their LEDs keep the replaced bank's feedback (one writer per address), so they don't show stem state in that case. Automated test `test_pad_mode_buttons_unlock_djay_stems_pad_option`. Checked in djay 6.0.1 on macOS on 2026-12-04 in Native mode, with the regenerated Hot Cue Sync mapping (413 rows) installed, the worktree bridge running and djay relaunched: Settings › MIDI devices › Pad mode for Stems is no longer greyed out and offers None, Loop Roll (djay's name for value 8, our FLUX LOOP) and Sampler (13, our PATTERN). No `padConfiguration` or native class is needed. Controller stem order stays greyed out. Hardware, same day, option on None: the bridge switched the left deck to PATTERN (status `pad_mode` [2, 0], 117 inputs, no unmapped message), but djay's on-screen pads kept showing hot cues: djay's screen does not follow the MX2 mode buttons. With the option on Sampler, the PATTERN pads mute or solo the stems depending on the pad pressed (user report, 2026-12-04). With the option on Loop Roll, the FLUX LOOP pads do the same (user report, same day). Not yet checked: the pad LEDs in that case.
 
@@ -182,7 +192,7 @@ djay's screen ignored the `padMode*` rows. The bridge now also sends each mode p
 
 Controller pad tool (▦), 2026-12-04: a hardware-layered `padConfiguration` modelled on the factory DDJ-FLX4 (4 pages, one per MX2 pad mode) loaded in djay 6.0.1 but did not show the controller pad tab; djay seems to need a native controller class for it. The trial was removed from the builder.
 
-## djay options on `main` build (unreleased)
+## djay options on `main` build (released in 0.9.3)
 
 Checked on 2026-12-04 with Companion 0.9.2 built from `feature/djay-options` (PR #22, merged), 437-row mappings, MX2 in Native mode:
 - macOS, djay 6.0.1: after Install in Companion and a djay restart, Shift + Play and Pad mode for Stems can be switched on. With Sampler, PATTERN shows djay's Stems panel, the four pads mute the four stems and SHIFT + PLAY starts the deck. With Loop Roll, FLUX LOOP does the same on both decks. Bridge: no unmapped message, no error.

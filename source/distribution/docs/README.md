@@ -46,9 +46,24 @@ Stop the connection before unplugging the MX2. To update, quit Companion and run
 
 ## Controls and lights
 
-Read the [complete control guide](CONTROL-GUIDE.md). Both sides control their own decks. The four pad modes are HOTCUES, STEMS, PATTERN (djay samples), and FLUX LOOP. Pads use mode colors by default. [Hot Cue Sync](HOT-CUE-SYNC.md) is available in Native mode.
+Read the [complete control guide](CONTROL-GUIDE.md). Both sides control their own decks. The four pad modes are HOTCUES, STEMS, PATTERN (djay samples), and FLUX LOOP. Pads use mode colors by default. [Hot Cue Sync](HOT-CUE-SYNC.md) is available in Native mode. To let djay play the pads with its own pad modes, see [Who plays the pads](#who-plays-the-pads).
 
 For the mixer selector's **FX4**, disable the effect's **HOLD** option inside djay if you want momentary operation. Hold the channel's round FX ON button to apply the instant effect; release it to stop. The channel amount knob remains a filter in this adapted mode.
+
+## Who plays the pads
+
+Open **Pads** to choose who plays the eight pads on each deck.
+
+- **Companion** (default) plays four fixed banks: HOTCUES, STEMS, PATTERN and FLUX LOOP. It works in MIDI and Native mode. The [control guide](CONTROL-GUIDE.md#pad-banks) lists what each pad does.
+- **djay** plays its own eight pad modes, in its own colors. By default the MX2 mode buttons open Hot Cues, Neural Mix, Sampler and Bounce Loop, and with SHIFT Auto Loop, Instant FX, Looper and Slicer. djay's pad screen follows the MX2. This needs Native mode.
+
+With djay playing the pads:
+
+- **Traktor layout** makes Stems and Bounce Loop work as on the MX2 in Traktor. Stems pads 1–4 mute Drums, Bass, Other and Vocals. Hold pads 5–8 and turn LOOP MOVE to set that stem's volume.
+- Click a pad, or press it on the MX2, to see what it does. The pad editor changes what each pad does in each djay mode, and which mode each MX2 mode button opens, with and without SHIFT.
+- djay's **Shift + Play** and **Pad mode for Stems** settings work with the MX2.
+
+A change is only a preview until you click **Save**. Save asks whether to install the new djay mapping now or later. Until it is installed, Connection, Options and Help say that djay has an older mapping.
 
 ## If something does not work
 
@@ -83,15 +98,15 @@ Windows uses Microsoft Edge WebView2 Runtime for the new interface. Windows 11 i
 
 ## The Companion window
 
-The sidebar opens each page. **Connection** shows the controller, its mode and the bridge, and installs or removes the djay mappings. **Options** changes how the controls and lights behave. **Light show** picks and previews the idle patterns, **LED colors** edits each button's color, **Controls** is the interactive MX2 photo, **Bonus** holds Pad Memory, a game played on the pads, and **Help** covers setup and common problems. If the supplied mapping is already installed, **Install** does not create another copy. Select MX2 for djay inside djay and close its MIDI editor after setup.
+The sidebar opens each page. **Connection** shows the controller, its mode and the bridge, and installs or removes the djay mappings. **Options** changes how the controls and lights behave. **Light show** picks and previews the idle patterns, **LED colors** edits each button's color, **Pads** chooses who plays the pads, **Controls** is the interactive MX2 photo, **Pad Memory** is a game played on the pads, and **Help** covers setup and common problems. If the supplied mapping is already installed, **Install** does not create another copy. Select MX2 for djay inside djay and close its MIDI editor after setup.
 
 If the crossfader follows a jog, quit and reopen djay while Companion keeps the connection running. This happens when the MX2 for djay port appears while djay is already open, for example after starting the connection, reinstalling Companion or importing a mapping: djay then applies jog moves to its crossfader even though Companion sends no crossfader messages. Companion warns you when you start the connection with djay open. If it persists, check MIDI > Options > Crossfader Cutting Mode and turn off the direct Traktor MX2 MIDI connection.
 
 ## Companion updates
 
-With **Automatic updates** on (Options, on by default), Companion looks for the latest stable GitHub release once, when it opens. It does not check again while it stays open. Turn it off to check only with **Check for updates** in Options. The update window shows the installed version, the new version and the release notes. During a live connection, the update waits in the sidebar instead of opening the window.
+With **Automatic updates** on (Options, on by default), Companion looks for the latest stable GitHub release once, when it opens. It does not check again while it stays open. Turn it off to check only with **Check for updates** in Options. The update window shows the installed version, the new version and the major changes. During a live connection, the update waits in the sidebar instead of opening the window.
 
-On a Mac build with the signed update feed, **Install update** opens the macOS update window. Choose **Install and Relaunch** when the bridge is stopped. With **Automatic updates** on, the launch check also downloads the update in the background and installs it when you quit Companion. **Later** closes the update window and **View on GitHub** opens the official release page. Builds without the native updater check GitHub the same way and install from the release page.
+On a Mac build with the signed update feed, **Install update** opens the macOS update window. Choose **Install and Relaunch** when the bridge is stopped. With **Automatic updates** on, the launch check also downloads the update in the background and installs it when you quit Companion. **Later** closes the update window and **Details** opens every release note on the release page. The Mac updater starts with 0.9.3: install that version once from the DMG. On Windows, quit Companion and run the new installer from the release page.
 
 
 ## Native LED preview

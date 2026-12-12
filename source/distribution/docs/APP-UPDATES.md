@@ -28,7 +28,7 @@ ditto -c -k --norsrc --noextattr --keepParent \
   "$UPDATE_DIR/$UPDATE_NAME.zip"
 ```
 
-Write the complete release notes in `$UPDATE_DIR/$UPDATE_NAME.html`. Copy the previously published `appcast.xml` into the staging directory for subsequent releases to retain its entries. Generate the new entry and sign the feed with the production key.
+Write the complete release notes in `$UPDATE_DIR/$UPDATE_NAME.html`, converted from `distribution/release-notes/$VERSION.md`; the GitHub release text is that same Markdown file. Copy the previously published `appcast.xml` into the staging directory for subsequent releases to retain its entries. Generate the new entry and sign the feed with the production key.
 
 ```sh
 "$SPARKLE_DIR/bin/generate_appcast" --account mx2-companion \
@@ -54,6 +54,8 @@ The **Release** workflow builds the Mac and Windows packages from the same commi
 1. Once: in the repository settings, add the variable `SPARKLE_PUBLIC_KEY` (output of `generate_keys --account mx2-companion -p`) and, under Environments, give the `release` environment yourself as required reviewer.
 2. Set `VERSION` in `distribution/build_desktop.py` and write `distribution/release-notes/<version>.md` from `TEMPLATE.md`. The workflow refuses to build without its five sections: Major changes, Minor changes, Tested on hardware, Tested without hardware, Experimental. The Windows build skips the MIDI port self-test there (GitHub's machines lack Windows MIDI Services): check it on a Windows 11 25H2 PC.
 3. Run it: `gh workflow run release.yml -f version=<version> -f build_number=<build number>`.
-4. Download the draft's files, check them on the MX2, sign the appcast locally with `generate_appcast` as above, then publish the draft.
+4. Download the draft's files, check them against `SHA256SUMS.txt` and `gh attestation verify`, then test them on the MX2.
+5. Sign the appcast locally with `generate_appcast` as above, from the draft's Sparkle ZIP. The feed signs those exact bytes: if you rebuild the draft, delete the old draft first and sign again.
+6. Publish the draft, check that the Sparkle ZIP downloads, then merge `docs/appcast.xml` into `main`. The Pages workflow publishes it; compare the live feed with the signed file.
 
 Anyone can check a download with `gh attestation verify <file> --repo Jean-Ceyrien/mx2-companion`.

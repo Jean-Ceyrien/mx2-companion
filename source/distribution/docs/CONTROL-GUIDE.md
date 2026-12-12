@@ -57,6 +57,8 @@ Button 1 inverts each slot's existing state. If some slots start on and others o
 
 Pads are numbered across the top row **1–4**, then across the bottom row **5–8**. Each deck has its own bank selection. Press HOTCUES, STEMS, PATTERN, or FLUX LOOP to choose a bank.
 
+The table shows the banks Companion plays, the default. If you let djay play the pads on the **Pads** page, the pads follow djay's own pad modes instead: see [Who plays the pads](README.md#who-plays-the-pads).
+
 | Bank | Pads 1–4 | Pads 5–8 | With SHIFT |
 |---|---|---|---|
 | HOTCUES | Set/jump to cues 1–4 | Set/jump to cues 5–8 | Delete the corresponding cue |

@@ -8,3 +8,7 @@ updates:
     directory: /source/distribution
     schedule:
       interval: weekly
+    groups:
+      # PyObjC packages require matching versions of each other.
+      pyobjc:
+        patterns: ['pyobjc*']

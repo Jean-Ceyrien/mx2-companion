@@ -38,7 +38,7 @@ jobs:
             || { echo "::error::Set VERSION = '$VERSION' in source/distribution/build_desktop.py"; exit 1; }
           notes="source/distribution/release-notes/$VERSION.md"
           [ -f "$notes" ] || { echo "::error::Write $notes from TEMPLATE.md"; exit 1; }
-          for heading in '## Tested on hardware' '## Tested without hardware' '## Experimental'; do
+          for heading in '## Major changes' '## Minor changes' '## Tested on hardware' '## Tested without hardware' '## Experimental'; do
             grep -qxF "$heading" "$notes" || { echo "::error::$notes needs the section: $heading"; exit 1; }
           done
           ! git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null || { echo "::error::Tag v$VERSION already exists"; exit 1; }

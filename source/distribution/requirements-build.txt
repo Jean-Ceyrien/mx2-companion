@@ -1,5 +1,5 @@
 pyinstaller==6.22.0
-pywebview==6.1
+pywebview==6.2.1
 Pillow==13.0.0
 pip==26.3
 setuptools==84.2.1

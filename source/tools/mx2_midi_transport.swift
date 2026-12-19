@@ -109,7 +109,8 @@ private final class Transport {
             guard check(status, "create_input_port") else { dispose(); return false }
             status = MIDIOutputPortCreate(client, "MX2 hardware output" as CFString, &output)
             guard check(status, "create_output_port") else { dispose(); return false }
-            guard refreshHardware() else { dispose(); return false }
+            // No MX2 yet (unplugged or in Native mode): keep the virtual port and wait; hotplug connects it.
+            refreshHardware()
             status = MIDISourceCreate(client, virtualName as CFString, &virtualSource)
             guard check(status, "create_virtual_source") else { dispose(); return false }
             status = MIDIDestinationCreateWithBlock(client, virtualName as CFString, &virtualDestination) { [weak self] packets, _ in

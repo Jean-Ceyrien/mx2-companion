@@ -183,17 +183,20 @@ function renderPads() {
 const stemHold = (engine, pad) => engine === 'traktor' && padView.mode === 'neural_mix' && padView.layer === 'normal' && pad >= 4;
 
 async function pollPads() {
-  if (page !== 'pads' || document.hidden || !api()) return;
-  padLive = await api().get_pad_live();
-  const touch = padLive?.touch;
-  if (touch && lastTouch && touch[3] !== lastTouch[3]) {  // A new press on the controller: follow it.
-    const [deck, pad, shift] = touch;
-    Object.assign(padView, {deck, pad, layer: shift ? 'shift' : 'normal'});
-    const mode = liveMode(deck);
-    if (mode !== null && mode !== undefined) padView.mode = mode;
-  }
-  lastTouch = touch || lastTouch;
-  renderPads();
+  if (page !== 'pads' || document.hidden || !api() || pollPads.busy) return;
+  pollPads.busy = true;  // A slow answer must not stack calls every 120 ms.
+  try {
+    padLive = await api().get_pad_live();
+    const touch = padLive?.touch;
+    if (touch && lastTouch && touch[3] !== lastTouch[3]) {  // A new press on the controller: follow it.
+      const [deck, pad, shift] = touch;
+      Object.assign(padView, {deck, pad, layer: shift ? 'shift' : 'normal'});
+      const mode = liveMode(deck);
+      if (mode !== null && mode !== undefined) padView.mode = mode;
+    }
+    lastTouch = touch || lastTouch;
+    renderPads();
+  } catch {} finally { pollPads.busy = false; }  // The next tick retries, as poll() does.
 }
 setInterval(pollPads, 120);
 

@@ -18,7 +18,7 @@ These tables describe the default assignments. Companion options can change the 
 | TT / JOG mode buttons | Select touch-scratch mode / jog mode | Same |
 | Jog wheel | In TT mode, touch to scratch/hold; release resumes normal playback. Rotation without scratch touch moves/nudges the deck | Seek through the track |
 | TEMPO fader | Change tempo | Same |
-| BROWSE rotation | Select tracks | Select library sources |
+| BROWSE rotation | Select tracks | Select library sources; during a preview, move through the track |
 | BROWSE press | Load selected track onto this deck | Go back in the library |
 | Favorite/library queue button | Focus queue | Focus sources |
 | Preparation/add-to-list button | Mark selected songs | Unmark selected songs |

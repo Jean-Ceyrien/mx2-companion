@@ -214,11 +214,16 @@ class RoutingTests(unittest.TestCase):
         self.input(1, 12)
         self.assertEqual(self.virtual(self.input(1, 16, 61, 0xb0)), [[0xb3, 16, 67]])
         self.assertEqual(self.virtual(self.input(0, 17, 65, 0xb0)), [[0xb0, 17, 65]])  # MOVE is unchanged
-        # Club library buttons: SHIFT + BROWSE moves through the preview, never inverted, on both decks.
+        # SHIFT + BROWSE moves through a running preview, else through the sources.
+        self.router.feedback(0x91, [6, 127])
+        self.assertEqual(self.virtual(self.input(1, 16, 65, 0xb0)), [[0xb3, 22, 63]])
+        self.router.feedback(0x91, [6, 0])
+        self.assertEqual(self.virtual(self.input(1, 16, 65, 0xb0)), [[0xb3, 16, 63]])
+        # Club library buttons: always the preview, right = forward whatever the BROWSE option.
         self.router.apply_options({'browse_direction': 'inverted', 'library_buttons': 'swapped'})
         self.input(0, 12)
-        self.assertEqual(self.virtual(self.input(0, 16, 65, 0xb0)), [[0xb2, 22, 65]])
-        self.assertEqual(self.virtual(self.input(1, 16, 63, 0xb0)), [[0xb3, 22, 63]])
+        self.assertEqual(self.virtual(self.input(0, 16, 65, 0xb0)), [[0xb2, 22, 63]])
+        self.assertEqual(self.virtual(self.input(1, 16, 63, 0xb0)), [[0xb3, 22, 65]])
 
     def test_interactive_show_controls_stay_local_while_the_show_is_playing(self):
         self.router.native = True

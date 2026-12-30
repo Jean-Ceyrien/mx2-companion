@@ -35,6 +35,7 @@ DJAY_BUTTON_NAMES = {16: 'hotcue', 17: 'stems', 18: 'pattern', 19: 'flux_loop'} 
 # djay has no sampler or looper tool for a controller.
 DJAY_MODE_TOOLS = (56, 59, 58, None, 59, 59, 57, None)
 DJAY_MODE_ACTIVE = 0x5c  # djay lights the active mode note with 0x5c, the others with 0x70.
+PREVIEW = 6  # Deck note: djay's library preview on/off, and its state.
 PREVIEW_SKIP = 22  # Deck+SHIFT CC: move through the previewed track.
 LOOP_END = 21  # Deck CC: jog turns that move the end of the active loop.
 MAGIC_CUES = 60  # Deck note: djay's Magic Cue Points on/off, and its state.
@@ -375,8 +376,10 @@ class Router:
                 # scratchingMove made djay freeze when switching from scratch to jog.
                 dest_number = 20
             if not note and number == 16:
-                if self.library_swapped and self.shift[d]:  # The push already switches to the sources.
+                # Club buttons: the push already switches to the sources. Otherwise only while djay previews.
+                if self.shift[d] and (self.library_swapped or self.feedback_cache.get((d, PREVIEW), 0)):
                     dest_number = PREVIEW_SKIP
+                    value = 128 - value  # djay moves back on 65; right must go forward (seen on the MX2).
                 elif self.browse_inverted:
                     value = 128 - value
             if note and number in LIBRARY and (self.library_swapped or (number == 30 and self.shift[d])):  # SHIFT + push: back.
@@ -481,6 +484,8 @@ class Router:
         if ch in (0, 1):
             if number == MAGIC_CUES:
                 return self.refresh_modes()
+            if number == PREVIEW and self.library_swapped:
+                number = 7  # VIEW is the preview button there.
             if number == 32 and not value and self.loop_jog[ch]:  # The loop ended: the jog plays the deck again.
                 self.loop_jog[ch] = False
                 return self.led(ch, 32, 0) + self.refresh_modes()

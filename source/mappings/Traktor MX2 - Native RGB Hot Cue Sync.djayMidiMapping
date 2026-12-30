@@ -198,6 +198,13 @@
 			<integer>6</integer>
 			<key>midiMessageType</key>
 			<integer>1</integer>
+			<key>output</key>
+			<dict>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>
@@ -3633,6 +3640,13 @@
 			<integer>6</integer>
 			<key>midiMessageType</key>
 			<integer>1</integer>
+			<key>output</key>
+			<dict>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
 		</dict>
 		<dict>
 			<key>keyPath</key>

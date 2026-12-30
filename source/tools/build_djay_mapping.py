@@ -87,7 +87,7 @@ def build():
                 add(channel, note, deck+'.'+action, hold=action=='censor')
             add(channel, 4, 'musicLibrary.focusSources' if shift else 'musicLibrary.focusQueue', feedback=False)
             add(channel, 5, 'musicLibrary.unmarkSelectedSongs' if shift else 'musicLibrary.markSelectedSongs', feedback=False)
-            add(channel, 6, 'musicLibrary.togglePreview', feedback=False)
+            add(channel, 6, 'musicLibrary.togglePreview', feedback=not shift)
             add(channel, 7, 'musicLibrary.toggleLibraryVisible', feedback=False)
             add(channel, 30, f'musicLibrary.load{side + 1}NoInstantDouble' if shift else f'musicLibrary.load{side + 1}', feedback=False)
             # Swapped library buttons option (idea by cslacks, issue 3): the bridge sends these here.

@@ -593,7 +593,7 @@
       "category": "Library",
       "gesture": "Rotate",
       "normal": "Select tracks in the library",
-      "shift": "Select library sources",
+      "shift": "Select library sources; during a preview, move through the track",
       "notes": "",
       "position": {
         "x": 480,
@@ -1454,7 +1454,7 @@
       "category": "Library",
       "gesture": "Rotate",
       "normal": "Select tracks in the library",
-      "shift": "Select library sources",
+      "shift": "Select library sources; during a preview, move through the track",
       "notes": "",
       "position": {
         "x": 1044,

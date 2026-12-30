@@ -100,7 +100,7 @@ Find a track and load it onto the deck you are working on.
 
 | Control | Normal action | Hold same-side SHIFT |
 | --- | --- | --- |
-| BROWSE · turn | Move through tracks. | Move through library sources. |
+| BROWSE · turn | Move through tracks. | Move through library sources, or through the track during a preview. |
 | BROWSE · press | Load the selected track onto this deck. | Go back in the library. |
 | FAV | Focus the library queue. | Focus library sources. |
 | Star / preparation | Mark selected songs. | Unmark selected songs. |
@@ -177,7 +177,7 @@ The original integration was tested on macOS with djay Pro 5.6.9. Hot Cue color 
 | Stems layout | Deck FX buttons 1–4 toggle drums, bass, melody and vocals; their knobs set stem levels. Same-side SHIFT keeps the effects. |
 | Neural Mix EQ | With Stems layout, the FX knobs adjust the mixer's stem EQ instead of the Neural Mix volume sliders. |
 | SHIFT + FX knobs set dry/wet | With same-side SHIFT, knobs 2–4 set the individual FX1–3 wet/dry levels, also with Stems layout. |
-| Club library buttons | BROWSE push switches panels, the play-arrow button loads the track, VIEW previews it, SHIFT + BROWSE turn moves through the preview. |
+| Club library buttons | Off: as printed on the MX2. On: BROWSE push switches panels, the play-arrow button loads the track, VIEW previews it, SHIFT + BROWSE turn moves through the preview. |
 | Invert BROWSE | Reverses the direction BROWSE scrolls the library. |
 | Light show | Plays a pattern when the MX2 is idle (1 minute to 1 hour) or with either deck's SHIFT + MIC. With Interactive, jogs, pads, FX and CUE play with the show; other controls end it. |
 | Dimmed LEDs and LED color scheme | Dimmed LEDs lowers the brightness. The scheme sets fixed colors: Classic, Colorful or Traktor. Edit single buttons on the LED colors page. |

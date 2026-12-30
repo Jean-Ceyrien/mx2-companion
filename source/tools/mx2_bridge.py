@@ -75,6 +75,7 @@ class Router:
         self.fx_kill_held = set()
         self.shift_wetdry = False  # Option: SHIFT + FX knobs 2-4 set each FX's own wet/dry.
         self.browse_inverted = False  # Option: turn BROWSE the other way.
+        self.preview_speed = 1  # Option: preview steps per SHIFT + BROWSE click.
         self.last_fx = [[41], [41]]  # Per strip: the FX slots last on together (notes 41-43), for mixer FX4 + ON.
         self.library_swapped = False  # Option: knob push = panels, ▶ = load, VIEW = preview.
         self.held = {}  # physical address -> virtual address at press (release cannot drift)
@@ -152,6 +153,7 @@ class Router:
         self.fixed_eq = options.get('mixer_eq') == 'fixed'
         self.library_swapped = options.get('library_buttons') == 'swapped'
         self.browse_inverted = options.get('browse_direction') == 'inverted'
+        self.preview_speed = options.get('preview_speed', 1)
         djay_pads = self.native and options.get('pad_engine', 'companion') != 'companion'
         self.stem_hold = djay_pads and options.get('pad_engine') == 'traktor'
         for number, name in DJAY_BUTTON_NAMES.items():
@@ -384,9 +386,9 @@ class Router:
                     self.favorite[d] = False
                     dest_channel = d + 2  # Sources.
                 elif self.shift[d]:  # Always: djay doesn't tell whether a preview is playing.
-                    dest_number = PREVIEW_SKIP
-                    value = 128 - value  # djay moves back on 65; right must go forward (seen on the MX2).
-                if self.browse_inverted and dest_number == 16:
+                    # djay moves back on 65; right must go forward (seen on the MX2).
+                    return [('virtual', [0xb0 | (d + 2), PREVIEW_SKIP, 128 - value])] * self.preview_speed
+                if self.browse_inverted:
                     value = 128 - value
             if note and number in LIBRARY and (self.library_swapped or (number == 30 and self.shift[d])):  # SHIFT + push: back.
                 dest_number = LIBRARY[number]

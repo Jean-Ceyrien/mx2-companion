@@ -250,6 +250,7 @@ Not yet checked: MIDI mode, where the number of jog ticks per turn is not measur
 - Pickup: a channel Amount function that the knob isn't moving locks again, so using SHIFT no longer makes the other one jump.
 - **Invert BROWSE** option. SHIFT + BROWSE push goes back in the library (`libraryBack`) instead of loading without instant double, which stays on SHIFT + preview with Club library buttons.
 - SHIFT + BROWSE turn moves through the previewed track (`skipPreviewRotary`, 2 new rows; none of djay's own mappings uses this target). Checked by the user on the MX2 on 2026-12-30: it worked but ran backwards; right is now forward. djay's `togglePreview` feedback only echoes the button (127 on press, 0 on release), so it can't tell whether a preview is playing: the gesture no longer depends on it.
-- Library sources moved from SHIFT + BROWSE to FAV held + BROWSE. A FAV tap still focuses the queue, now on release.
+- **Preview speed** option (×1–×10) repeats that step for each click.
+- Library sources moved from SHIFT + BROWSE to FAV held + BROWSE (confirmed by the user on the MX2 on 2026-12-30). A FAV tap still focuses the queue, now on release.
 
 Covered by software tests on 2026-12-30. The other targets are ones djay's own mappings use. Not yet checked in djay or with the MX2.

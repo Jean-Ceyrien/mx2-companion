@@ -436,6 +436,9 @@ kbd{margin-left:auto;font:600 11px Manrope,sans-serif;color:var(--faint)}
 .option small{display:block;margin-top:2px;max-width:58ch;color:var(--muted);font-size:12px;line-height:1.45}
 .option input{position:absolute;opacity:0;pointer-events:none}
 .option select{flex:none}
+.option-range{flex:none;display:flex;align-items:center;gap:var(--s2)}
+.option-range input{position:static;opacity:1;pointer-events:auto;width:140px;accent-color:var(--accent)}
+.option-range output{width:28px;text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
 .option-go{flex:none;color:var(--accent-text);font-size:12px;font-weight:700}
 .option-link:hover{background:var(--hover)}
 div.option{cursor:default}

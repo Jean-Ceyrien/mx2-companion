@@ -717,7 +717,9 @@ function render(state) {
   document.querySelectorAll('input[data-option]').forEach(input => {
     const value = input.name === 'jog_ring' && typeof state.side_meter === 'boolean'
       ? (state.side_meter ? 'meter' : 'status') : state.options?.[input.name];
-    if (value !== undefined) input.checked = String(value) === input.dataset.on;
+    if (input.type === 'range') {
+      if (value !== undefined && !input.matches(':active')) { input.value = value; input.oninput(); }
+    } else if (value !== undefined) input.checked = String(value) === input.dataset.on;
     if (input.name === 'pad_engine') input.disabled = !state.hotcue_sync_available;
   });
   renderBlocked(state, native);
@@ -1022,6 +1024,7 @@ function renderBlocked(state, native) {
 /* Options page rail: what differs from the defaults, each with its own reset. */
 function optionText(control, value) {
   if (control.type === 'checkbox') return String(value) === control.dataset.on ? 'On' : 'Off';
+  if (control.type === 'range') return '×' + value;
   return [...control.options].find(o => o.value === String(value))?.textContent || String(value);
 }
 function renderChanged(state) {
@@ -1181,8 +1184,10 @@ document.querySelectorAll('input[name="connection-mode"]').forEach(input => {
   };
 });
 document.querySelectorAll('input[data-option]').forEach(input => {
+  const range = input.type === 'range';
+  if (range) input.oninput = () => { input.nextElementSibling.textContent = '×' + input.value; };
   input.onchange = async () => {
-    const raw = input.checked ? input.dataset.on : input.dataset.off;
+    const raw = range ? input.value : input.checked ? input.dataset.on : input.dataset.off;
     const result = await call('set_option', input.name, /^\d+$/.test(raw) ? Number(raw) : raw);
     if (!result?.ok && lastState) render(lastState);
   };

@@ -179,6 +179,7 @@ The original integration was tested on macOS with djay Pro 5.6.9. Hot Cue color 
 | SHIFT + FX knobs set dry/wet | With same-side SHIFT, knobs 2–4 set the individual FX1–3 wet/dry levels, also with Stems layout. |
 | Club library buttons | Off: as printed on the MX2. On: BROWSE push switches panels, the play-arrow button loads the track, VIEW previews it. |
 | Invert BROWSE | Reverses the direction BROWSE scrolls the library. |
+| Preview speed | How far each click of SHIFT + BROWSE moves through the previewed track. |
 | Light show | Plays a pattern when the MX2 is idle (1 minute to 1 hour) or with either deck's SHIFT + MIC. With Interactive, jogs, pads, FX and CUE play with the show; other controls end it. |
 | Dimmed LEDs and LED color scheme | Dimmed LEDs lowers the brightness. The scheme sets fixed colors: Classic, Colorful or Traktor. Edit single buttons on the LED colors page. |
 | Level meter on the side lights | The inner side lights show the deck level. The corner lights keep the loop and end-of-track indications. |

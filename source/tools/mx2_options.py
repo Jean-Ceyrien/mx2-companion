@@ -45,6 +45,7 @@ CHOICES = {
     'shift_knobs': ('parameters', 'wetdry'),
     'library_buttons': ('standard', 'swapped'),
     'browse_direction': ('standard', 'inverted'),
+    'preview_speed': tuple(range(1, 11)),  # djay steps per SHIFT + BROWSE click.
     'idle_show': ('off', 'on'),
     'interactive_show': ('off', 'on'),
     'undercarriage_controls': ('off', 'on'),

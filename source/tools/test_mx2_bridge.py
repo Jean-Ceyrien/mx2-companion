@@ -227,7 +227,9 @@ class RoutingTests(unittest.TestCase):
                 self.assertEqual(self.virtual(self.input(deck, 16, 65, 0xb0)), [[0xb0 + deck, 16, 63]])
                 self.input(deck, 4)
                 self.assertEqual(self.virtual(self.input(deck, 4, 0)), [[0x90 + deck, 4, 127], [0x80 + deck, 4, 0]])
+        self.router.apply_options({'preview_speed': 3})
         self.input(0, 12)
+        self.assertEqual(self.virtual(self.input(0, 16, 65, 0xb0)), [[0xb2, 22, 63]] * 3)
         self.assertEqual(self.virtual(self.input(0, 4)), [[0x92, 4, 127]])  # SHIFT + FAVORITE is unchanged
         self.input(0, 12, 0)
         self.assertEqual(self.virtual(self.input(0, 4, 0)), [[0x82, 4, 0]])

@@ -4,7 +4,7 @@ Use a Native Instruments Traktor MX2 with djay through the companion bridge and 
 
 The mapping contains **451 action rows**, plus four dedicated meter/end-warning outputs. That count includes SHIFT actions and intentional effect macros; it is not a count of hardware buttons. A mapping file alone cannot provide this integration: keep the bridge running while you use djay.
 
-The native integration has been physically tested with an MX2 on macOS with djay 5.6.9, and on Windows 11 with djay Pro for Windows; see [Validation and limitations](VALIDATION.md). This is a community integration, not an official Native Instruments or Algoriddim product.
+The native integration has been physically tested with an MX2 on macOS with djay 5.6.9 and 6, and on Windows 11 with djay Pro for Windows; see [Validation and limitations](VALIDATION.md). This is a community integration, not an official Native Instruments or Algoriddim product.
 
 ## First setup on Mac
 
@@ -36,7 +36,7 @@ At the MIX end of CUE MIX, the headphones play the main output. In the middle th
 
 Companion for Windows needs **Windows 11 25H2 or later** (64-bit). It creates the **MX2 for djay** MIDI port itself with the Windows MIDI loopback, so loopMIDI and other virtual MIDI drivers are not needed.
 
-1. Run **MX2-Companion-0.9.3-Windows-amd64-Setup.exe**. It installs Companion for your user account, without administrator rights. The installer is not code-signed: if SmartScreen appears, choose **More info**, then **Run anyway**.
+1. Run **MX2-Companion-0.9.4-Windows-amd64-Setup.exe**. It installs Companion for your user account, without administrator rights. The installer is not code-signed: if SmartScreen appears, choose **More info**, then **Run anyway**.
 2. Connect the MX2 by USB and put it in Native mode (press both SHIFT buttons together once if Companion asks). Windows always uses Native mode.
 3. Open **MX2 Companion** and click **Start connection**.
 4. Next to **djay mapping**, click **Install** and confirm the import in djay. Then quit and reopen djay while the connection keeps running, and select **MX2 for djay** with **Traktor MX2 - Windows RGB** (or **Windows RGB Hot Cue Sync** with Hot Cue color sync).
@@ -65,6 +65,17 @@ With djay playing the pads:
 
 A change is only a preview until you click **Save**. Save asks whether to install the new djay mapping now or later. Until it is installed, Connection, Options and Help say that djay has an older mapping.
 
+## Browse and preview
+
+- Turn **BROWSE** to pick a track, press it to load. **SHIFT + press** goes back in the library.
+- **Hold FAV and turn BROWSE** to move through library sources. A tap on FAV focuses the queue.
+- Start a preview, then turn **SHIFT + BROWSE** to move through it. **Options → Controls → Preview jump** sets each click: 20 to 200 seconds, or by song part at the far left. It applies right away.
+- **Invert BROWSE** reverses the scroll direction of the library.
+
+## Resize a loop with the jog
+
+With a loop on, press **SHIFT + MOVE**, then turn the jog: forward lengthens the loop, backward shortens it. TT and JOG both light while the jog does this. Press MOVE again to keep the new length.
+
 ## If something does not work
 
 | Symptom | Check |
@@ -86,11 +97,11 @@ Share the release archive with its companion app, mappings, and these guides tog
 
 Build the Windows package inside Windows, not in a shared Mac folder. Install Python 3.12 (64-bit) with Tcl/Tk and the Python launcher, and the .NET 10 SDK, then run `distribution/BUILD-WINDOWS.ps1` from PowerShell. The installer is written to `release`.
 
-## Live device status and the interactive cheat sheet
+## Live device status and the Controls page
 
 The guided desktop interface starts a passive monitor when the app opens and keeps it active even if the bridge is stopped. USB presence and actual incoming reports determine the status. Native/MIDI mode is confirmed only from positive live input; if evidence becomes stale, move a control to confirm the current mode. No firmware command changes modes. Press both physical SHIFT buttons together once when instructed.
 
-Choose Cheat sheet from the navigation or press Command-K (Mac) / Ctrl-K (Windows). Click a controller hotspot, choose a pad bank, or enable the SHIFT layer. The offline sheet also lives in the release folder under Cheat sheet/cheatsheet.html and can be opened separately at any time.
+Choose **Controls** in the sidebar or press Command-K (Mac) / Ctrl-K (Windows). Click a control on the photo, search for it, or switch to the SHIFT layer. An offline sheet also lives in the release folder under Cheat sheet/cheatsheet.html and can be opened separately at any time.
 
 Companion supports djay Pro only. The **Stop & quit** action shows progress while stopping its bridge, then closes Companion. It does not close djay Pro.
 

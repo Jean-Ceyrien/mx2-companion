@@ -132,6 +132,12 @@ Built by the GitHub Actions Release workflow from one commit, with hash-checked 
 
 Not yet checked: the Traktor layout's stem volume (hold a Stems pad and turn LOOP MOVE) with a controller, the new pages on a physical Windows PC, and a Mac update installed by Companion itself, which needs the next release.
 
+## Companion 0.9.4
+
+With an MX2 in Native mode, macOS and djay Pro 6.0.3, on 2026-12-30: Magic Cues on SHIFT + mode button with djay's pads, loop resizing with the jog, moving through a preview with SHIFT + BROWSE (in seconds), and library sources on FAV held + BROWSE.
+
+Tested in software only: the Effects pad mode, the corrected mixer FX4 + ON, previous effect, Invert BROWSE, back in the library, preview jump by song part, and djay's INSTANT / MANUAL tabs. Nothing new in 0.9.4 has been checked on Windows or in MIDI mode. Details are in the 0.9.4 sections below.
+
 ## Recheck a shared release
 
 On a recipient's machine, start with paused tracks and a moderate volume. Check PLAY/CUE on A/B, scratch touch/release, headphone preview, and one held loop per deck before a longer session. Check reconnect and restart recovery. Report the app version, operating system, djay version, selected mapping and port names, plus the exact control/gesture and observed result. Share diagnostics only after reviewing them; personal session logs are not part of the distribution archive.
@@ -200,7 +206,7 @@ Checked on 2026-12-04 with Companion 0.9.2 built from `feature/djay-options` (PR
 - Pad LEDs in both stems-replacement modes: confirmed correct by the user.
 - Needle Search alignment stays greyed out and is out of scope: the MX2 has no touch strip. Controller stem order also stays greyed out.
 
-## djay pad modes (unreleased, `research/djay-software-pads`)
+## djay pad modes (released in 0.9.3)
 
 Checked on 2026-12-04 on macOS, djay 6.0.1, MX2 in Native mode, both decks, Options › Controls › djay pad modes (497-row mapping, `ReloopBuddy` class):
 - HOTCUE: Hot Cues / SHIFT Auto Loop. STEMS: Neural Mix / SHIFT Instant FX. PATTERN: Sampler / SHIFT Looper. FLUX LOOP: Bounce Loop / SHIFT Slicer. Each deck keeps its own mode; pad colors and mode LEDs follow djay.
@@ -209,7 +215,7 @@ Checked on 2026-12-04 on macOS, djay 6.0.1, MX2 in Native mode, both decks, Opti
 - djay has no controller tab for the sampler or looper, so its screen only follows the other modes.
 - Not yet checked: Windows.
 
-## Pad presets: Companion, Traktor, djay Pro (unreleased, `feature/traktor-preset`)
+## Pad presets: Companion, Traktor, djay Pro (released in 0.9.3)
 
 Pads page › Preset. Companion keeps the bridge's pad banks. Traktor and djay Pro both use djay's pad modes (505-row mapping); each keeps its own pad edits in `pad-layout.json`. Traktor follows Traktor's MX2 pad mapping (`MX2Deck.qml`, `MX2Stems.qml`):
 
@@ -219,7 +225,7 @@ Pads page › Preset. Companion keeps the bridge's pad banks. Traktor and djay P
 
 Not yet checked with the MX2.
 
-## Magic Cues on SHIFT + HOTCUES (unreleased, `experimental`)
+## Magic Cues on SHIFT + HOTCUES (0.9.4)
 
 Deck note 60 (`toggleMagicCuePoints`) turns djay 6's Magic Cue Points on or off and reports their state. Companion's banks: always SHIFT + HOTCUES. djay's pad modes: a choice for any SHIFT + mode button on the Pads page, off by default (SHIFT + HOTCUES keeps Auto Loop).
 
@@ -229,7 +235,7 @@ Confirmed by the user on the MX2 the same day (Native mode, macOS, djay 6.0.3). 
 
 Not yet checked: Companion's banks on this version (the same command answered on the Hot Cue Sync mapping with djay 6.0.2, see [phase 0](PHASE0-RESULTATS.md)); Windows.
 
-## Loop adjust with the jog (unreleased, `experimental`)
+## Loop adjust with the jog (0.9.4)
 
 With a loop on, SHIFT + MOVE push sends the deck's jog to deck CC 21 (`loopOutPointMoveRotary`) until MOVE is pushed again, TT or JOG is pressed, or djay reports that the loop ended (note 32). Without a loop, SHIFT + MOVE push stays loop in/out.
 
@@ -243,7 +249,7 @@ Confirmed by the user on the MX2 the same day, jog speed included (Native mode, 
 
 Not yet checked: MIDI mode, where the number of jog ticks per turn is not measured; Windows.
 
-## Mixer FX4, effect stepping and library changes (unreleased, `experimental`)
+## Mixer FX4, effect stepping and library changes (0.9.4)
 
 - With Neural Mix EQ on, mixer FX4 drives FX1–3 together: Amount sends each Wet/Dry (SHIFT: each parameter) through that effect's own pickup; ON turns all three on, or off when all are on (it first brought back only the last ones on: the user's log on the MX2 showed FX3 alone toggling, 2026-12-30). Without that option FX4 stays instant FX4 and filter.
 - SHIFT + mixer FX1–3 loads the slot's next effect (`fxNSelectNext`), SHIFT + channel FX ON the previous one (`fxNSelectPrev`, 6 new rows).

@@ -56,6 +56,6 @@ The **Release** workflow builds the Mac and Windows packages from the same commi
 3. Run it: `gh workflow run release.yml -f version=<version> -f build_number=<build number>`.
 4. Download the draft's files, check them against `SHA256SUMS.txt` and `gh attestation verify`, then test them on the MX2.
 5. Sign the appcast locally with `generate_appcast` as above, from the draft's Sparkle ZIP. The feed signs those exact bytes: if you rebuild the draft, delete the old draft first and sign again.
-6. Publish the draft, check that the Sparkle ZIP downloads, then merge `docs/appcast.xml` into `main`. The Pages workflow publishes it; compare the live feed with the signed file.
+6. Publish the draft, check that the Sparkle ZIP downloads, then merge the website changes (its download links need the published files) and merge `docs/appcast.xml` into `main`. The Pages workflow publishes it; compare the live feed with the signed file.
 
 Anyone can check a download with `gh attestation verify <file> --repo Jean-Ceyrien/mx2-companion`.

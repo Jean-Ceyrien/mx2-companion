@@ -2,7 +2,7 @@
 
 Choose Native with the supplied Native RGB mapping or MIDI with the original Visual Complete mapping in Companion. Left controls operate deck A; right controls operate deck B. SHIFT means **hold only the SHIFT button on that side**. Do not press both SHIFT buttons together during a session: that switches the hardware between native and MIDI mode.
 
-These tables describe the default assignments. Companion options can change the controls listed below. They do not imply that every secondary combination has been physically tested. Companion mappings have 451 action rows. The standalone Classic MIDI package has 293. See [Validation](VALIDATION.md) distinguishes tested behavior from remaining checks.
+These tables describe the default assignments. Companion options can change the controls listed below. They do not imply that every secondary combination has been physically tested. Companion mappings have 451 action rows. The standalone Classic MIDI package has 293. [Validation](VALIDATION.md) separates tested behavior from remaining checks.
 
 ## Playback, jogs, and library
 
@@ -73,6 +73,18 @@ The table shows the banks Companion plays, the default. If you let djay play the
 STEMS addresses djay's four-track Neural Mix channels in order **4, 3, 2, 1** from left to right. The audible parts depend on djay's selected separation layout; use its panel to identify each part. Solo is a toggle: press again to restore the other parts. The normal EQ knobs keep their EQ functions.
 
 PATTERN is an adaptation to djay's sampler, not a recreation of Traktor's step sequencer. A sampler slot must contain a sound. Playback follows djay's sample hold setting. SHIFT + HOTCUE deletes a cue, so use a test track when learning that gesture.
+
+### Effects, a ninth mode with djay's pads
+
+When djay plays the pads, you can give any mode button the **Effects** mode on the Pads page.
+
+| Pads | Normal | With SHIFT |
+|---|---|---|
+| 1–4 | Echo Out, Brake, Backspin, Instant FX stay on | Same |
+| 5–6, held | Vocals roll: 1/2, 1/4 beat | 1/8, 1/16 beat |
+| 7–8, held | Drums roll: 1/2, 1/4 beat | 1/8, 1/16 beat |
+
+SHIFT + a mode button can also turn djay's Magic Cues on or off instead of opening a mode.
 
 ## Mixer and channel FX
 

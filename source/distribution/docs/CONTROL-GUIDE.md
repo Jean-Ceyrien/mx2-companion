@@ -96,7 +96,7 @@ The global **FILTER / FX1 / FX2 / FX3 / FX4** selector determines what each chan
 | FX2 | FX2 Wet/Dry | Toggle FX2 |
 | FX3 | FX3 Wet/Dry | Toggle FX3 |
 | FX4 | Filter fallback | Instant FX4, following djay's HOLD setting |
-| FX4 with Neural Mix EQ on | FX1–3 Wet/Dry together; with the deck's SHIFT, their parameters together | Turn the active effects off, or the last ones back on |
+| FX4 with Neural Mix EQ on | FX1–3 Wet/Dry together; with the deck's SHIFT, their parameters together | Turn all three effects on, or off when all are on |
 
 **Change effect:** hold a deck's SHIFT and press the central FX1, FX2 or FX3 to load that slot's next effect on that deck. SHIFT + the channel FX ON button goes back to the previous one. With **Side light shortcuts** on, SHIFT + the central buttons control the lights instead. With pickup on, each effect waits for the knob to meet its own value.
 

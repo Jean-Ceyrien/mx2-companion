@@ -80,7 +80,6 @@ class Router:
         self.shift_wetdry = False  # Option: SHIFT + FX knobs 2-4 set each FX's own wet/dry.
         self.browse_inverted = False  # Option: turn BROWSE the other way.
         self.preview_speed = 1  # Option: 20 s preview steps per SHIFT + BROWSE click, 0 = by song part.
-        self.last_fx = [[41], [41]]  # Per strip: the FX slots last on together (notes 41-43), for mixer FX4 + ON.
         self.library_swapped = False  # Option: knob push = panels, ▶ = load, VIEW = preview.
         self.held = {}  # physical address -> virtual address at press (release cannot drift)
         self.feedback_cache = {}
@@ -147,7 +146,7 @@ class Router:
 
     def channel_fx_light(self, strip):
         if self.stems_eq and self.fx_mode == 3:
-            return any(self.feedback_cache.get((strip, slot), 0) for slot in (41, 42, 43))
+            return all(self.feedback_cache.get((strip, slot), 0) for slot in (41, 42, 43))
         return self.feedback_cache.get((strip, 40 + (0 if self.fx_mode == 4 else self.fx_mode + 1)), 0)
 
     def apply_options(self, options):
@@ -433,12 +432,11 @@ class Router:
             if note and number == 2 and pressed:
                 if key in self.fx_kill_held:
                     return []
-                if self.stems_eq and self.fx_mode == 3:  # All FX: off, or the last ones back on.
+                if self.stems_eq and self.fx_mode == 3:  # All FX: the missing ones on, or all off.
                     self.fx_kill_held.add(key)
                     # Each FX toggle is addressed separately. An unknown state counts as off.
-                    active = [n for n in (41, 42, 43) if self.feedback_cache.get((dest_channel, n), 0)]
-                    self.feedback_cache.update({(dest_channel, n): 0 for n in active})
-                    return self.tap(dest_channel, *(active or self.last_fx[channel - 2])) + self.refresh_modes()
+                    off = [n for n in (41, 42, 43) if not self.feedback_cache.get((dest_channel, n), 0)]
+                    return self.tap(dest_channel, *(off or (41, 42, 43)))
                 if shift and self.fx_mode < 3 and not self.undercarriage_controls:
                     self.fx_kill_held.add(key)
                     return self.tap(channel, 49 + self.fx_mode)  # Previous effect of the selected FX.
@@ -512,8 +510,6 @@ class Router:
         self.feedback_count += 1
         previous = self.feedback_cache.get((ch, number))
         self.feedback_cache[(ch, number)] = value
-        if ch in (4, 5) and 41 <= number <= 43 and value:
-            self.last_fx[ch - 4] = [n for n in (41, 42, 43) if self.feedback_cache.get((ch, n), 0)]
         if ch in (0, 1):
             if number == MAGIC_CUES:
                 return self.refresh_modes()

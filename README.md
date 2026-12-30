@@ -159,7 +159,7 @@ Channel strips stay assigned to their own decks. SHIFT exceptions for the mixer 
 | Channel FX assign 1 / 2 | Toggle that deck’s FX1 / FX2 slot. | Same slot toggle. |
 | MIC | Toggle microphone activation in djay. Configure the audio input separately. | Start the light show when enabled. Leave the mic state as it is. |
 
-The centre FILTER / FX1–4 selector routes the large channel knobs and round FX ON buttons: FILTER controls the filter; FX1–3 control the selected slot’s Wet/Dry and on/off state. FX4 uses instant FX4 for the button and keeps the amount knob as a filter. Turn HOLD off inside djay for hold-to-apply, release-to-stop FX4. With Neural Mix EQ on, FX4 drives FX1–3 together instead: Amount sets their Wet/Dry (SHIFT: their parameters) and ON turns them off or back on.
+The centre FILTER / FX1–4 selector routes the large channel knobs and round FX ON buttons: FILTER controls the filter; FX1–3 control the selected slot’s Wet/Dry and on/off state. FX4 uses instant FX4 for the button and keeps the amount knob as a filter. Turn HOLD off inside djay for hold-to-apply, release-to-stop FX4. With Neural Mix EQ on, FX4 drives FX1–3 together instead: Amount sets their Wet/Dry (SHIFT: their parameters) and ON turns all three on, or off when all are on.
 
 Hold a deck’s SHIFT and press FX1–3 to load that slot’s next effect; SHIFT + channel FX ON goes back to the previous one.
 

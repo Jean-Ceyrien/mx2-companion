@@ -245,7 +245,7 @@ Not yet checked: MIDI mode, where the number of jog ticks per turn is not measur
 
 ## Mixer FX4, effect stepping and library changes (unreleased, `experimental`)
 
-- With Neural Mix EQ on, mixer FX4 drives FX1–3 together: Amount sends each Wet/Dry (SHIFT: each parameter) through that effect's own pickup; ON turns the active effects off, or the last ones back on. Without that option FX4 stays instant FX4 and filter.
+- With Neural Mix EQ on, mixer FX4 drives FX1–3 together: Amount sends each Wet/Dry (SHIFT: each parameter) through that effect's own pickup; ON turns all three on, or off when all are on (it first brought back only the last ones on: the user's log on the MX2 showed FX3 alone toggling, 2026-12-30). Without that option FX4 stays instant FX4 and filter.
 - SHIFT + mixer FX1–3 loads the slot's next effect (`fxNSelectNext`), SHIFT + channel FX ON the previous one (`fxNSelectPrev`, 6 new rows).
 - Pickup: a channel Amount function that the knob isn't moving locks again, so using SHIFT no longer makes the other one jump.
 - **Invert BROWSE** option. SHIFT + BROWSE push goes back in the library (`libraryBack`) instead of loading without instant double, which stays on SHIFT + preview with Club library buttons.

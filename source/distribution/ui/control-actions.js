@@ -22,7 +22,7 @@ const ControlActions = (() => {
     const stemEQ = stems && options.stems_eq === 'on';
     if (stems && /\.fx\.knobs\.\d$/.test(id) && !shift) return `Set the ${STEMS[n - 1]} stem ${stemEQ ? 'EQ' : 'volume'}`;
     if (stemEQ && id.endsWith('.channel_fx.amount')) return `FILTER: filter. FX1–3: selected effect ${shift ? 'parameter' : 'Wet/Dry'}. FX4: ${shift ? 'parameter' : 'Wet/Dry'} of all three.`;
-    if (stemEQ && id.endsWith('.channel_fx.on')) return `FILTER: filter. FX1–3: ${shift ? 'previous effect in the selected slot' : 'toggle the selected effect'}. FX4: turn the active effects off, or the last ones back on.`;
+    if (stemEQ && id.endsWith('.channel_fx.on')) return `FILTER: filter. FX1–3: ${shift ? 'previous effect in the selected slot' : 'toggle the selected effect'}. FX4: turn all three effects on, or off when all are on.`;
     if (options.shift_knobs === 'wetdry' && /\.fx\.knobs\.[234]$/.test(id) && shift) return `Set FX${n - 1} wet/dry`;
     if (stems && id.endsWith('.channel_fx.amount') && shift) return 'Hold a deck SHIFT. FX1–3: move the selected effect’s parameter slider. FILTER and FX4: same as without SHIFT';
     if (options.library_buttons === 'swapped') {

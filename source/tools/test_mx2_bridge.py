@@ -169,19 +169,15 @@ class RoutingTests(unittest.TestCase):
         self.input(0, 12)
         self.assertEqual(amount(90), [49, 50, 51])  # SHIFT: their parameters
         self.input(0, 12, 0)
-        self.assertEqual(self.virtual(self.input(2, 2)), [[0x94, 41, 127], [0x84, 41, 0]])  # nothing used yet: FX1
-        self.input(2, 2, 0)
-        self.router.feedback(0x94, [41, 127])
-        self.router.feedback(0x94, [42, 0])
+        toggled = lambda: [m[1] for m in self.virtual(self.input(2, 2) + self.input(2, 2, 0)) if m[0] == 0x94]
+        self.assertEqual(toggled(), [41, 42, 43])  # All on.
         self.router.feedback(0x94, [43, 127])
-        self.assertEqual(self.virtual(self.input(2, 2)), [[0x94, 41, 127], [0x84, 41, 0],
-                                                          [0x94, 43, 127], [0x84, 43, 0]])
-        self.assertEqual(self.virtual(self.input(2, 2, 0)), [])
-        for slot in (41, 43):
-            self.router.feedback(0x94, [slot, 0])
-        self.assertEqual(self.virtual(self.input(2, 2)), [[0x94, 41, 127], [0x84, 41, 0],  # the last ones return
-                                                          [0x94, 43, 127], [0x84, 43, 0]])
-        self.input(2, 2, 0)
+        self.assertEqual(self.router.last_led[(2, 2)], 0)  # ON lights with all three.
+        self.assertEqual(toggled(), [41, 42])  # Only the missing ones.
+        for slot in (41, 42):
+            self.router.feedback(0x94, [slot, 127])
+        self.assertEqual(self.router.last_led[(2, 2)], 127)
+        self.assertEqual(toggled(), [41, 42, 43])  # All off.
         self.router.apply_options({'layout': 'stems'})
         self.assertEqual(self.virtual(self.input(0, 32, 127, 0xb0)), [[0xb0, 48, 127]])
 

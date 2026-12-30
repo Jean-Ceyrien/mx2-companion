@@ -109,7 +109,8 @@ private final class Transport {
             guard check(status, "create_input_port") else { dispose(); return false }
             status = MIDIOutputPortCreate(client, "MX2 hardware output" as CFString, &output)
             guard check(status, "create_output_port") else { dispose(); return false }
-            guard virtualOnly || refreshHardware() else { dispose(); return false }
+            // No MX2 yet (unplugged or in Native mode): keep the virtual port and wait; hotplug connects it.
+            refreshHardware()
             status = MIDISourceCreate(client, virtualName as CFString, &virtualSource)
             guard check(status, "create_virtual_source") else { dispose(); return false }
             status = MIDIDestinationCreateWithBlock(client, virtualName as CFString, &virtualDestination) { [weak self] packets, _ in
@@ -274,9 +275,7 @@ if args == ["--help"] {
     print("Usage: mx2-midi-transport [--inventory-only]\nDefault creates bidirectional virtual endpoints named MX2 for djay; routes only explicit stdin commands. JSONL input/output. No SysEx.")
     exit(0)
 }
-// --virtual-only: only the "MX2 for djay" endpoints, no hardware (virtual MX2 tests).
-private let virtualOnly = args == ["--virtual-only"]
-guard args.isEmpty || virtualOnly else { emit("error", ["message": "Unknown arguments; use --help"]); exit(2) }
+guard args.isEmpty else { emit("error", ["message": "Unknown arguments; use --help"]); exit(2) }
 private let transport = Transport()
 guard transport.start() else { exit(1) }
 transport.installSignals()

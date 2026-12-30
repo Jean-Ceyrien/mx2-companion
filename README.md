@@ -233,6 +233,7 @@ The light and color options need Native mode. [Compare the djay and MX2 color sw
 | Gain doesn't move in djay | Load a track on that deck first. djay can also keep the hardware gain separate from its on-screen knob. |
 | Headphones play only the live mix | Select channels 3–4 for headphones, turn off automatic deck selection, set CUE MIX toward CUE and press the deck's headphone button. |
 | FX4 stays on after release | Turn off the instant effect's HOLD option in djay. |
+| macOS 27: Companion doesn't find or remove the MX2 mappings installed in djay | macOS 27 refuses access to another app's data [without asking](https://developer.apple.com/documentation/macos-release-notes/macos-27-release-notes). Open **System Settings → Privacy & Security → Files & Folders**, find MX2 Companion (or add it with **+**) and allow its access to djay. Then quit djay and Companion, and open Companion before djay. |
 | Windows: Companion says the MIDI port cannot be created | Another app may already provide a port named MX2 for djay (loopMIDI, LoopBe): remove it. If you unplugged the MX2 while the connection ran, restart Windows. |
 
 The [user guide](source/distribution/docs/README.md) covers setup, audio routing and troubleshooting in more detail.

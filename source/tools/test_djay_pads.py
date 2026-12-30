@@ -146,7 +146,7 @@ class RouterTests(unittest.TestCase):
         self.assertEqual(self.router.last_led.get((2, 0), 0), 0)
         self.router.feedback(0x94, [41, 127])
         self.assertEqual(self.router.last_led[(2, 0)], 127)
-        self.assertEqual(self.virtual(note(self.router, 2, 0)), [[0x94, 41, 127]])
+        self.assertEqual(self.virtual(note(self.router, 2, 0)), [[0x94, 41, 127], [0xbf, 41, 13]])
 
     def test_live_switch_relights_modes_from_djay_state(self):
         router = Router(json.loads((ROOT / 'evidence/midi-profile.json').read_text()), native=True)
@@ -185,6 +185,33 @@ class RouterTests(unittest.TestCase):
         note(self.router, 0, 12, False)
         self.assertEqual(self.virtual(note(self.router, 0, 16))[0], [0x94, 0, 127])  # HOTCUE leaves Effects.
         self.assertEqual(self.virtual(note(self.router, 0, 22)), [[0x96, 2, 127]])
+
+    def test_djay_fx_bar_follows_instant_fx_and_manual_fx(self):
+        instant, manual = [0xbf, 41, 12], [0xbf, 41, 13]
+        tab = lambda out: [m for m in self.virtual(out) if m[:2] == [0xbf, 41]]
+        self.router.apply_options({'pad_engine': 'djay', 'djay_pattern': 'instant_fx', 'layout': 'stems', 'stems_eq': 'on'})
+        self.assertEqual(tab(note(self.router, 0, 18)), [instant])
+        self.assertEqual(tab(note(self.router, 0, 18, False)), [])
+        self.assertEqual(tab(note(self.router, 0, 1)), [])  # Stems layout: this button is a stem.
+        for number in range(4):  # Mixer FX1-4 (4: all of them), then ON.
+            self.assertEqual(tab(note(self.router, 4, number)), [manual])
+            self.assertEqual(tab(note(self.router, 2, 2)), [manual])
+            note(self.router, 2, 2, False)
+        self.assertEqual(tab(note(self.router, 0, 20)), [instant])  # Back with the next Instant FX pad.
+        note(self.router, 4, 4)
+        self.assertEqual(tab(note(self.router, 2, 2)), [])  # Filter isn't in that bar.
+        self.assertEqual(tab(note(self.router, 0, 16)) + tab(note(self.router, 0, 21)), [])  # Hot cues.
+        note(self.router, 0, 12)
+        self.assertEqual(tab(note(self.router, 0, 1)), [manual])  # SHIFT: FX 1 again.
+        self.router.apply_options({'pad_engine': 'djay'})
+        self.assertEqual(tab(note(self.router, 1, 1)), [manual])  # Standard layout.
+        note(self.router, 4, 3)
+        self.assertEqual(tab(note(self.router, 3, 2)), [])  # Standard FX4 is an Instant FX.
+        self.router.apply_options({'pad_engine': 'companion'})
+        self.assertEqual(tab(note(self.router, 1, 2)), [])  # That mapping has no such row.
+        rows = [r for r in load(DJAY_PADS_MAPPING)['controls'] if (r['midiChannel'], r['midiData']) == (15, 41)]
+        self.assertEqual([r['keyPath'] for r in rows], [f'turntable{d}.turntable.view.state.tool3.type' for d in range(1, 5)])
+        self.assertFalse([r for r in load(WINDOWS_DJAY_PADS_MAPPING)['controls'] if 'tool3' in r['keyPath']])
 
     def test_shift_hotcues_turns_magic_cues_on_and_shows_their_state(self):
         press = [[0x90, 60, 127], [0x80, 60, 0]]

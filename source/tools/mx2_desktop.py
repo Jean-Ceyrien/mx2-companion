@@ -85,7 +85,7 @@ def self_check():
         raise RuntimeError('Both decks must keep FAV, star, Preview and View lit.')
     for name, rows in [('Traktor MX2 - Native RGB', 451), ('Traktor MX2 - Windows RGB', 451),
                        ('Traktor MX2 - Visual Complete', 451), (HOTCUE_MAPPING, 451),
-                       (WINDOWS_HOTCUE_MAPPING, 451), (DJAY_PADS_MAPPING, 551),
+                       (WINDOWS_HOTCUE_MAPPING, 451), (DJAY_PADS_MAPPING, 555),
                        (WINDOWS_DJAY_PADS_MAPPING, 551)]:
         mapping = plistlib.loads((root / 'mappings' / (name + '.djayMidiMapping')).read_bytes())
         assert len(mapping['controls']) == rows

@@ -8323,6 +8323,46 @@
 			<key>midiMessageType</key>
 			<integer>1</integer>
 		</dict>
+		<dict>
+			<key>keyPath</key>
+			<string>turntable1.turntable.view.state.tool3.type</string>
+			<key>midiChannel</key>
+			<integer>15</integer>
+			<key>midiData</key>
+			<integer>41</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>keyPath</key>
+			<string>turntable2.turntable.view.state.tool3.type</string>
+			<key>midiChannel</key>
+			<integer>15</integer>
+			<key>midiData</key>
+			<integer>41</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>keyPath</key>
+			<string>turntable3.turntable.view.state.tool3.type</string>
+			<key>midiChannel</key>
+			<integer>15</integer>
+			<key>midiData</key>
+			<integer>41</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>keyPath</key>
+			<string>turntable4.turntable.view.state.tool3.type</string>
+			<key>midiChannel</key>
+			<integer>15</integer>
+			<key>midiData</key>
+			<integer>41</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+		</dict>
 	</array>
 	<key>outputs</key>
 	<array>

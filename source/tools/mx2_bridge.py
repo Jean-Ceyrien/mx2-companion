@@ -39,6 +39,8 @@ DJAY_MODE_ACTIVE = 0x5c  # djay lights the active mode note with 0x5c, the other
 FAVORITE = 4  # Deck note: a tap focuses the queue; held, BROWSE selects sources.
 PREVIEW_SKIP = 22  # Deck+SHIFT CC: move through the previewed track, 20 s per message (fixed by djay).
 PREVIEW_PART = 23  # Deck+SHIFT CC: previous/next part of the previewed track.
+FX_TAB = 41  # Channel 15 CC: tab of djay's on-screen FX bar, by djay's own tool numbers.
+INSTANT_TAB, MANUAL_TAB = 12, 13
 LOOP_END = 21  # Deck CC: jog turns that move the end of the active loop.
 MAGIC_CUES = 60  # Deck note: djay's Magic Cue Points on/off, and its state.
 STEM_VOLUME = 100  # Deck CCs 100-103: djay stem channel 1-4 volume (Traktor preset, LOOP MOVE on a held Stems pad).
@@ -322,6 +324,22 @@ class Router:
             return []
         if pressed or not note:
             self.activity += 1
+        out = self.route(key, name, value, pressed)
+        return out + self.fx_tab(channel, number) if pressed and self.djay_pads else out
+
+    def fx_tab(self, channel, number):
+        """djay's FX bar follows the last press: Instant FX pads, or a manual FX button."""
+        if channel < 2:
+            instant = 16 <= number <= 27 and self.djay_mode[channel] == PAD_MODES.index('instant_fx')
+            manual = number < 4 and (self.shift[channel] or not self.stems)
+        else:  # Mixer FX 1-3, and FX4 where it means all of them.
+            instant = False
+            manual = number < 5 and self.fx_mode < 3 + self.stems_eq or channel < 4 and number < 2
+        return [('virtual', [0xbf, FX_TAB, INSTANT_TAB if instant else MANUAL_TAB])] if instant or manual else []
+
+    def route(self, key, name, value, pressed):
+        channel, family, number = key
+        note = family == 0x90
         if channel < 2:
             d = channel
             if note and number == 12:

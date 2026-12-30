@@ -11,7 +11,7 @@ import plistlib
 import uuid
 from pathlib import Path
 
-from mx2_bridge import DJAY_PAD_MODES, EFFECTS_MODE, STEM_VOLUME
+from mx2_bridge import DJAY_PAD_MODES, EFFECTS_MODE, FX_TAB, STEM_VOLUME
 from mx2_native import DJAY_HOTCUE_ACTIVE, DJAY_HOTCUE_DIMMED, DJAY_HOTCUE_PALETTE, PALETTE
 import mx2_pad_layout
 from mx2_windows_feedback import encode_feedback
@@ -64,6 +64,10 @@ def build(base, layout=mx2_pad_layout.DEFAULT):
                     if layer == 'normal':  # The bridge ignores SHIFT-layer feedback.
                         row['output'] = pad_output(action, mode)
                     controls.append(row)
+    # djay's FX bar tab, on every deck like its own MANUAL / INSTANT buttons. djay has no MIDI command for it: this
+    # path goes through the deck model (read in djay 6.0.3); a djay without it only logs the unknown path.
+    controls += [{'keyPath': f'turntable{deck}.turntable.view.state.tool3.type', 'midiChannel': 15,
+                  'midiData': FX_TAB, 'midiMessageType': 3} for deck in range(1, 5)]
     for row in controls:
         if row['midiChannel'] in (2, 3) and row['midiMessageType'] == 1 and row['midiData'] == 32:
             # SHIFT + LOOP SIZE push: djay starts the loop (size set by turning) at the next section.
@@ -81,6 +85,8 @@ def build(base, layout=mx2_pad_layout.DEFAULT):
 
 def build_windows(base, layout=mx2_pad_layout.DEFAULT):
     mapping = build(base, layout)
+    # The FX bar path is only checked in djay for Mac.
+    mapping['controls'] = [row for row in mapping['controls'] if not row['keyPath'].endswith('.tool3.type')]
     for row in mapping['controls']:
         if row['midiChannel'] in (6, 7) and 'output' in row:  # Pad feedback goes to the loopback channel.
             status, data = encode_feedback(0x90 | row['midiChannel'], [row['midiData'], 0])

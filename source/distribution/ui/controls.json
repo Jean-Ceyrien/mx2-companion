@@ -609,7 +609,7 @@
       "category": "Library",
       "gesture": "Press",
       "normal": "Load selected track onto this deck",
-      "shift": "Load selected track without instant double",
+      "shift": "Go back in the library",
       "notes": "",
       "position": {
         "x": 480,
@@ -1197,7 +1197,7 @@
       "category": "Effects",
       "gesture": "Press",
       "normal": "Route both channel FX amount knobs and ON buttons to FX1",
-      "shift": "Same as normal; mixer controls ignore deck SHIFT",
+      "shift": "Hold a deck SHIFT: select FX1 and load its next effect on that deck",
       "notes": "Selection is shared by both channels; each amount/ON control still affects its own deck. FX4 amount is a filter fallback.",
       "position": {
         "x": 627,
@@ -1216,7 +1216,7 @@
       "category": "Effects",
       "gesture": "Press",
       "normal": "Route both channel FX amount knobs and ON buttons to FX2",
-      "shift": "Same as normal; mixer controls ignore deck SHIFT",
+      "shift": "Hold a deck SHIFT: select FX2 and load its next effect on that deck",
       "notes": "Selection is shared by both channels; each amount/ON control still affects its own deck. FX4 amount is a filter fallback.",
       "position": {
         "x": 652,
@@ -1235,7 +1235,7 @@
       "category": "Effects",
       "gesture": "Press",
       "normal": "Route both channel FX amount knobs and ON buttons to FX3",
-      "shift": "Same as normal; mixer controls ignore deck SHIFT",
+      "shift": "Hold a deck SHIFT: select FX3 and load its next effect on that deck",
       "notes": "Selection is shared by both channels; each amount/ON control still affects its own deck. FX4 amount is a filter fallback.",
       "position": {
         "x": 627,
@@ -1273,7 +1273,7 @@
       "category": "Effects",
       "gesture": "Press / hold / release",
       "normal": "FILTER: filter kill/active toggle. FX1–3: toggle selected slot. FX4: instant FX4.",
-      "shift": "Same as normal; mixer controls ignore deck SHIFT",
+      "shift": "FX1–3: previous effect in the selected slot. FILTER and FX4: same as without SHIFT",
       "notes": "Round button above the headphone button. For momentary FX4 turn HOLD off inside djay: hold applies; release stops. The amount knob stays a filter in FX4 mode.",
       "position": {
         "x": 575,
@@ -1346,7 +1346,7 @@
       "category": "Effects",
       "gesture": "Press / hold / release",
       "normal": "FILTER: filter kill/active toggle. FX1–3: toggle selected slot. FX4: instant FX4.",
-      "shift": "Same as normal; mixer controls ignore deck SHIFT",
+      "shift": "FX1–3: previous effect in the selected slot. FILTER and FX4: same as without SHIFT",
       "notes": "Round button above the headphone button. For momentary FX4 turn HOLD off inside djay: hold applies; release stops. The amount knob stays a filter in FX4 mode.",
       "position": {
         "x": 704,
@@ -1470,7 +1470,7 @@
       "category": "Library",
       "gesture": "Press",
       "normal": "Load selected track onto this deck",
-      "shift": "Load selected track without instant double",
+      "shift": "Go back in the library",
       "notes": "",
       "position": {
         "x": 1044,

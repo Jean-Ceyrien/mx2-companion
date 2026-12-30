@@ -225,7 +225,9 @@ Deck note 60 (`toggleMagicCuePoints`) turns djay 6's Magic Cue Points on or off 
 
 Checked in software on 2026-12-30, macOS, djay Pro 6.0.3, no controller input: simulated MX2 presses went through the bridge's router into djay, with the installed djay Pads mapping plus the two new rows. On both decks the pads switched between Intro/Buildup/Drop and empty, the pads kept their mode, and the HOTCUES light state followed djay. Pad 3 jumped to the first Drop.
 
-Not yet checked: with the MX2 itself; Companion's banks on this version (the same command answered on the Hot Cue Sync mapping with djay 6.0.2, see [phase 0](PHASE0-RESULTATS.md)); Windows.
+Confirmed by the user on the MX2 the same day (Native mode, macOS, djay 6.0.3). A pad armed with SHIFT (Pre-Trigger) stays armed on its hot cue when Magic Cues are switched on: djay's behavior.
+
+Not yet checked: Companion's banks on this version (the same command answered on the Hot Cue Sync mapping with djay 6.0.2, see [phase 0](PHASE0-RESULTATS.md)); Windows.
 
 ## Loop adjust with the jog (unreleased, `experimental`)
 
@@ -237,4 +239,15 @@ Checked in software on 2026-12-30, macOS, djay Pro 6.0.3, simulated MX2 presses 
 - Turning far past zero stops at a very short loop; turning forward lengthens it again at once.
 - While playing, the shortened loop kept looping. Both decks, the three ways out, and TT + JOG lights as sent by the bridge.
 
-Not yet checked: with the MX2 itself, including the feel of the jog; MIDI mode, where the number of jog ticks per turn is not measured; Windows.
+Confirmed by the user on the MX2 the same day, jog speed included (Native mode, macOS, djay 6.0.3).
+
+Not yet checked: MIDI mode, where the number of jog ticks per turn is not measured; Windows.
+
+## Mixer FX4, effect stepping and library changes (unreleased, `experimental`)
+
+- With Neural Mix EQ on, mixer FX4 drives FX1–3 together: Amount sends each Wet/Dry (SHIFT: each parameter) through that effect's own pickup; ON turns the active effects off, or the last ones back on. Without that option FX4 stays instant FX4 and filter.
+- SHIFT + mixer FX1–3 loads the slot's next effect (`fxNSelectNext`), SHIFT + channel FX ON the previous one (`fxNSelectPrev`, 6 new rows).
+- Pickup: a channel Amount function that the knob isn't moving locks again, so using SHIFT no longer makes the other one jump.
+- **Invert BROWSE** option. SHIFT + BROWSE push goes back in the library (`libraryBack`) instead of loading without instant double, which stays on SHIFT + preview with Club library buttons.
+
+Covered by software tests on 2026-12-30. The targets are the ones djay's own mappings use. Not yet checked in djay or with the MX2.

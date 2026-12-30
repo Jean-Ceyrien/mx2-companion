@@ -623,8 +623,12 @@ class StemsLayoutTests(unittest.TestCase):
             router.input(0x80, [physical, 0])
         router.apply_options(dict(options, library_buttons='standard'))
         self.assertEqual(router.input(0x91, [30, 127])[0], ('virtual', [0x91, 30, 127]))
+        router.input(0x81, [30, 0])
+        router.input(0x91, [12, 127])  # SHIFT + push goes back, with either button layout.
+        self.assertEqual(router.input(0x91, [30, 127])[0], ('virtual', [0x93, 52, 127]))
         import build_djay_mapping
         rows = {(r['midiMessageType'], r['midiChannel'], r['midiData']): r['keyPath'] for r in build_djay_mapping.build()['controls']}
+        self.assertEqual(rows[(1, 3, 52)], 'musicLibrary.libraryBack')
         self.assertEqual([rows[(1, 0, n)] for n in (52, 53, 54)],
                          ['musicLibrary.toggleLibrarySource', 'musicLibrary.load1', 'musicLibrary.togglePreview'])
         self.assertEqual(rows[(1, 3, 54)], 'musicLibrary.toggleLibraryVisible')

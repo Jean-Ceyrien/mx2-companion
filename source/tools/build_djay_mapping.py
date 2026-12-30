@@ -91,7 +91,7 @@ def build():
             add(channel, 7, 'musicLibrary.toggleLibraryVisible', feedback=False)
             add(channel, 30, f'musicLibrary.load{side + 1}NoInstantDouble' if shift else f'musicLibrary.load{side + 1}', feedback=False)
             # Swapped library buttons option (idea by cslacks, issue 3): the bridge sends these here.
-            add(channel, 52, 'musicLibrary.toggleLibrarySource', feedback=False)
+            add(channel, 52, 'musicLibrary.libraryBack' if shift else 'musicLibrary.toggleLibrarySource', feedback=False)
             add(channel, 53, f'musicLibrary.load{side + 1}NoInstantDouble' if shift else f'musicLibrary.load{side + 1}', feedback=False)
             add(channel, 54, 'musicLibrary.toggleLibraryVisible' if shift else 'musicLibrary.togglePreview', feedback=False)
             add(channel, 16, 'musicLibrary.sourceRotary' if shift else 'musicLibrary.libraryRotary', cc=True, rotary=True)
@@ -109,6 +109,8 @@ def build():
             add(channel, 40, deck+'.speed', cc=True)
             for slot in range(1, 4):
                 add(channel, slot, deck+f'.fx{slot}SelectNext' if shift else deck+f'.fx{slot}Enabled', feedback=not shift)
+                if shift:  # SHIFT + channel FX ON: back to the previous effect.
+                    add(channel, 48 + slot, deck+f'.fx{slot}SelectPrev', feedback=False)
                 add(channel, 32 + slot, deck+f'.fx{slot}ParameterValue', cc=True)
                 add(channel, 32, deck+f'.fx{slot}WetDryValue', cc=True)
                 if not shift:

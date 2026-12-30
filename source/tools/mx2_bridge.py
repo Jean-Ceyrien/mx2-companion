@@ -71,6 +71,8 @@ class Router:
         self.fixed_eq = False  # Option: HIGH/MID/LOW drive the deck EQ (CC 52-54), not djay's EQ/N mixer knobs.
         self.fx_kill_held = set()
         self.shift_wetdry = False  # Option: SHIFT + FX knobs 2-4 set each FX's own wet/dry.
+        self.browse_inverted = False  # Option: turn BROWSE the other way.
+        self.last_fx = [[41], [41]]  # Per strip: the FX slots last on together (notes 41-43), for mixer FX4 + ON.
         self.library_swapped = False  # Option: knob push = panels, ▶ = load, VIEW = preview.
         self.held = {}  # physical address -> virtual address at press (release cannot drift)
         self.feedback_cache = {}
@@ -146,6 +148,7 @@ class Router:
         self.shift_wetdry = options.get('shift_knobs') == 'wetdry'
         self.fixed_eq = options.get('mixer_eq') == 'fixed'
         self.library_swapped = options.get('library_buttons') == 'swapped'
+        self.browse_inverted = options.get('browse_direction') == 'inverted'
         djay_pads = self.native and options.get('pad_engine', 'companion') != 'companion'
         self.stem_hold = djay_pads and options.get('pad_engine') == 'traktor'
         for number, name in DJAY_BUTTON_NAMES.items():
@@ -370,7 +373,9 @@ class Router:
                 # Untouched (or CDJ-mode) turns nudge via pitchBendMove on CC 20; sending them to
                 # scratchingMove made djay freeze when switching from scratch to jog.
                 dest_number = 20
-            if self.library_swapped and note and number in LIBRARY:
+            if self.browse_inverted and not note and number == 16:
+                value = 128 - value
+            if note and number in LIBRARY and (self.library_swapped or (number == 30 and self.shift[d])):  # SHIFT + push: back.
                 dest_number = LIBRARY[number]
             if self.stems and not self.shift[d]:
                 if note and number < 4:
@@ -385,26 +390,30 @@ class Router:
             dest_channel, dest_number = channel + 2, number
             if self.fixed_eq and not note and 33 <= number <= 35:
                 dest_number = number + 19
-            if self.stems_eq and self.fx_mode == 3:
-                if not note and number == 36:
+            shift = self.shift[channel - 2]
+            if note and number == 2 and pressed:
+                if key in self.fx_kill_held:
                     return []
-                if note and number == 2:
-                    if not pressed or key in self.fx_kill_held:
-                        return []
+                if self.stems_eq and self.fx_mode == 3:  # All FX: off, or the last ones back on.
                     self.fx_kill_held.add(key)
-                    # Each enabled FX toggle is addressed separately. An unknown
-                    # state is left alone so a kill never turns an effect on.
-                    output = []
-                    for effect in (41, 42, 43):
-                        if self.feedback_cache.get((dest_channel, effect), 0):
-                            self.feedback_cache[(dest_channel, effect)] = 0
-                            output += [('virtual', [0x90 | dest_channel, effect, 127]),
-                                       ('virtual', [0x80 | dest_channel, effect, 0])]
-                    return output + self.refresh_modes()
+                    # Each FX toggle is addressed separately. An unknown state counts as off.
+                    active = [n for n in (41, 42, 43) if self.feedback_cache.get((dest_channel, n), 0)]
+                    self.feedback_cache.update({(dest_channel, n): 0 for n in active})
+                    return self.tap(dest_channel, *(active or self.last_fx[channel - 2])) + self.refresh_modes()
+                if shift and self.fx_mode < 3 and not self.undercarriage_controls:
+                    self.fx_kill_held.add(key)
+                    return self.tap(channel, 49 + self.fx_mode)  # Previous effect of the selected FX.
             if not note and number == 36:
-                dest_number = {4: 36, 0: 37, 1: 38, 2: 39, 3: 36}[self.fx_mode]
-                if self.stems and self.shift[channel - 2] and self.fx_mode < 3:
-                    dest_number = 49 + self.fx_mode  # Stems: SHIFT + AMOUNT moves the FX slider (deck knobs are stems).
+                numbers = [{4: 36, 0: 37, 1: 38, 2: 39, 3: 36}[self.fx_mode]]
+                if self.stems and shift and self.fx_mode < 3:
+                    numbers = [49 + self.fx_mode]  # Stems: SHIFT + AMOUNT moves the FX slider (deck knobs are stems).
+                if self.stems_eq and self.fx_mode == 3:
+                    numbers = [49, 50, 51] if shift else [37, 38, 39]
+                value = self.sweep(name, value)
+                # One knob, several functions: those it isn't moving wait for it again, so SHIFT never makes them jump.
+                self.pickup.relock([a for a in AMOUNT_ADDRESSES if a[0] == dest_channel and a[1] not in numbers])
+                return [('virtual', [0xb0 | dest_channel, n, value]) for n in numbers
+                        if self.pickup.accept((dest_channel, n), value)]
             if note and number == 2:
                 dest_number = 40 + (0 if self.fx_mode == 4 else self.fx_mode + 1)
             if self.djay_pads and note and number == 0:
@@ -414,7 +423,12 @@ class Router:
                 if pressed and self.fx_mode != number:
                     self.fx_mode = number
                     self.pickup.relock(AMOUNT_ADDRESSES)
-                return self.refresh_modes()
+                out = []
+                if pressed and number < 3:  # SHIFT + FX1-3: that deck's next effect.
+                    for d in range(2):
+                        if self.shift[d]:
+                            out += self.tap(d + 2, number + 1)
+                return out + self.refresh_modes()
             if note and number == 5 and any(self.shift):  # SHIFT + MIC: light show, mic untouched.
                 self.show_requested = self.show_requested or pressed
                 return []
@@ -427,15 +441,23 @@ class Router:
                 return []
             self.held[key] = (dest_channel, dest_number)
             return [('virtual', [0x90 | dest_channel, dest_number, value])] + self.refresh_modes()
-        # Normalize absolute pots using the full visually confirmed sweep. Relative63/65
-        # must be preserved; interpreting them as absolute would reverse encoder behavior.
-        c = self.profile[name]
-        if c['values'] != [63, 65]:
-            low, high = c['min'], c['max']
-            value = max(0, min(127, round((value - low) * 127 / (high - low))))
+        value = self.sweep(name, value)
         if not self.pickup.accept((dest_channel, dest_number), value):
             return []
         return [('virtual', [0xb0 | dest_channel, dest_number, value])]
+
+    def sweep(self, name, value):
+        """Normalize absolute pots using the full visually confirmed sweep. Relative 63/65
+        must be preserved; interpreting them as absolute would reverse encoder behavior."""
+        c = self.profile[name]
+        if c['values'] == [63, 65]:
+            return value
+        low, high = c['min'], c['max']
+        return max(0, min(127, round((value - low) * 127 / (high - low))))
+
+    @staticmethod
+    def tap(channel, *numbers):
+        return [('virtual', data) for n in numbers for data in ([0x90 | channel, n, 127], [0x80 | channel, n, 0])]
 
     def feedback(self, status, data):
         family, ch = status & 0xf0, status & 15
@@ -450,6 +472,8 @@ class Router:
         value = 0 if family == 0x80 else value
         self.feedback_count += 1
         self.feedback_cache[(ch, number)] = value
+        if ch in (4, 5) and 41 <= number <= 43 and value:
+            self.last_fx[ch - 4] = [n for n in (41, 42, 43) if self.feedback_cache.get((ch, n), 0)]
         if ch in (0, 1):
             if number == MAGIC_CUES:
                 return self.refresh_modes()

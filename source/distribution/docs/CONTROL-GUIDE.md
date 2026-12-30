@@ -2,7 +2,7 @@
 
 Choose Native with the supplied Native RGB mapping or MIDI with the original Visual Complete mapping in Companion. Left controls operate deck A; right controls operate deck B. SHIFT means **hold only the SHIFT button on that side**. Do not press both SHIFT buttons together during a session: that switches the hardware between native and MIDI mode.
 
-These tables describe the default assignments. Companion options can change the controls listed below. They do not imply that every secondary combination has been physically tested. Companion mappings have 441 action rows. The standalone Classic MIDI package has 293. See [Validation](VALIDATION.md) distinguishes tested behavior from remaining checks.
+These tables describe the default assignments. Companion options can change the controls listed below. They do not imply that every secondary combination has been physically tested. Companion mappings have 447 action rows. The standalone Classic MIDI package has 293. See [Validation](VALIDATION.md) distinguishes tested behavior from remaining checks.
 
 ## Playback, jogs, and library
 
@@ -19,7 +19,7 @@ These tables describe the default assignments. Companion options can change the 
 | Jog wheel | In TT mode, touch to scratch/hold; release resumes normal playback. Rotation without scratch touch moves/nudges the deck | Seek through the track |
 | TEMPO fader | Change tempo | Same |
 | BROWSE rotation | Select tracks | Select library sources |
-| BROWSE press | Load selected track onto this deck | Load without instant double |
+| BROWSE press | Load selected track onto this deck | Go back in the library |
 | Favorite/library queue button | Focus queue | Focus sources |
 | Preparation/add-to-list button | Mark selected songs | Unmark selected songs |
 | Preview button | Toggle preview | Same |
@@ -96,6 +96,9 @@ The global **FILTER / FX1 / FX2 / FX3 / FX4** selector determines what each chan
 | FX2 | FX2 Wet/Dry | Toggle FX2 |
 | FX3 | FX3 Wet/Dry | Toggle FX3 |
 | FX4 | Filter fallback | Instant FX4, following djay's HOLD setting |
+| FX4 with Neural Mix EQ on | FX1–3 Wet/Dry together; with the deck's SHIFT, their parameters together | Turn the active effects off, or the last ones back on |
+
+**Change effect:** hold a deck's SHIFT and press the central FX1, FX2 or FX3 to load that slot's next effect on that deck. SHIFT + the channel FX ON button goes back to the previous one. With **Side light shortcuts** on, SHIFT + the central buttons control the lights instead. With pickup on, each effect waits for the knob to meet its own value.
 
 For momentary FX4, turn **HOLD off inside djay**. Hold the round channel FX ON button to apply the effect; release it to stop. A short press then does not latch it. There is no mapped continuous instant-FX4 parameter: the amount knob deliberately retains the filter. The channel assignment buttons are a djay adaptation of Traktor's global FX-unit assignments.
 
@@ -128,9 +131,10 @@ MAIN controls the main mix output, not a deck selected for headphone CUE preview
 | Knob and fader pickup | Reinstall and select the current Companion mapping in djay. Gain, mixer EQ, filter, line faders, MAIN, channel effects and stem controls wait until the hardware meets or crosses the djay value. |
 | Crossfader pickup | With knob and fader pickup on, the crossfader waits for djay's position too. Off by default. |
 | HIGH, MID, LOW stay on the EQ | Off (default): the three mixer knobs control what djay's mixer shows for that deck, the EQ or, when the deck is switched to N, Neural Mix. On: they always control the deck's EQ (djay `equalizerEQHigh/Mid/Low`). Reinstall and select the current Companion mapping. |
-| Neural Mix EQ | With Stems layout on, FX knobs 1–4 control the mixer’s stem EQ. Turn Neural Mix EQ off to control the volume sliders in the Neural Mix panel. Selecting mixer FX4 parks Amount. Channel FX ON turns off that deck’s active FX1–3. |
+| Neural Mix EQ | With Stems layout on, FX knobs 1–4 control the mixer’s stem EQ. Turn Neural Mix EQ off to control the volume sliders in the Neural Mix panel. Mixer FX4 then drives FX1–3 together, see the table above. |
 | SHIFT + FX knobs set dry/wet | With same-side SHIFT, knobs 2–4 set the individual FX1–3 wet/dry levels. This also applies with Stems layout enabled. |
-| Club library buttons | BROWSE push switches library sources and tracks. Preview loads the track onto its deck (SHIFT loads without instant double). VIEW toggles preview (SHIFT shows or hides the library). |
+| Club library buttons | BROWSE push switches library sources and tracks (SHIFT goes back). Preview loads the track onto its deck (SHIFT loads without instant double). VIEW toggles preview (SHIFT shows or hides the library). |
+| Invert BROWSE | Reverses the direction BROWSE scrolls tracks and, with SHIFT, sources. Off by default. |
 | Idle light show | In Native mode it starts after 10 minutes of inactivity (Start after: 1 minute to 1 hour) or with either deck's SHIFT + MIC. The next controller input ends it. |
 | Colorful LEDs and Dimmed LEDs | In Native mode, Colorful LEDs sets fixed pad and button colors. Dimmed LEDs lowers the brightness. |
 | Side-light level meter | In Native mode, the inner side lights show the deck level. The corner lights keep the loop and end-of-track indications. |

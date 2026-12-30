@@ -76,7 +76,7 @@ Left controls operate deck A; right controls operate deck B. The middle section 
 
 ## Mapping description
 
-Use the matching djay mapping with Companion or the Classic MIDI bridge running. These tables show the default controls. The Companion options below change the listed assignments and lighting. The Companion mappings have 441 rows (293 in Classic MIDI), including SHIFT layers, effect macros and light outputs; they are not a count of physical controls. Hold only the SHIFT button on the side you are using. Pressing both SHIFT buttons together switches hardware mode.
+Use the matching djay mapping with Companion or the Classic MIDI bridge running. These tables show the default controls. The Companion options below change the listed assignments and lighting. The Companion mappings have 447 rows (293 in Classic MIDI), including SHIFT layers, effect macros and light outputs; they are not a count of physical controls. Hold only the SHIFT button on the side you are using. Pressing both SHIFT buttons together switches hardware mode.
 
 ### Playback & jogs
 
@@ -101,7 +101,7 @@ Find a track and load it onto the deck you are working on.
 | Control | Normal action | Hold same-side SHIFT |
 | --- | --- | --- |
 | BROWSE · turn | Move through tracks. | Move through library sources. |
-| BROWSE · press | Load the selected track onto this deck. | Load without instant double. |
+| BROWSE · press | Load the selected track onto this deck. | Go back in the library. |
 | FAV | Focus the library queue. | Focus library sources. |
 | Star / preparation | Mark selected songs. | Unmark selected songs. |
 | Preview / View | Toggle library preview / show or hide the library. | Same preview and view actions. |
@@ -159,7 +159,9 @@ Channel strips stay assigned to their own decks. SHIFT exceptions for the mixer 
 | Channel FX assign 1 / 2 | Toggle that deck’s FX1 / FX2 slot. | Same slot toggle. |
 | MIC | Toggle microphone activation in djay. Configure the audio input separately. | Start the light show when enabled. Leave the mic state as it is. |
 
-The centre FILTER / FX1–4 selector routes the large channel knobs and round FX ON buttons: FILTER controls the filter; FX1–3 control the selected slot’s Wet/Dry and on/off state. FX4 uses instant FX4 for the button and keeps the amount knob as a filter. Turn HOLD off inside djay for hold-to-apply, release-to-stop FX4.
+The centre FILTER / FX1–4 selector routes the large channel knobs and round FX ON buttons: FILTER controls the filter; FX1–3 control the selected slot’s Wet/Dry and on/off state. FX4 uses instant FX4 for the button and keeps the amount knob as a filter. Turn HOLD off inside djay for hold-to-apply, release-to-stop FX4. With Neural Mix EQ on, FX4 drives FX1–3 together instead: Amount sets their Wet/Dry (SHIFT: their parameters) and ON turns them off or back on.
+
+Hold a deck’s SHIFT and press FX1–3 to load that slot’s next effect; SHIFT + channel FX ON goes back to the previous one.
 
 For audio, select MX2 channels 1–2 for the main mix and 3–4 for headphones in djay. MAIN is separate from CUE VOL. Hardware gain can change the audible level without moving djay’s on-screen gain knob.
 
@@ -176,6 +178,7 @@ The original integration was tested on macOS with djay Pro 5.6.9. Hot Cue color 
 | Neural Mix EQ | With Stems layout, the FX knobs adjust the mixer's stem EQ instead of the Neural Mix volume sliders. |
 | SHIFT + FX knobs set dry/wet | With same-side SHIFT, knobs 2–4 set the individual FX1–3 wet/dry levels, also with Stems layout. |
 | Club library buttons | BROWSE push switches panels, the play-arrow button loads the track, VIEW previews it. |
+| Invert BROWSE | Reverses the direction BROWSE scrolls tracks and sources. |
 | Light show | Plays a pattern when the MX2 is idle (1 minute to 1 hour) or with either deck's SHIFT + MIC. With Interactive, jogs, pads, FX and CUE play with the show; other controls end it. |
 | Dimmed LEDs and LED color scheme | Dimmed LEDs lowers the brightness. The scheme sets fixed colors: Classic, Colorful or Traktor. Edit single buttons on the LED colors page. |
 | Level meter on the side lights | The inner side lights show the deck level. The corner lights keep the loop and end-of-track indications. |

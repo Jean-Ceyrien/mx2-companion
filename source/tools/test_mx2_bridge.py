@@ -159,20 +159,61 @@ class RoutingTests(unittest.TestCase):
         self.router.input(0x94, [0, 127])
         self.assertEqual(self.router.input(0xb2, [36, 15]), [])
 
-    def test_neural_mix_eq_routes_separately_and_fx4_only_turns_off_enabled_fx(self):
+    def test_neural_mix_eq_routes_separately_and_fx4_drives_every_fx(self):
         self.router.apply_options({'layout': 'stems', 'stems_eq': 'on'})
         self.assertEqual(self.virtual(self.input(0, 32, 127, 0xb0)), [[0xb0, 56, 127]])
         self.assertEqual(self.virtual(self.input(1, 35, 127, 0xb0)), [[0xb1, 59, 127]])
         self.input(4, 3)
-        self.assertEqual(self.virtual(self.input(2, 36, 90, 0xb0)), [])
+        amount = lambda v: [m[1] for m in self.virtual(self.input(2, 36, v, 0xb0))]
+        self.assertEqual(amount(90), [37, 38, 39])  # dry/wet of all three
+        self.input(0, 12)
+        self.assertEqual(amount(90), [49, 50, 51])  # SHIFT: their parameters
+        self.input(0, 12, 0)
+        self.assertEqual(self.virtual(self.input(2, 2)), [[0x94, 41, 127], [0x84, 41, 0]])  # nothing used yet: FX1
+        self.input(2, 2, 0)
         self.router.feedback(0x94, [41, 127])
         self.router.feedback(0x94, [42, 0])
         self.router.feedback(0x94, [43, 127])
         self.assertEqual(self.virtual(self.input(2, 2)), [[0x94, 41, 127], [0x84, 41, 0],
                                                           [0x94, 43, 127], [0x84, 43, 0]])
         self.assertEqual(self.virtual(self.input(2, 2, 0)), [])
+        for slot in (41, 43):
+            self.router.feedback(0x94, [slot, 0])
+        self.assertEqual(self.virtual(self.input(2, 2)), [[0x94, 41, 127], [0x84, 41, 0],  # the last ones return
+                                                          [0x94, 43, 127], [0x84, 43, 0]])
+        self.input(2, 2, 0)
         self.router.apply_options({'layout': 'stems'})
         self.assertEqual(self.virtual(self.input(0, 32, 127, 0xb0)), [[0xb0, 48, 127]])
+
+    def test_fx4_amount_picks_up_each_effect_and_shift_never_makes_one_jump(self):
+        self.router.apply_options({'layout': 'stems', 'stems_eq': 'on', 'pickup': 'on'})
+        amount = lambda v: [m[1] for m in self.virtual(self.input(2, 36, v, 0xb0))]
+        for number, value in ((37, 20), (38, 60), (39, 100)):
+            self.router.feedback(0xbc, [number, value])
+        self.input(4, 3)
+        self.assertEqual([amount(v) for v in (0, 30, 70, 110)], [[], [37], [37, 38], [37, 38, 39]])
+        self.input(0, 12)
+        amount(110), amount(10)  # SHIFT moves the parameters, the knob ends far away
+        self.input(0, 12, 0)
+        self.assertEqual(amount(12), [])
+
+    def test_shift_mixer_fx_steps_effects_both_ways(self):
+        self.assertEqual(self.virtual(self.input(4, 2)), [])
+        self.input(1, 12)
+        self.assertEqual(self.virtual(self.input(4, 2)), [[0x93, 3, 127], [0x83, 3, 0]])  # next, deck B only
+        self.assertEqual(self.virtual(self.input(3, 2)), [[0x93, 51, 127], [0x83, 51, 0]])  # SHIFT + ON: previous
+        self.assertEqual(self.virtual(self.input(3, 2, 0)), [])
+        self.assertEqual(self.virtual(self.input(2, 2)), [[0x94, 43, 127]])  # deck A without SHIFT: on/off
+        self.input(4, 3)
+        self.assertEqual(self.virtual(self.input(2, 2, 0)), [[0x84, 43, 0]])  # released where it was pressed
+
+    def test_browse_can_turn_the_other_way(self):
+        self.assertEqual(self.virtual(self.input(0, 16, 65, 0xb0)), [[0xb0, 16, 65]])
+        self.router.apply_options({'browse_direction': 'inverted'})
+        self.assertEqual(self.virtual(self.input(0, 16, 65, 0xb0)), [[0xb0, 16, 63]])
+        self.input(1, 12)
+        self.assertEqual(self.virtual(self.input(1, 16, 61, 0xb0)), [[0xb3, 16, 67]])
+        self.assertEqual(self.virtual(self.input(0, 17, 65, 0xb0)), [[0xb0, 17, 65]])  # MOVE is unchanged
 
     def test_interactive_show_controls_stay_local_while_the_show_is_playing(self):
         self.router.native = True

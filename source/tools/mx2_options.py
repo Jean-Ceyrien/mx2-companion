@@ -44,6 +44,7 @@ CHOICES = {
     'stems_eq': ('off', 'on'),
     'shift_knobs': ('parameters', 'wetdry'),
     'library_buttons': ('standard', 'swapped'),
+    'browse_direction': ('standard', 'inverted'),
     'idle_show': ('off', 'on'),
     'interactive_show': ('off', 'on'),
     'undercarriage_controls': ('off', 'on'),

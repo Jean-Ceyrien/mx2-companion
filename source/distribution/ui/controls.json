@@ -835,7 +835,7 @@
       "category": "Loops",
       "gesture": "Press",
       "normal": "Loop in / out action",
-      "shift": "Loop in / out action",
+      "shift": "With a loop on: the jog shortens or lengthens it; press again to stop. Otherwise loop in / out",
       "notes": "Below the jog: MOVE is the left encoder; SIZE is the right. Rotation and pressing are separate gestures.",
       "position": {
         "x": 288,
@@ -1696,7 +1696,7 @@
       "category": "Loops",
       "gesture": "Press",
       "normal": "Loop in / out action",
-      "shift": "Loop in / out action",
+      "shift": "With a loop on: the jog shortens or lengthens it; press again to stop. Otherwise loop in / out",
       "notes": "Below the jog: MOVE is the left encoder; SIZE is the right. Rotation and pressing are separate gestures.",
       "position": {
         "x": 852,

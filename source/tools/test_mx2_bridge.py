@@ -16,6 +16,37 @@ class RoutingTests(unittest.TestCase):
     def virtual(messages):
         return [data for to, data in messages if to == 'virtual']
 
+    def test_shift_move_push_hands_the_jog_to_the_loop_end(self):
+        turn = lambda d=0: self.virtual(self.input(d, 19, 65, 0xb0))
+        self.input(0, 12)
+        self.assertEqual(self.virtual(self.input(0, 31)), [[0x92, 31, 127]])  # no loop: loop in/out as before
+        self.input(0, 31, 0)
+        self.input(0, 12, 0)
+        self.router.feedback(0x90, [32, 127])
+        self.input(0, 33)
+        self.input(0, 12)
+        self.assertEqual(self.virtual(self.input(0, 31)), [[0x80, 33, 0]])  # a scratch in progress is let go
+        self.assertEqual(self.virtual(self.input(0, 31, 0)), [])
+        self.input(0, 12, 0)
+        self.assertEqual((self.router.last_led[(0, 10)], self.router.last_led[(0, 11)]), (127, 127))
+        self.assertEqual(turn(), [[0xb0, 21, 65]])
+        self.assertEqual(turn(1), [[0xb1, 20, 65]])  # other deck unaffected
+        self.input(0, 33, 0)
+        self.assertEqual(self.virtual(self.input(0, 33)), [])  # touching doesn't scratch
+        self.assertEqual(self.virtual(self.input(0, 31)), [])  # MOVE push alone ends it, the loop stays
+        self.assertEqual(turn(), [[0xb0, 20, 65]])
+        self.input(0, 31, 0)
+        for end in (lambda: self.router.feedback(0x90, [32, 0]), lambda: self.input(0, 10), self.router.panic):
+            self.router.feedback(0x90, [32, 127])
+            self.input(0, 12)
+            self.input(0, 31)
+            self.input(0, 31, 0)
+            self.assertTrue(self.router.loop_jog[0])
+            self.input(0, 12, 0)
+            end()  # loop over, TT button, bridge stop
+            self.assertFalse(self.router.loop_jog[0])
+            self.assertEqual(self.router.last_led[(0, 11)], 0)
+
     def test_two_independent_shifts(self):
         self.input(0, 12)
         self.assertEqual(self.virtual(self.input(0, 29)), [[0x92, 29, 127]])

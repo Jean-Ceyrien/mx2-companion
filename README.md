@@ -76,7 +76,7 @@ Left controls operate deck A; right controls operate deck B. The middle section 
 
 ## Mapping description
 
-Use the matching djay mapping with Companion or the Classic MIDI bridge running. These tables show the default controls. The Companion options below change the listed assignments and lighting. The Companion mappings have 439 rows (293 in Classic MIDI), including SHIFT layers, effect macros and light outputs; they are not a count of physical controls. Hold only the SHIFT button on the side you are using. Pressing both SHIFT buttons together switches hardware mode.
+Use the matching djay mapping with Companion or the Classic MIDI bridge running. These tables show the default controls. The Companion options below change the listed assignments and lighting. The Companion mappings have 441 rows (293 in Classic MIDI), including SHIFT layers, effect macros and light outputs; they are not a count of physical controls. Hold only the SHIFT button on the side you are using. Pressing both SHIFT buttons together switches hardware mode.
 
 ### Playback & jogs
 
@@ -113,7 +113,7 @@ The left encoder moves through the track. The right encoder sets the size.
 | Control | Normal action | Hold same-side SHIFT |
 | --- | --- | --- |
 | MOVE · turn | Beatjump backward or forward. | Move an active loop without changing its length. |
-| MOVE · press | Loop in/out action. | Same loop in/out action. |
+| MOVE · press | Loop in/out action. | With a loop on, turn the jog to shorten or lengthen it smoothly; press MOVE again when done. Otherwise same loop in/out action. |
 | SIZE · turn | Change the autoloop length. | Change the beatjump distance used by MOVE. |
 | SIZE · press | Turn autoloop on or off. | Same autoloop toggle. |
 

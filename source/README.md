@@ -1,6 +1,6 @@
 # MX2 Companion
 
-Use a Traktor MX2 with djay Pro on Mac or Windows. Companion offers Native and MIDI modes, a guided setup, a searchable control reference and 439 mapping actions. The original Classic MIDI package runs the validated pre-app bridge from Terminal.
+Use a Traktor MX2 with djay Pro on Mac or Windows. Companion offers Native and MIDI modes, a guided setup, a searchable control reference and 441 mapping actions. The original Classic MIDI package runs the validated pre-app bridge from Terminal.
 
 **[View the website](https://jean-ceyrien.github.io/mx2-companion/)** · **[Download for Mac and Windows](https://github.com/Jean-Ceyrien/mx2-companion/releases/latest)** · **[Download Classic MIDI](https://jean-ceyrien.github.io/mx2-companion/downloads/MX2-Classic-MIDI-0.5.0.zip)**
 

@@ -226,3 +226,15 @@ Deck note 60 (`toggleMagicCuePoints`) turns djay 6's Magic Cue Points on or off 
 Checked in software on 2026-12-30, macOS, djay Pro 6.0.3, no controller input: simulated MX2 presses went through the bridge's router into djay, with the installed djay Pads mapping plus the two new rows. On both decks the pads switched between Intro/Buildup/Drop and empty, the pads kept their mode, and the HOTCUES light state followed djay. Pad 3 jumped to the first Drop.
 
 Not yet checked: with the MX2 itself; Companion's banks on this version (the same command answered on the Hot Cue Sync mapping with djay 6.0.2, see [phase 0](PHASE0-RESULTATS.md)); Windows.
+
+## Loop adjust with the jog (unreleased, `experimental`)
+
+With a loop on, SHIFT + MOVE push sends the deck's jog to deck CC 21 (`loopOutPointMoveRotary`) until MOVE is pushed again, TT or JOG is pressed, or djay reports that the loop ended (note 32). Without a loop, SHIFT + MOVE push stays loop in/out.
+
+Checked in software on 2026-12-30, macOS, djay Pro 6.0.3, simulated MX2 presses through the bridge's router:
+
+- djay moves the loop end by 10 ms x `rotarySensitivity` per tick, the same for one large step or many small ones. At 0.1875, a turn of 960 ticks took an 8-beat loop at 138 BPM to 12.1 beats; a turn and a half back, to about 6.
+- Turning far past zero stops at a very short loop; turning forward lengthens it again at once.
+- While playing, the shortened loop kept looping. Both decks, the three ways out, and TT + JOG lights as sent by the bridge.
+
+Not yet checked: with the MX2 itself, including the feel of the jog; MIDI mode, where the number of jog ticks per turn is not measured; Windows.

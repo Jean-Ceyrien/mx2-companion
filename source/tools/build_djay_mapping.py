@@ -102,6 +102,10 @@ def build():
             if not shift:  # Bridge sends untouched jog turns here (nudge, no scratch freeze).
                 add(channel, 20, deck+'.pitchBendMove', cc=True, rotary=True,
                     rotarySensitivity=25.0, rotaryAcceleration=0)
+                # Jog in loop-adjust mode. djay moves the loop end by 10 ms x sensitivity per tick, so one jog
+                # turn (960 ticks) is 1.8 s, like a record at 33 rpm (measured in djay 6.0.3; tune on hardware).
+                add(channel, 21, deck+'.loopOutPointMoveRotary', cc=True, rotary=True,
+                    rotarySensitivity=0.1875, rotaryAcceleration=0)
             add(channel, 40, deck+'.speed', cc=True)
             for slot in range(1, 4):
                 add(channel, slot, deck+f'.fx{slot}SelectNext' if shift else deck+f'.fx{slot}Enabled', feedback=not shift)

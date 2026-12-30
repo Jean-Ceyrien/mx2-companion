@@ -69,6 +69,9 @@ fixe**. Le pas d'un cran dépend de `rotarySensitivity` (175 BPM) :
 | 300 | ≈ 9 temps | estimée sur la forme d'onde |
 | absent | ≈ 3 temps (environ 1 s) | mesurée (4 → 7 → 4 ; 10 crans : 4 → 199/6) |
 
+**Mise à jour du 30/12/2026 (djay 6.0.3)** : un cran déplace la fin de boucle de 0,01 s × `rotarySensitivity`, et le
+jog envoie 960 crans par tour en Native. Réglage retenu : 0,1875, soit 1,8 s par tour. Le paragraphe suivant date de la phase 0.
+
 Le nombre de crans que le jog de la MX2 envoie par tour **n'est pas mesuré**. Le bon réglage se
 choisit à la main sur le vrai contrôleur. Le Mixtour Pro (seul mapping officiel) met cette commande
 sous la condition `looping1 == 1` avec `rotarySensitivity: 1`.

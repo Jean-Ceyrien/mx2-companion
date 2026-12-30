@@ -27,7 +27,7 @@ Légende : ✅ intégré · 🟡 en partie · ⬜ pas encore · ⛔ sans objet s
 | **Sections / phrases** | ⬜ | Section suivante/précédente, Phrase Sync, Phrase Nudge, aller à la 1re section |
 | **Beat Jump** | 🟡 | Taille = taille de boucle, taille = phrase, jusqu'à 128 temps |
 | Boucles auto | 🟡 | Boucles calées sur la phrase, boucle de section, tailles 16–128, ½ / ×2 |
-| Boucles manuelles et boucles sauvegardées | ⬜ | Loop In / Loop Out séparés, 8 boucles sauvegardées |
+| Boucles manuelles et boucles sauvegardées | 🟡 | Fin de boucle au jog codée sur `experimental` (SHIFT + appui MOVE), testée en logiciel ; restent Loop In / Loop Out séparés, 8 boucles sauvegardées |
 | Loop Roll, Slicer, Sampler, Looper | ✅ | Slicer : réglages de répétition |
 | Deck FX (3 slots) | 🟡 | **Favoris**, effet précédent, choix par molette |
 | **Filter FX** (filtre + écho/reverb…) | ⬜ | Choix du Filter FX, on/off, **résonance** |

@@ -35,6 +35,7 @@ DJAY_BUTTON_NAMES = {16: 'hotcue', 17: 'stems', 18: 'pattern', 19: 'flux_loop'} 
 # djay has no sampler or looper tool for a controller.
 DJAY_MODE_TOOLS = (56, 59, 58, None, 59, 59, 57, None)
 DJAY_MODE_ACTIVE = 0x5c  # djay lights the active mode note with 0x5c, the others with 0x70.
+LOOP_END = 21  # Deck CC: jog turns that move the end of the active loop.
 MAGIC_CUES = 60  # Deck note: djay's Magic Cue Points on/off, and its state.
 STEM_VOLUME = 100  # Deck CCs 100-103: djay stem channel 1-4 volume (Traktor preset, LOOP MOVE on a held Stems pad).
 STEM_VOLUME_STEP = 6  # Per LOOP MOVE click: Traktor's StemDeckStreams encoderStep 0.05 of 127.
@@ -45,6 +46,7 @@ class Router:
         self.profile = profile['controls']
         self.names = {(c['channel'], c['family'], c['number']): n for n, c in self.profile.items()}
         self.shift = [False, False]
+        self.loop_jog = [False, False]  # SHIFT + MOVE push on an active loop: the jog moves the loop's end.
         self.pickup = Pickup()
         self.pad_game = PadGame()
         self.game_buttons = {}
@@ -111,8 +113,8 @@ class Router:
         out = []
         for d in range(2):
             out += self.led(d, 12, self.shift[d])
-            out += self.led(d, 10, self.vinyl[d])
-            out += self.led(d, 11, not self.vinyl[d])
+            out += self.led(d, 10, self.vinyl[d] or self.loop_jog[d])  # Both lit: the jog adjusts the loop.
+            out += self.led(d, 11, not self.vinyl[d] or self.loop_jog[d])
             for mode in range(4):
                 lit = self.djay_mode[d] in self.djay_buttons[16 + mode] if self.djay_pads else self.pad_mode[d] == mode
                 if self.shift[d] and self.toggles_magic_cues(16 + mode):  # SHIFT held: the button shows Magic Cues.
@@ -319,6 +321,7 @@ class Router:
                 if pressed:
                     if number in (10, 11):
                         self.vinyl[d] = number == 10
+                        self.loop_jog[d] = False
                         # Clear djay seek/pitch-bend modes left latched by older configurations.
                         out += [('virtual', [0x80 | d, n, 0]) for n in (34, 35)]
                         if not self.vinyl[d]:
@@ -340,6 +343,11 @@ class Router:
                         for echo in (number, number + 40):
                             out += [('virtual', [0x90 | d, echo, 127]), ('virtual', [0x80 | d, echo, 0])]
                 return out + self.refresh_modes()
+            if note and number == 31 and pressed and (self.loop_jog[d] or (self.shift[d] and self.feedback_cache.get((d, 32), 0))):
+                self.loop_jog[d] = not self.loop_jog[d]
+                return (self.release((d, 0x90, 33)) if self.loop_jog[d] else []) + self.refresh_modes()
+            if self.loop_jog[d] and not note and number == 19:
+                return [('virtual', [0xb0 | d, LOOP_END, value])]
             dest_channel, dest_number = d + (2 if self.shift[d] else 0), number
             if note and pressed and 20 <= number <= 27 and (d, 0x90, number) not in self.held:
                 self.pad_touch = [d, number - 20, self.shift[d], (self.pad_touch or [0, 0, 0, 0])[3] + 1]
@@ -356,7 +364,7 @@ class Router:
                 dest_number = self.pad_mode[d] * 16 + number - 20
             if note and number == 33:
                 dest_channel = d  # Scratch touch must always release to this same route.
-                if pressed and (not self.vinyl[d] or self.shift[d]):
+                if pressed and (not self.vinyl[d] or self.shift[d] or self.loop_jog[d]):
                     return []
             if not note and number == 19 and not self.shift[d] and (d, 0x90, 33) not in self.held:
                 # Untouched (or CDJ-mode) turns nudge via pitchBendMove on CC 20; sending them to
@@ -445,6 +453,9 @@ class Router:
         if ch in (0, 1):
             if number == MAGIC_CUES:
                 return self.refresh_modes()
+            if number == 32 and not value and self.loop_jog[ch]:  # The loop ended: the jog plays the deck again.
+                self.loop_jog[ch] = False
+                return self.led(ch, 32, 0) + self.refresh_modes()
             if number < 4 or STEMS <= number < STEMS + 4:  # FX unit buttons show the active layout.
                 if (number >= STEMS) != self.stems:
                     return []
@@ -477,6 +488,7 @@ class Router:
         for key in list(self.held):
             out += self.release(key)
         self.shift = [False, False]
+        self.loop_jog = [False, False]
         self.lighting_held.clear()
         self.fx_kill_held.clear()
         self.game_held.clear()

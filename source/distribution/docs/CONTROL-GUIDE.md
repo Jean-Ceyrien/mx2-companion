@@ -2,7 +2,7 @@
 
 Choose Native with the supplied Native RGB mapping or MIDI with the original Visual Complete mapping in Companion. Left controls operate deck A; right controls operate deck B. SHIFT means **hold only the SHIFT button on that side**. Do not press both SHIFT buttons together during a session: that switches the hardware between native and MIDI mode.
 
-These tables describe the default assignments. Companion options can change the controls listed below. They do not imply that every secondary combination has been physically tested. Companion mappings have 439 action rows. The standalone Classic MIDI package has 293. See [Validation](VALIDATION.md) distinguishes tested behavior from remaining checks.
+These tables describe the default assignments. Companion options can change the controls listed below. They do not imply that every secondary combination has been physically tested. Companion mappings have 441 action rows. The standalone Classic MIDI package has 293. See [Validation](VALIDATION.md) distinguishes tested behavior from remaining checks.
 
 ## Playback, jogs, and library
 
@@ -34,11 +34,13 @@ Rotation and pressing are separate actions. The **left encoder** is MOVE; the **
 | Turn left encoder | Beatjump forward/backward |
 | SHIFT + turn left encoder | Move an active loop earlier/later, preserving its duration |
 | Press left encoder | Loop in/out action |
-| SHIFT + press left encoder | Same loop in/out action |
+| SHIFT + press left encoder | With a loop on: loop adjust with the jog, on/off. Otherwise same loop in/out action |
 | Turn right encoder | Change autoloop duration |
 | SHIFT + turn right encoder | Change the beatjump distance used by the left encoder |
 | Press right encoder | Activate/deactivate autoloop |
 | SHIFT + press right encoder | Same autoloop toggle |
+
+**Loop adjust with the jog:** with a loop on, SHIFT + press MOVE, then turn the jog. The end of the loop follows it smoothly, without steps: forward lengthens the loop, backward shortens it, and one turn is 1.8 seconds of music. TT and JOG both light while the jog adjusts the loop, and touching it does not scratch. Press MOVE again to keep the new length; TT, JOG or ending the loop also gives the jog back.
 
 ## Four FX buttons and knobs at the top of each deck
 

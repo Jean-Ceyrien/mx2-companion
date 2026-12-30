@@ -84,6 +84,7 @@ With a loop on, press **SHIFT + MOVE**, then turn the jog: forward lengthens the
 | A button triggers twice | Disable the raw Traktor MX2 MIDI connection and stop any second bridge |
 | Controls work but lights do not | Check that djay uses the mapping that matches your platform: Native RGB on Mac, Windows RGB on Windows |
 | Headphones play only the live mix | Select monitor channels 3–4, turn off automatic selection, set CUE MIX toward CUE, and enable the intended deck's headphone button |
+| SHIFT + a pad does not delete a hot cue | Hold SHIFT and press the pad longer: with djay's **Shift + Hot Cue** setting on, a short press pre-triggers or pre-aligns the cue. See [SHIFT + a Hot Cues pad](CONTROL-GUIDE.md#shift--a-hot-cues-pad) |
 | FX4 stays on after release | Turn off the instant effect's HOLD option in djay |
 | macOS 27: Companion does not find or remove the MX2 mappings installed in djay | macOS refuses access to another app's data without asking. Open **System Settings → Privacy & Security → Files & Folders**, find MX2 Companion (or add it with **+**) and allow its access to djay. Then quit djay and Companion, and open Companion before djay. |
 | Some knobs jump when first touched | Turn on **Knob and fader pickup** in Options and reinstall the mapping |

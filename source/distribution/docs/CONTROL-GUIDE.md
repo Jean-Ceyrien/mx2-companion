@@ -65,14 +65,23 @@ The table shows the banks Companion plays, the default. If you let djay play the
 
 | Bank | Pads 1–4 | Pads 5–8 | With SHIFT |
 |---|---|---|---|
-| HOTCUES | Set/jump to cues 1–4 | Set/jump to cues 5–8 | Delete the corresponding cue |
+| HOTCUES | Set/jump to cues 1–4 | Set/jump to cues 5–8 | Press: pre-trigger or pre-align the cue. Hold longer: delete it (see below) |
 | STEMS | Toggle mute for four separated parts | Toggle solo for the same four parts | Top row toggles solo; bottom row toggles mute |
 | PATTERN | Trigger sampler slots 1–4 for this deck | Trigger sampler slots 5–8 for this deck | Stop the corresponding sample |
 | FLUX LOOP | Held bounce loops: 1/32, 1/16, 1/8, 1/4 beat | Held bounce loops: 1/2, 1, 2, 4 beats | Toggle persistent autoloops of the corresponding duration |
 
 STEMS addresses djay's four-track Neural Mix channels in order **4, 3, 2, 1** from left to right. The audible parts depend on djay's selected separation layout; use its panel to identify each part. Solo is a toggle: press again to restore the other parts. The normal EQ knobs keep their EQ functions.
 
-PATTERN is an adaptation to djay's sampler, not a recreation of Traktor's step sequencer. A sampler slot must contain a sound. Playback follows djay's sample hold setting. SHIFT + HOTCUE deletes a cue, so use a test track when learning that gesture.
+PATTERN is an adaptation to djay's sampler, not a recreation of Traktor's step sequencer. A sampler slot must contain a sound. Playback follows djay's sample hold setting.
+
+### SHIFT + a Hot Cues pad
+
+djay decides what this gesture does, with Companion's pad banks and with djay's own pads. With **Shift + Hot Cue** on in djay (Settings → MIDI Devices → Phrase Triggers):
+
+- **SHIFT + a short press** pre-triggers the cue, so djay jumps to it at the end of the current section, or pre-aligns it with the other deck.
+- **SHIFT + a longer press** deletes the cue. Keep holding both until its pad clears, and practice on a test track.
+
+This comes from [djay's manual](https://help.algoriddim.com/user-manual/djay-pro-windows/settings/midi-devices), which does not say what a longer press does to a Magic Cue, or what the gesture does with the setting off.
 
 ### Effects, a ninth mode with djay's pads
 

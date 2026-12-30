@@ -157,7 +157,7 @@ Each deck has eight pads and its own choice of four banks.
 
 | Control | Normal action | Hold same-side SHIFT |
 | --- | --- | --- |
-| HOTCUES | Set or jump to cues 1–8. | Delete the corresponding cue. SHIFT + the HOTCUES button itself turns djay’s Magic Cues on or off. |
+| HOTCUES | Set or jump to cues 1–8. | With djay’s **Shift + Hot Cue** setting on: press to pre-trigger or pre-align the cue, hold the pad longer to delete it. SHIFT + the HOTCUES button itself turns djay’s Magic Cues on or off. |
 | STEMS | Pads 1–4 toggle mute; pads 5–8 toggle solo for the same four Neural Mix parts. | Top row toggles solo; bottom row toggles mute. |
 | PATTERN | Trigger eight sampler slots for this deck. A sound must be loaded in the slot. | Stop the corresponding sample. |
 | FLUX LOOP | Hold a bounce loop: 1/32, 1/16, 1/8, 1/4, 1/2, 1, 2 or 4 beats, in pad order. Release to stop. | Toggle a persistent autoloop of the same length. |
@@ -232,6 +232,7 @@ The light and color options need Native mode. [Compare the djay and MX2 color sw
 | A knob jumps when you first touch it | Turn on **Knob and fader pickup** in Options and reinstall the mapping. |
 | Gain doesn't move in djay | Load a track on that deck first. djay can also keep the hardware gain separate from its on-screen knob. |
 | Headphones play only the live mix | Select channels 3–4 for headphones, turn off automatic deck selection, set CUE MIX toward CUE and press the deck's headphone button. |
+| SHIFT + a pad doesn't delete a hot cue | Hold SHIFT and press the pad longer. With djay's **Shift + Hot Cue** setting on (Settings → MIDI Devices → Phrase Triggers), a short press pre-triggers or pre-aligns the cue instead ([djay's manual](https://help.algoriddim.com/user-manual/djay-pro-windows/settings/midi-devices)). |
 | FX4 stays on after release | Turn off the instant effect's HOLD option in djay. |
 | macOS 27: Companion doesn't find or remove the MX2 mappings installed in djay | macOS 27 refuses access to another app's data [without asking](https://developer.apple.com/documentation/macos-release-notes/macos-27-release-notes). Open **System Settings → Privacy & Security → Files & Folders**, find MX2 Companion (or add it with **+**) and allow its access to djay. Then quit djay and Companion, and open Companion before djay. |
 | Windows: Companion says the MIDI port cannot be created | Another app may already provide a port named MX2 for djay (loopMIDI, LoopBe): remove it. If you unplugged the MX2 while the connection ran, restart Windows. |

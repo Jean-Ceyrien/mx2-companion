@@ -71,7 +71,7 @@ const overviewGroups = {
     name: 'Performance pads', context: 'Eight pads on each deck',
     copy: 'Choose HOTCUES, STEMS, PATTERN or FLUX LOOP independently on each side. Pad numbers run 1–4 across the top, then 5–8 below.',
     normal: 'Jump to cues, mute or solo Neural Mix parts, trigger samples, or hold bounce loops from 1/32 to 4 beats.',
-    shift: 'Delete cues, swap stem mute/solo, stop samples, or toggle persistent loops, depending on the selected bank. SHIFT + HOTCUES turns djay’s Magic Cues on or off.',
+    shift: 'Pre-trigger a cue or hold longer to delete it (djay’s Shift + Hot Cue setting), swap stem mute/solo, stop samples, or toggle persistent loops, depending on the selected bank. SHIFT + HOTCUES turns djay’s Magic Cues on or off.',
     link: 'View all four pad banks'
   },
   mixer: {

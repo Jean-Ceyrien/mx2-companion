@@ -2,7 +2,7 @@
 
 Use a Native Instruments Traktor MX2 with djay through the companion bridge and its mapping. The bridge handles the controls, touch-sensitive jog wheels, pad banks, and RGB lights. djay handles playback and audio.
 
-The mapping contains **437 action rows**, plus four dedicated meter/end-warning outputs. That count includes SHIFT actions and intentional effect macros; it is not a count of hardware buttons. A mapping file alone cannot provide this integration: keep the bridge running while you use djay.
+The mapping contains **439 action rows**, plus four dedicated meter/end-warning outputs. That count includes SHIFT actions and intentional effect macros; it is not a count of hardware buttons. A mapping file alone cannot provide this integration: keep the bridge running while you use djay.
 
 The native integration has been physically tested with an MX2 on macOS with djay 5.6.9, and on Windows 11 with djay Pro for Windows; see [Validation and limitations](VALIDATION.md). This is a community integration, not an official Native Instruments or Algoriddim product.
 
@@ -60,7 +60,7 @@ Open **Pads** to choose who plays the eight pads on each deck.
 With djay playing the pads:
 
 - **Traktor layout** makes Stems and Bounce Loop work as on the MX2 in Traktor. Stems pads 1–4 mute Drums, Bass, Other and Vocals. Hold pads 5–8 and turn LOOP MOVE to set that stem's volume.
-- Click a pad, or press it on the MX2, to see what it does. The pad editor changes what each pad does in each djay mode, and which mode each MX2 mode button opens, with and without SHIFT.
+- Click a pad, or press it on the MX2, to see what it does. The pad editor changes what each pad does in each djay mode, and which mode each MX2 mode button opens, with and without SHIFT. SHIFT + a mode button can also turn djay's **Magic Cues** on or off instead of opening a mode; with Companion's banks, SHIFT + HOTCUES always does.
 - djay's **Shift + Play** and **Pad mode for Stems** settings work with the MX2.
 
 A change is only a preview until you click **Save**. Save asks whether to install the new djay mapping now or later. Until it is installed, Connection, Options and Help say that djay has an older mapping.

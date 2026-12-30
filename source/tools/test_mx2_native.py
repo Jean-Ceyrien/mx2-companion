@@ -563,7 +563,7 @@ class StemsLayoutTests(unittest.TestCase):
     def test_pad_mode_echo_reaches_djay_on_both_decks_with_or_without_shift(self):
         for deck in (0, 1):
             for shift in (False, True):
-                for number in (16, 17, 18, 19):
+                for number in (17, 18, 19) if shift else (16, 17, 18, 19):  # SHIFT + HOTCUES is Magic Cues.
                     router = Router(json.loads((ROOT / 'evidence/midi-profile.json').read_text()))
                     if shift:
                         router.input(0x90 | deck, [12, 127])

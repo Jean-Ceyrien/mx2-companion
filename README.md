@@ -76,7 +76,7 @@ Left controls operate deck A; right controls operate deck B. The middle section 
 
 ## Mapping description
 
-Use the matching djay mapping with Companion or the Classic MIDI bridge running. These tables show the default controls. The Companion options below change the listed assignments and lighting. The Companion mappings have 437 rows (293 in Classic MIDI), including SHIFT layers, effect macros and light outputs; they are not a count of physical controls. Hold only the SHIFT button on the side you are using. Pressing both SHIFT buttons together switches hardware mode.
+Use the matching djay mapping with Companion or the Classic MIDI bridge running. These tables show the default controls. The Companion options below change the listed assignments and lighting. The Companion mappings have 439 rows (293 in Classic MIDI), including SHIFT layers, effect macros and light outputs; they are not a count of physical controls. Hold only the SHIFT button on the side you are using. Pressing both SHIFT buttons together switches hardware mode.
 
 ### Playback & jogs
 
@@ -136,7 +136,7 @@ Each deck has eight pads and its own choice of four banks.
 
 | Control | Normal action | Hold same-side SHIFT |
 | --- | --- | --- |
-| HOTCUES | Set or jump to cues 1–8. | Delete the corresponding cue. |
+| HOTCUES | Set or jump to cues 1–8. | Delete the corresponding cue. SHIFT + the HOTCUES button itself turns djay’s Magic Cues on or off. |
 | STEMS | Pads 1–4 toggle mute; pads 5–8 toggle solo for the same four Neural Mix parts. | Top row toggles solo; bottom row toggles mute. |
 | PATTERN | Trigger eight sampler slots for this deck. A sound must be loaded in the slot. | Stop the corresponding sample. |
 | FLUX LOOP | Hold a bounce loop: 1/32, 1/16, 1/8, 1/4, 1/2, 1, 2 or 4 beats, in pad order. Release to stop. | Toggle a persistent autoloop of the same length. |

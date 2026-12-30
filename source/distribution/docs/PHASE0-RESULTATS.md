@@ -6,8 +6,8 @@ Relu et corrigé le même jour (libellés djay vérifiés, deux tests refaits).
 
 ## Méthode
 
-- `source/tools/mx2_midi_transport.swift` accepte maintenant `--virtual-only` : il crée le port
-  « MX2 for djay » sans exiger la MX2 physique. Sans l'option, il exige toujours le matériel.
+- Le port « MX2 for djay » était créé sans la MX2 physique par une option de test. Elle est retirée :
+  depuis la PR #48, le transport démarre toujours sans la MX2 et l'attend.
 - `source/tools/djay_probe.py` :
   - `mapping` : copie le mapping installé et ajoute les commandes à tester sur le canal MIDI 13
     (aucune entrée des mappings Mac n'y est ; ses CC 32-54 servent déjà de sorties), platine 1 ;

@@ -218,3 +218,11 @@ Pads page › Preset. Companion keeps the bridge's pad banks. Traktor and djay P
 - HOTCUE and PATTERN as in djay Pro. Traktor's 16-step Pattern Player has no djay equivalent: PATTERN opens the sampler.
 
 Not yet checked with the MX2.
+
+## Magic Cues on SHIFT + HOTCUES (unreleased, `experimental`)
+
+Deck note 60 (`toggleMagicCuePoints`) turns djay 6's Magic Cue Points on or off and reports their state. Companion's banks: always SHIFT + HOTCUES. djay's pad modes: a choice for any SHIFT + mode button on the Pads page, off by default (SHIFT + HOTCUES keeps Auto Loop).
+
+Checked in software on 2026-12-30, macOS, djay Pro 6.0.3, no controller input: simulated MX2 presses went through the bridge's router into djay, with the installed djay Pads mapping plus the two new rows. On both decks the pads switched between Intro/Buildup/Drop and empty, the pads kept their mode, and the HOTCUES light state followed djay. Pad 3 jumped to the first Drop.
+
+Not yet checked: with the MX2 itself; Companion's banks on this version (the same command answered on the Hot Cue Sync mapping with djay 6.0.2, see [phase 0](PHASE0-RESULTATS.md)); Windows.

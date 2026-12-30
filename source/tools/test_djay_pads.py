@@ -159,6 +159,31 @@ class RouterTests(unittest.TestCase):
         self.router.feedback(0x94, [0, 0x5c])  # djay: Hot Cues, now on SHIFT + PATTERN and still on HOTCUE.
         self.assertEqual((self.router.last_led[(0, 16)], self.router.last_led[(0, 18)]), (127, 127))
 
+    def test_shift_hotcues_turns_magic_cues_on_and_shows_their_state(self):
+        press = [[0x90, 60, 127], [0x80, 60, 0]]
+        self.router.apply_options({'pad_engine': 'companion'})
+        note(self.router, 0, 17)  # STEMS bank.
+        note(self.router, 0, 17, False)
+        note(self.router, 0, 12)
+        self.assertEqual(self.router.last_led[(0, 16)], 0)
+        self.assertEqual(self.virtual(note(self.router, 0, 16)), press)
+        self.assertEqual(self.router.pad_mode[0], 1)  # The pads stay in their bank.
+        self.assertIn(('hardware', [0x90, 16, 127]), self.router.feedback(0x90, [60, 127]))
+        note(self.router, 0, 12, False)
+        self.assertEqual(self.router.last_led[(0, 16)], 0)  # Without SHIFT: the bank again.
+        # djay's pad modes: only on the button the user chose; SHIFT + HOTCUES keeps Auto Loop by default.
+        self.router.apply_options({'pad_engine': 'djay'})
+        note(self.router, 1, 12)
+        self.assertEqual(self.virtual(note(self.router, 1, 16))[0], [0x95, DJAY_PAD_MODES[1], 127])
+        note(self.router, 1, 16, False)
+        self.router.apply_options({'pad_engine': 'djay', 'djay_hotcue_shift': 'magic_cues'})
+        self.assertEqual(self.virtual(note(self.router, 1, 16)), [[0x91, 60, 127], [0x81, 60, 0]])
+        self.assertEqual(self.router.djay_mode[1], 1)
+        for name in (HOTCUE_MAPPING, WINDOWS_HOTCUE_MAPPING, DJAY_PADS_MAPPING, WINDOWS_DJAY_PADS_MAPPING):
+            rows = [(r['keyPath'], r['midiChannel']) for r in load(name)['controls']
+                    if r['midiMessageType'] == 1 and r['midiChannel'] < 2 and r['midiData'] == 60]
+            self.assertEqual(rows, [(f'turntable{d}.toggleMagicCuePoints', d - 1) for d in (1, 2)])
+
     def test_companion_pads_unchanged_when_off(self):
         self.router.apply_options({'pad_engine': 'companion'})
         note(self.router, 0, 18)

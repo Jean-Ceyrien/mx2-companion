@@ -74,6 +74,7 @@ const PAD_FACTS = {  // The facts bar: what each choice gives, in two lines.
 };
 const PAD_NAMES = {companion: 'Companion', djay: 'djay', traktor: 'djay with the Traktor layout'};
 const PAD_SAVE_TITLES = {companion: 'Let Companion play the pads?', djay: 'Let djay play the pads?', traktor: 'Use the Traktor layout?'};
+const MAGIC_CUES = {label: 'Magic Cues', color: 'blue'};  // A SHIFT + mode button choice that opens no mode.
 let padEditor = null, padLive = null, lastTouch = null;
 let padPreview = null;  // A choice shown on Pads but not saved: it needs a new djay mapping, so Save asks first.
 const padView = {deck: 0, mode: null, layer: 'normal', pad: 0};
@@ -82,7 +83,8 @@ async function loadPadEditor() {
   if (!api()) return;
   padEditor = await api().get_pad_editor(padEngine());
   const modes = padEditor.modes.map(m => `<option value="${m.id}">${m.label}</option>`).join('');
-  $('button-mode').innerHTML = $('button-mode-shift').innerHTML = modes;
+  $('button-mode').innerHTML = modes;
+  $('button-mode-shift').innerHTML = modes + `<option value="magic_cues">${MAGIC_CUES.label}</option>`;
   $('pad-action').innerHTML = padEditor.groups.map(g => `<optgroup label="${g.group}">`
     + g.actions.map(a => `<option value="${a.id}">${a.label}</option>`).join('') + '</optgroup>').join('');
   renderPads.key = null;  // The menus were just rebuilt on their first choice: set them again even if nothing else changed.
@@ -90,7 +92,7 @@ async function loadPadEditor() {
 }
 const savedEngine = () => lastState?.options?.pad_engine || 'companion';
 const padEngine = () => padPreview || savedEngine();
-const modeInfo = id => padEditor?.modes.find(m => m.id === id) || {label: id, color: 'blue'};
+const modeInfo = id => id === 'magic_cues' ? MAGIC_CUES : padEditor?.modes.find(m => m.id === id) || {label: id, color: 'blue'};
 const actionLabel = id => padEditor?.groups.flatMap(g => g.actions).find(a => a.id === id)?.label || id;
 function buttonModes(index) {
   const [name] = PAD_BUTTONS[index];
@@ -136,7 +138,7 @@ function renderPads() {
       second.style.setProperty('--mode', `var(--led-${modeInfo(alt).color})`);
       second.textContent = `⇧ ${modeInfo(alt).label}`;
       second.setAttribute('aria-label', `SHIFT + ${label}: ${modeInfo(alt).label}`);
-      second.onclick = () => { padView.mode = alt; padView.pad = 0; renderPads(); };
+      second.onclick = () => { padView.mode = alt === 'magic_cues' ? main : alt; padView.pad = 0; renderPads(); };
       button.append(second);
     }
     return button;
@@ -207,7 +209,7 @@ document.querySelectorAll('input[name="pad-deck"]').forEach(radio => {
 ['button-mode', 'button-mode-shift'].forEach(id => {
   $(id).onchange = async () => {
     await call('set_option', $(id).dataset.option, $(id).value);
-    padView.mode = $(id).value;  // Follow the button to its new mode, so its editor stays under the pointer.
+    padView.mode = $($(id).value === 'magic_cues' ? 'button-mode' : id).value;  // Follow the button to its new mode, so its editor stays under the pointer.
     renderPads();
   };
 });

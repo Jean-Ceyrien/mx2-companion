@@ -20,7 +20,9 @@ CHOICES = {
     # (ReloopBuddy class mapping, includes Hot Cue colors) with the Traktor or djay Pro pad layout (mx2_pad_layout).
     'pad_engine': ('companion', 'traktor', 'djay'),
     # djay pad modes: which djay mode each mode button opens, without and with SHIFT (Pads page).
+    # SHIFT can turn djay's Magic Cues on/off instead (Companion's banks always do, on SHIFT + HOTCUES).
     **{f'djay_{button}{layer}': (default,) + tuple(m for m in PAD_MODES if m != default)
+       + (('magic_cues',) if layer else ())
        for button, modes in (('hotcue', ('hotcue', 'auto_loop')), ('stems', ('neural_mix', 'instant_fx')),
                              ('pattern', ('sampler', 'looper')), ('flux_loop', ('bounce_loop', 'slicer')))
        for layer, default in zip(('', '_shift'), modes)},

@@ -781,7 +781,7 @@
       "category": "Pads",
       "gesture": "Press",
       "normal": "Select the HOTCUES pad bank on deck A",
-      "shift": "Select the HOTCUES pad bank on deck A",
+      "shift": "Turn djay’s Magic Cues on or off on deck A",
       "notes": "Each deck keeps its own pad-bank selection. PATTERN uses djay samples, not a Traktor step sequencer.",
       "position": {
         "x": 288,
@@ -1642,7 +1642,7 @@
       "category": "Pads",
       "gesture": "Press",
       "normal": "Select the HOTCUES pad bank on deck B",
-      "shift": "Select the HOTCUES pad bank on deck B",
+      "shift": "Turn djay’s Magic Cues on or off on deck B",
       "notes": "Each deck keeps its own pad-bank selection. PATTERN uses djay samples, not a Traktor step sequencer.",
       "position": {
         "x": 852,

@@ -35,6 +35,7 @@ DJAY_BUTTON_NAMES = {16: 'hotcue', 17: 'stems', 18: 'pattern', 19: 'flux_loop'} 
 # djay has no sampler or looper tool for a controller.
 DJAY_MODE_TOOLS = (56, 59, 58, None, 59, 59, 57, None)
 DJAY_MODE_ACTIVE = 0x5c  # djay lights the active mode note with 0x5c, the others with 0x70.
+MAGIC_CUES = 60  # Deck note: djay's Magic Cue Points on/off, and its state.
 STEM_VOLUME = 100  # Deck CCs 100-103: djay stem channel 1-4 volume (Traktor preset, LOOP MOVE on a held Stems pad).
 STEM_VOLUME_STEP = 6  # Per LOOP MOVE click: Traktor's StemDeckStreams encoderStep 0.05 of 127.
 
@@ -114,6 +115,8 @@ class Router:
             out += self.led(d, 11, not self.vinyl[d])
             for mode in range(4):
                 lit = self.djay_mode[d] in self.djay_buttons[16 + mode] if self.djay_pads else self.pad_mode[d] == mode
+                if self.shift[d] and self.toggles_magic_cues(16 + mode):  # SHIFT held: the button shows Magic Cues.
+                    lit = self.feedback_cache.get((d, MAGIC_CUES), 0)
                 out += self.led(d, 16 + mode, lit)
             for pad in range(8):
                 key = (6 + d, self.pad_mode[d] * 16 + pad)
@@ -125,6 +128,10 @@ class Router:
         for d in range(2):
             out += self.led(d + 2, 2, self.channel_fx_light(d + 4))
         return out
+
+    def toggles_magic_cues(self, number):
+        """SHIFT + this mode button: always HOTCUES with Companion's banks, the user's choice with djay's modes."""
+        return self.djay_buttons[number][1] == 'magic_cues' if self.djay_pads else number == 16
 
     def channel_fx_light(self, strip):
         if self.stems_eq and self.fx_mode == 3:
@@ -142,7 +149,8 @@ class Router:
         for number, name in DJAY_BUTTON_NAMES.items():
             default = DJAY_MODE_BUTTONS[number]
             self.djay_buttons[number] = tuple(
-                PAD_MODES.index(options[key]) if options.get(key) in PAD_MODES else fallback
+                PAD_MODES.index(options[key]) if options.get(key) in PAD_MODES
+                else 'magic_cues' if options.get(key) == 'magic_cues' else fallback
                 for key, fallback in ((f'djay_{name}', default[0]), (f'djay_{name}_shift', default[1])))
         switched = djay_pads != self.djay_pads
         self.djay_pads = djay_pads
@@ -315,6 +323,8 @@ class Router:
                         out += [('virtual', [0x80 | d, n, 0]) for n in (34, 35)]
                         if not self.vinyl[d]:
                             out += self.release((d, 0x90, 33))
+                    elif self.shift[d] and self.toggles_magic_cues(number):  # The pads stay in their mode.
+                        out += [('virtual', [0x90 | d, MAGIC_CUES, 127]), ('virtual', [0x80 | d, MAGIC_CUES, 0])]
                     elif self.djay_pads:
                         self.djay_mode[d] = self.djay_buttons[number][self.shift[d]]
                         self.held_stem[d] = None
@@ -433,6 +443,8 @@ class Router:
         self.feedback_count += 1
         self.feedback_cache[(ch, number)] = value
         if ch in (0, 1):
+            if number == MAGIC_CUES:
+                return self.refresh_modes()
             if number < 4 or STEMS <= number < STEMS + 4:  # FX unit buttons show the active layout.
                 if (number >= STEMS) != self.stems:
                     return []

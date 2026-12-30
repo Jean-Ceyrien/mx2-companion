@@ -139,6 +139,7 @@ def build():
             add(normal, 48 + stem, deck+f'.unmixerFourTrackChannel{4 - stem}Active')
             add(normal, 48 + stem, deck+f'.unmixerFourTrackChannel{4 - stem}Volume', cc=True)
             add(normal, 56 + stem, deck+f'.unmixerFourTrackChannel{4 - stem}VolumeEQ', cc=True)
+        add(normal, 60, deck+'.toggleMagicCuePoints')  # The bridge sends SHIFT + HOTCUES here.
         # Pad mode buttons: djay follows the bridge's bank, and may swap PATTERN/FLUX LOOP for stems.
         for note, (target, value) in PAD_MODES.items():
             if value is None:

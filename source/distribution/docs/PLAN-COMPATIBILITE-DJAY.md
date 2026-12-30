@@ -21,7 +21,7 @@ Légende : ✅ intégré · 🟡 en partie · ⬜ pas encore · ⛔ sans objet s
 | Bibliothèque (parcourir, charger, préécoute) | ✅ | Charger suivant/précédent, préécoute par section, zoom de forme d'onde |
 | Hot cues 1–8 | ✅ | — |
 | **Hot cues 9–16 (banque B)** | ⬜ | `cuePointPageToggle` existe dans djay : bascule A/B |
-| **Magic Cue Points** | ⬜ | `toggleMagicCuePoints` (demande de wate) |
+| **Magic Cue Points** | 🟡 | Codé sur `experimental` (SHIFT + HOTCUES), testé en logiciel ; reste l'essai sur la MX2 |
 | **Pré-déclenchement (Pre-Trigger)** | 🟡 | SHIFT + PLAY et pads djay OK ; manque cues programmés (`scheduleCuePoint`), geste « maintenir pour programmer » |
 | **Pre-Align** | ⬜ | `phraseAlignCuePoint` |
 | **Sections / phrases** | ⬜ | Section suivante/précédente, Phrase Sync, Phrase Nudge, aller à la 1re section |
@@ -67,7 +67,7 @@ Résultat : la liste de ce qui est réellement faisable, consignée dans `VALIDA
 ### Phase 1 — Les gestes rapides et très demandés
 | Fonction | Geste MX2 proposé | Remarque |
 |---|---|---|
-| Magic Cues on/off | SHIFT + HOTCUES (choix ajouté aux boutons de mode, page Pads) ; en banques Companion : 2e appui sur HOTCUES | Retour de wate. LED du bouton = Magic actif |
+| Magic Cues on/off | SHIFT + HOTCUES (choix ajouté aux boutons de mode, page Pads)  ; en banques Companion : SHIFT + HOTCUES d'office | **Codé le 30/12/2026.** LED du bouton = Magic actif tant que SHIFT est tenu |
 | Hot cues 9–16 | HOTCUES maintenu + SIZE, ou option « 2e appui = banque B » | Couleurs Hot Cue Sync par banque |
 | Beat Jump musical | Option : MOVE saute de la taille du saut / de la boucle / d'une phrase | Comme Traktor et jtoronto |
 | Favoris Deck FX | SHIFT + bouton FX 2–4 parcourt les favoris (option) | Au lieu de « effet suivant » |

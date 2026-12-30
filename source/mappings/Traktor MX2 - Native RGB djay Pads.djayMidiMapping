@@ -1716,6 +1716,23 @@
 		</dict>
 		<dict>
 			<key>keyPath</key>
+			<string>turntable1.toggleMagicCuePoints</string>
+			<key>midiChannel</key>
+			<integer>0</integer>
+			<key>midiData</key>
+			<integer>60</integer>
+			<key>midiMessageType</key>
+			<integer>1</integer>
+			<key>output</key>
+			<dict>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
+		</dict>
+		<dict>
+			<key>keyPath</key>
 			<string>turntable1.padModeHotCue</string>
 			<key>midiChannel</key>
 			<integer>0</integer>
@@ -3476,6 +3493,23 @@
 				<integer>11</integer>
 				<key>midiData</key>
 				<integer>59</integer>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+			</dict>
+		</dict>
+		<dict>
+			<key>keyPath</key>
+			<string>turntable2.toggleMagicCuePoints</string>
+			<key>midiChannel</key>
+			<integer>1</integer>
+			<key>midiData</key>
+			<integer>60</integer>
+			<key>midiMessageType</key>
+			<integer>1</integer>
+			<key>output</key>
+			<dict>
 				<key>midiMinValue</key>
 				<real>0.0</real>
 				<key>midiMaxValue</key>

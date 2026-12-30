@@ -2,7 +2,7 @@
 
 Choose Native with the supplied Native RGB mapping or MIDI with the original Visual Complete mapping in Companion. Left controls operate deck A; right controls operate deck B. SHIFT means **hold only the SHIFT button on that side**. Do not press both SHIFT buttons together during a session: that switches the hardware between native and MIDI mode.
 
-These tables describe the default assignments. Companion options can change the controls listed below. They do not imply that every secondary combination has been physically tested. Companion mappings have 437 action rows. The standalone Classic MIDI package has 293. See [Validation](VALIDATION.md) distinguishes tested behavior from remaining checks.
+These tables describe the default assignments. Companion options can change the controls listed below. They do not imply that every secondary combination has been physically tested. Companion mappings have 439 action rows. The standalone Classic MIDI package has 293. See [Validation](VALIDATION.md) distinguishes tested behavior from remaining checks.
 
 ## Playback, jogs, and library
 
@@ -56,6 +56,8 @@ Button 1 inverts each slot's existing state. If some slots start on and others o
 ## Pad banks
 
 Pads are numbered across the top row **1–4**, then across the bottom row **5–8**. Each deck has its own bank selection. Press HOTCUES, STEMS, PATTERN, or FLUX LOOP to choose a bank.
+
+**SHIFT + HOTCUES** turns djay 6's Magic Cue Points on or off on that deck; the pads keep their bank. While you hold SHIFT, the HOTCUES light shows whether Magic Cues are on.
 
 The table shows the banks Companion plays, the default. If you let djay play the pads on the **Pads** page, the pads follow djay's own pad modes instead: see [Who plays the pads](README.md#who-plays-the-pads).
 

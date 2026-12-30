@@ -84,7 +84,7 @@ def run(transport, fifo, log):
     lock = (Path.home() / 'Library/Application Support/MX2 for djay/bridge.lock').open('a+')
     acquire_lock(lock)  # Raises if Companion's bridge runs: never two bridges.
     out = open(log, 'a', buffering=1)
-    proc = subprocess.Popen([transport, '--virtual-only'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+    proc = subprocess.Popen([transport], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
 
     def pump():
         for line in proc.stdout:

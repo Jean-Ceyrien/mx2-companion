@@ -437,8 +437,10 @@ kbd{margin-left:auto;font:600 11px Manrope,sans-serif;color:var(--faint)}
 .option input{position:absolute;opacity:0;pointer-events:none}
 .option select{flex:none}
 .option-range{flex:none;display:flex;align-items:center;gap:var(--s2)}
-.option-range input{position:static;opacity:1;pointer-events:auto;width:140px;accent-color:var(--accent)}
-.option-range output{width:28px;text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
+.option-range input{position:static;opacity:1;pointer-events:auto;appearance:none;width:180px;height:18px;border-radius:9px;background:linear-gradient(90deg,var(--accent) 27px,transparent 27px 37px,var(--line-strong) 37px) center/100% 4px no-repeat}
+.option-range input::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border-radius:50%;background:var(--accent);border:3px solid var(--on-accent);box-shadow:0 0 0 1px var(--line-strong)}
+.option-range input:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
+.option-range output{width:48px;text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
 .option-go{flex:none;color:var(--accent-text);font-size:12px;font-weight:700}
 .option-link:hover{background:var(--hover)}
 div.option{cursor:default}

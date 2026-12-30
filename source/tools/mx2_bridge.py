@@ -36,7 +36,8 @@ DJAY_BUTTON_NAMES = {16: 'hotcue', 17: 'stems', 18: 'pattern', 19: 'flux_loop'} 
 DJAY_MODE_TOOLS = (56, 59, 58, None, 59, 59, 57, None)
 DJAY_MODE_ACTIVE = 0x5c  # djay lights the active mode note with 0x5c, the others with 0x70.
 FAVORITE = 4  # Deck note: a tap focuses the queue; held, BROWSE selects sources.
-PREVIEW_SKIP = 22  # Deck+SHIFT CC: move through the previewed track.
+PREVIEW_SKIP = 22  # Deck+SHIFT CC: move through the previewed track, 20 s per message (fixed by djay).
+PREVIEW_PART = 23  # Deck+SHIFT CC: previous/next part of the previewed track.
 LOOP_END = 21  # Deck CC: jog turns that move the end of the active loop.
 MAGIC_CUES = 60  # Deck note: djay's Magic Cue Points on/off, and its state.
 STEM_VOLUME = 100  # Deck CCs 100-103: djay stem channel 1-4 volume (Traktor preset, LOOP MOVE on a held Stems pad).
@@ -75,7 +76,7 @@ class Router:
         self.fx_kill_held = set()
         self.shift_wetdry = False  # Option: SHIFT + FX knobs 2-4 set each FX's own wet/dry.
         self.browse_inverted = False  # Option: turn BROWSE the other way.
-        self.preview_speed = 1  # Option: preview steps per SHIFT + BROWSE click.
+        self.preview_speed = 1  # Option: 20 s preview steps per SHIFT + BROWSE click, 0 = by song part.
         self.last_fx = [[41], [41]]  # Per strip: the FX slots last on together (notes 41-43), for mixer FX4 + ON.
         self.library_swapped = False  # Option: knob push = panels, ▶ = load, VIEW = preview.
         self.held = {}  # physical address -> virtual address at press (release cannot drift)
@@ -387,7 +388,8 @@ class Router:
                     dest_channel = d + 2  # Sources.
                 elif self.shift[d]:  # Always: djay doesn't tell whether a preview is playing.
                     # djay moves back on 65; right must go forward (seen on the MX2).
-                    return [('virtual', [0xb0 | (d + 2), PREVIEW_SKIP, 128 - value])] * self.preview_speed
+                    target = PREVIEW_SKIP if self.preview_speed else PREVIEW_PART
+                    return [('virtual', [0xb0 | (d + 2), target, 128 - value])] * (self.preview_speed or 1)
                 if self.browse_inverted:
                     value = 128 - value
             if note and number in LIBRARY and (self.library_swapped or (number == 30 and self.shift[d])):  # SHIFT + push: back.

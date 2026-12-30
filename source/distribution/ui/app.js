@@ -718,7 +718,7 @@ function render(state) {
     const value = input.name === 'jog_ring' && typeof state.side_meter === 'boolean'
       ? (state.side_meter ? 'meter' : 'status') : state.options?.[input.name];
     if (input.type === 'range') {
-      if (value !== undefined && !input.matches(':active')) { input.value = value; input.oninput(); }
+      if (value !== undefined && !input.matches(':active') && value !== rangeValue(input)) { input.value = value || input.min; input.oninput(); }
     } else if (value !== undefined) input.checked = String(value) === input.dataset.on;
     if (input.name === 'pad_engine') input.disabled = !state.hotcue_sync_available;
   });
@@ -1022,9 +1022,12 @@ function renderBlocked(state, native) {
 }
 
 /* Options page rail: what differs from the defaults, each with its own reset. */
+// Preview jump: the two leftmost positions both mean "by part", so that end feels like a notch of its own.
+const rangeValue = input => Math.max(0, Number(input.value));
+const previewJump = value => value ? value * 20 + ' s' : 'By part';
 function optionText(control, value) {
   if (control.type === 'checkbox') return String(value) === control.dataset.on ? 'On' : 'Off';
-  if (control.type === 'range') return '×' + value;
+  if (control.type === 'range') return previewJump(value);
   return [...control.options].find(o => o.value === String(value))?.textContent || String(value);
 }
 function renderChanged(state) {
@@ -1185,9 +1188,13 @@ document.querySelectorAll('input[name="connection-mode"]').forEach(input => {
 });
 document.querySelectorAll('input[data-option]').forEach(input => {
   const range = input.type === 'range';
-  if (range) input.oninput = () => { input.nextElementSibling.textContent = '×' + input.value; };
+  if (range) input.oninput = () => {
+    const text = previewJump(rangeValue(input));
+    input.nextElementSibling.textContent = text;
+    input.setAttribute('aria-valuetext', text);
+  };
   input.onchange = async () => {
-    const raw = range ? input.value : input.checked ? input.dataset.on : input.dataset.off;
+    const raw = range ? String(rangeValue(input)) : input.checked ? input.dataset.on : input.dataset.off;
     const result = await call('set_option', input.name, /^\d+$/.test(raw) ? Number(raw) : raw);
     if (!result?.ok && lastState) render(lastState);
   };

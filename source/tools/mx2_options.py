@@ -45,7 +45,7 @@ CHOICES = {
     'shift_knobs': ('parameters', 'wetdry'),
     'library_buttons': ('standard', 'swapped'),
     'browse_direction': ('standard', 'inverted'),
-    'preview_speed': tuple(range(1, 11)),  # djay steps per SHIFT + BROWSE click.
+    'preview_speed': (1, 0, *range(2, 11)),  # SHIFT + BROWSE click: 0 = next song part, else n x 20 s.
     'idle_show': ('off', 'on'),
     'interactive_show': ('off', 'on'),
     'undercarriage_controls': ('off', 'on'),

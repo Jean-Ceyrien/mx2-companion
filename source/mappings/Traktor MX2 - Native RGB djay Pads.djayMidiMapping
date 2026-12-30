@@ -757,6 +757,18 @@
 		</dict>
 		<dict>
 			<key>keyPath</key>
+			<string>musicLibrary.segmentRotary</string>
+			<key>midiChannel</key>
+			<integer>2</integer>
+			<key>midiData</key>
+			<integer>23</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+			<key>controlType</key>
+			<string>rotary-64</string>
+		</dict>
+		<dict>
+			<key>keyPath</key>
 			<string>turntable1.autoLoopMoveRotary</string>
 			<key>midiChannel</key>
 			<integer>2</integer>
@@ -2593,6 +2605,18 @@
 			<integer>3</integer>
 			<key>midiData</key>
 			<integer>22</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+			<key>controlType</key>
+			<string>rotary-64</string>
+		</dict>
+		<dict>
+			<key>keyPath</key>
+			<string>musicLibrary.segmentRotary</string>
+			<key>midiChannel</key>
+			<integer>3</integer>
+			<key>midiData</key>
+			<integer>23</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
 			<key>controlType</key>

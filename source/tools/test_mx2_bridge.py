@@ -230,6 +230,8 @@ class RoutingTests(unittest.TestCase):
         self.router.apply_options({'preview_speed': 3})
         self.input(0, 12)
         self.assertEqual(self.virtual(self.input(0, 16, 65, 0xb0)), [[0xb2, 22, 63]] * 3)
+        self.router.apply_options({'preview_speed': 0})  # by song part, right = next
+        self.assertEqual(self.virtual(self.input(0, 16, 65, 0xb0)), [[0xb2, 23, 63]])
         self.assertEqual(self.virtual(self.input(0, 4)), [[0x92, 4, 127]])  # SHIFT + FAVORITE is unchanged
         self.input(0, 12, 0)
         self.assertEqual(self.virtual(self.input(0, 4, 0)), [[0x82, 4, 0]])

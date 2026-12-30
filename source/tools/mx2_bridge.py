@@ -35,6 +35,7 @@ DJAY_BUTTON_NAMES = {16: 'hotcue', 17: 'stems', 18: 'pattern', 19: 'flux_loop'} 
 # djay has no sampler or looper tool for a controller.
 DJAY_MODE_TOOLS = (56, 59, 58, None, 59, 59, 57, None)
 DJAY_MODE_ACTIVE = 0x5c  # djay lights the active mode note with 0x5c, the others with 0x70.
+PREVIEW_SKIP = 22  # Deck+SHIFT CC: move through the previewed track.
 LOOP_END = 21  # Deck CC: jog turns that move the end of the active loop.
 MAGIC_CUES = 60  # Deck note: djay's Magic Cue Points on/off, and its state.
 STEM_VOLUME = 100  # Deck CCs 100-103: djay stem channel 1-4 volume (Traktor preset, LOOP MOVE on a held Stems pad).
@@ -373,8 +374,11 @@ class Router:
                 # Untouched (or CDJ-mode) turns nudge via pitchBendMove on CC 20; sending them to
                 # scratchingMove made djay freeze when switching from scratch to jog.
                 dest_number = 20
-            if self.browse_inverted and not note and number == 16:
-                value = 128 - value
+            if not note and number == 16:
+                if self.library_swapped and self.shift[d]:  # The push already switches to the sources.
+                    dest_number = PREVIEW_SKIP
+                elif self.browse_inverted:
+                    value = 128 - value
             if note and number in LIBRARY and (self.library_swapped or (number == 30 and self.shift[d])):  # SHIFT + push: back.
                 dest_number = LIBRARY[number]
             if self.stems and not self.shift[d]:

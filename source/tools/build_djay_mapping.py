@@ -95,6 +95,8 @@ def build():
             add(channel, 53, f'musicLibrary.load{side + 1}NoInstantDouble' if shift else f'musicLibrary.load{side + 1}', feedback=False)
             add(channel, 54, 'musicLibrary.toggleLibraryVisible' if shift else 'musicLibrary.togglePreview', feedback=False)
             add(channel, 16, 'musicLibrary.sourceRotary' if shift else 'musicLibrary.libraryRotary', cc=True, rotary=True)
+            if shift:
+                add(channel, 22, 'musicLibrary.skipPreviewRotary', cc=True, rotary=True)
             add(channel, 17, deck+('.autoLoopMoveRotary' if shift else '.skipRotary'), cc=True, rotary=True)
             add(channel, 18, deck+('.skipDurationRotary' if shift else '.autoLoopDurationRotary'), cc=True, rotary=True)
             add(channel, 19, deck+('.jogSeekMove' if shift else '.scratchingMove'), cc=True, rotary=True,

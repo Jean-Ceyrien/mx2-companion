@@ -214,6 +214,11 @@ class RoutingTests(unittest.TestCase):
         self.input(1, 12)
         self.assertEqual(self.virtual(self.input(1, 16, 61, 0xb0)), [[0xb3, 16, 67]])
         self.assertEqual(self.virtual(self.input(0, 17, 65, 0xb0)), [[0xb0, 17, 65]])  # MOVE is unchanged
+        # Club library buttons: SHIFT + BROWSE moves through the preview, never inverted, on both decks.
+        self.router.apply_options({'browse_direction': 'inverted', 'library_buttons': 'swapped'})
+        self.input(0, 12)
+        self.assertEqual(self.virtual(self.input(0, 16, 65, 0xb0)), [[0xb2, 22, 65]])
+        self.assertEqual(self.virtual(self.input(1, 16, 63, 0xb0)), [[0xb3, 22, 63]])
 
     def test_interactive_show_controls_stay_local_while_the_show_is_playing(self):
         self.router.native = True

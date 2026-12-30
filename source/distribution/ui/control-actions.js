@@ -26,6 +26,7 @@ const ControlActions = (() => {
     if (options.shift_knobs === 'wetdry' && /\.fx\.knobs\.[234]$/.test(id) && shift) return `Set FX${n - 1} wet/dry`;
     if (stems && id.endsWith('.channel_fx.amount') && shift) return 'Hold a deck SHIFT. FX1–3: move the selected effect’s parameter slider. FILTER and FX4: same as without SHIFT';
     if (options.library_buttons === 'swapped') {
+      if (id.endsWith('.browse.encoder') && shift) return 'Move through the track being previewed';
       if (id.endsWith('.browse.encoder.push')) return shift ? 'Go back in the library' : 'Switch between library sources and tracks';
       if (id.endsWith('.browse.preview')) return shift ? 'Load selected track without instant double' : 'Load selected track onto this deck';
       if (id.endsWith('.browse.view')) return shift ? 'Show / hide the library' : 'Toggle library preview';

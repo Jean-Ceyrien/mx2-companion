@@ -76,7 +76,7 @@ Left controls operate deck A; right controls operate deck B. The middle section 
 
 ## Mapping description
 
-Use the matching djay mapping with Companion or the Classic MIDI bridge running. These tables show the default controls. The Companion options below change the listed assignments and lighting. The Companion mappings have 447 rows (293 in Classic MIDI), including SHIFT layers, effect macros and light outputs; they are not a count of physical controls. Hold only the SHIFT button on the side you are using. Pressing both SHIFT buttons together switches hardware mode.
+Use the matching djay mapping with Companion or the Classic MIDI bridge running. These tables show the default controls. The Companion options below change the listed assignments and lighting. The Companion mappings have 449 rows (293 in Classic MIDI), including SHIFT layers, effect macros and light outputs; they are not a count of physical controls. Hold only the SHIFT button on the side you are using. Pressing both SHIFT buttons together switches hardware mode.
 
 ### Playback & jogs
 
@@ -177,8 +177,8 @@ The original integration was tested on macOS with djay Pro 5.6.9. Hot Cue color 
 | Stems layout | Deck FX buttons 1–4 toggle drums, bass, melody and vocals; their knobs set stem levels. Same-side SHIFT keeps the effects. |
 | Neural Mix EQ | With Stems layout, the FX knobs adjust the mixer's stem EQ instead of the Neural Mix volume sliders. |
 | SHIFT + FX knobs set dry/wet | With same-side SHIFT, knobs 2–4 set the individual FX1–3 wet/dry levels, also with Stems layout. |
-| Club library buttons | BROWSE push switches panels, the play-arrow button loads the track, VIEW previews it. |
-| Invert BROWSE | Reverses the direction BROWSE scrolls tracks and sources. |
+| Club library buttons | BROWSE push switches panels, the play-arrow button loads the track, VIEW previews it, SHIFT + BROWSE turn moves through the preview. |
+| Invert BROWSE | Reverses the direction BROWSE scrolls the library. |
 | Light show | Plays a pattern when the MX2 is idle (1 minute to 1 hour) or with either deck's SHIFT + MIC. With Interactive, jogs, pads, FX and CUE play with the show; other controls end it. |
 | Dimmed LEDs and LED color scheme | Dimmed LEDs lowers the brightness. The scheme sets fixed colors: Classic, Colorful or Traktor. Edit single buttons on the LED colors page. |
 | Level meter on the side lights | The inner side lights show the deck level. The corner lights keep the loop and end-of-track indications. |

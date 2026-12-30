@@ -211,19 +211,26 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(self.virtual(self.input(0, 16, 65, 0xb0)), [[0xb0, 16, 65]])
         self.router.apply_options({'browse_direction': 'inverted'})
         self.assertEqual(self.virtual(self.input(0, 16, 65, 0xb0)), [[0xb0, 16, 63]])
-        self.input(1, 12)
-        self.assertEqual(self.virtual(self.input(1, 16, 61, 0xb0)), [[0xb3, 16, 67]])
         self.assertEqual(self.virtual(self.input(0, 17, 65, 0xb0)), [[0xb0, 17, 65]])  # MOVE is unchanged
-        # SHIFT + BROWSE moves through a running preview, else through the sources.
-        self.router.feedback(0x91, [6, 127])
-        self.assertEqual(self.virtual(self.input(1, 16, 65, 0xb0)), [[0xb3, 22, 63]])
-        self.router.feedback(0x91, [6, 0])
-        self.assertEqual(self.virtual(self.input(1, 16, 65, 0xb0)), [[0xb3, 16, 63]])
-        # Club library buttons: always the preview, right = forward whatever the BROWSE option.
-        self.router.apply_options({'browse_direction': 'inverted', 'library_buttons': 'swapped'})
+
+    def test_browse_moves_through_the_preview_with_shift_and_the_sources_with_favorite(self):
+        for buttons in ('standard', 'swapped'):
+            self.router.apply_options({'browse_direction': 'inverted', 'library_buttons': buttons})
+            for deck in (0, 1):
+                self.input(deck, 12)  # SHIFT: right = forward, whatever the BROWSE option.
+                self.assertEqual(self.virtual(self.input(deck, 16, 65, 0xb0)), [[0xb2 + deck, 22, 63]])
+                self.assertEqual(self.virtual(self.input(deck, 16, 63, 0xb0)), [[0xb2 + deck, 22, 65]])
+                self.input(deck, 12, 0)
+                self.assertEqual(self.virtual(self.input(deck, 4)), [])
+                self.assertEqual(self.virtual(self.input(deck, 16, 65, 0xb0)), [[0xb2 + deck, 16, 63]])  # sources
+                self.assertEqual(self.virtual(self.input(deck, 4, 0)), [])  # it was a turn, not a tap
+                self.assertEqual(self.virtual(self.input(deck, 16, 65, 0xb0)), [[0xb0 + deck, 16, 63]])
+                self.input(deck, 4)
+                self.assertEqual(self.virtual(self.input(deck, 4, 0)), [[0x90 + deck, 4, 127], [0x80 + deck, 4, 0]])
         self.input(0, 12)
-        self.assertEqual(self.virtual(self.input(0, 16, 65, 0xb0)), [[0xb2, 22, 63]])
-        self.assertEqual(self.virtual(self.input(1, 16, 63, 0xb0)), [[0xb3, 22, 65]])
+        self.assertEqual(self.virtual(self.input(0, 4)), [[0x92, 4, 127]])  # SHIFT + FAVORITE is unchanged
+        self.input(0, 12, 0)
+        self.assertEqual(self.virtual(self.input(0, 4, 0)), [[0x82, 4, 0]])
 
     def test_interactive_show_controls_stay_local_while_the_show_is_playing(self):
         self.router.native = True

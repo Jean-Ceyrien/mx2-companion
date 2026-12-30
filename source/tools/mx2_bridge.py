@@ -35,7 +35,7 @@ DJAY_BUTTON_NAMES = {16: 'hotcue', 17: 'stems', 18: 'pattern', 19: 'flux_loop'} 
 # djay has no sampler or looper tool for a controller.
 DJAY_MODE_TOOLS = (56, 59, 58, None, 59, 59, 57, None)
 DJAY_MODE_ACTIVE = 0x5c  # djay lights the active mode note with 0x5c, the others with 0x70.
-PREVIEW = 6  # Deck note: djay's library preview on/off, and its state.
+FAVORITE = 4  # Deck note: a tap focuses the queue; held, BROWSE selects sources.
 PREVIEW_SKIP = 22  # Deck+SHIFT CC: move through the previewed track.
 LOOP_END = 21  # Deck CC: jog turns that move the end of the active loop.
 MAGIC_CUES = 60  # Deck note: djay's Magic Cue Points on/off, and its state.
@@ -59,6 +59,7 @@ class Router:
         self.djay_buttons = dict(DJAY_MODE_BUTTONS)
         self.stem_hold = False  # Traktor preset: a held Stems pad 5-8 turns LOOP MOVE into that stem's volume.
         self.held_stem = [None, None]
+        self.favorite = [None, None]  # FAVORITE per deck: None = up, True = held, False = held and BROWSE turned.
         self.pad_touch = None  # Last physical pad press [deck, pad, shift, count]: Companion's Pads page follows it.
         self.press = None  # Last button pressed [control name, SHIFT held, count]: LED colors paints it.
         self.touched = None  # Last control pressed or moved, same shape: Controls follows the MX2 with it.
@@ -371,16 +372,21 @@ class Router:
                 dest_channel = d  # Scratch touch must always release to this same route.
                 if pressed and (not self.vinyl[d] or self.shift[d] or self.loop_jog[d]):
                     return []
+            if note and number == FAVORITE and (self.favorite[d] is not None or pressed and not self.shift[d]):
+                tap, self.favorite[d] = self.favorite[d], True if pressed else None
+                return self.tap(d, FAVORITE) if tap and not pressed else []
             if not note and number == 19 and not self.shift[d] and (d, 0x90, 33) not in self.held:
                 # Untouched (or CDJ-mode) turns nudge via pitchBendMove on CC 20; sending them to
                 # scratchingMove made djay freeze when switching from scratch to jog.
                 dest_number = 20
             if not note and number == 16:
-                # Club buttons: the push already switches to the sources. Otherwise only while djay previews.
-                if self.shift[d] and (self.library_swapped or self.feedback_cache.get((d, PREVIEW), 0)):
+                if self.favorite[d] is not None:
+                    self.favorite[d] = False
+                    dest_channel = d + 2  # Sources.
+                elif self.shift[d]:  # Always: djay doesn't tell whether a preview is playing.
                     dest_number = PREVIEW_SKIP
                     value = 128 - value  # djay moves back on 65; right must go forward (seen on the MX2).
-                elif self.browse_inverted:
+                if self.browse_inverted and dest_number == 16:
                     value = 128 - value
             if note and number in LIBRARY and (self.library_swapped or (number == 30 and self.shift[d])):  # SHIFT + push: back.
                 dest_number = LIBRARY[number]
@@ -484,8 +490,6 @@ class Router:
         if ch in (0, 1):
             if number == MAGIC_CUES:
                 return self.refresh_modes()
-            if number == PREVIEW and self.library_swapped:
-                number = 7  # VIEW is the preview button there.
             if number == 32 and not value and self.loop_jog[ch]:  # The loop ended: the jog plays the deck again.
                 self.loop_jog[ch] = False
                 return self.led(ch, 32, 0) + self.refresh_modes()
@@ -521,6 +525,7 @@ class Router:
         for key in list(self.held):
             out += self.release(key)
         self.shift = [False, False]
+        self.favorite = [None, None]
         self.loop_jog = [False, False]
         self.lighting_held.clear()
         self.fx_kill_held.clear()

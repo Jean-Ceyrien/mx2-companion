@@ -18,9 +18,9 @@ These tables describe the default assignments. Companion options can change the 
 | TT / JOG mode buttons | Select touch-scratch mode / jog mode | Same |
 | Jog wheel | In TT mode, touch to scratch/hold; release resumes normal playback. Rotation without scratch touch moves/nudges the deck | Seek through the track |
 | TEMPO fader | Change tempo | Same |
-| BROWSE rotation | Select tracks | Select library sources; during a preview, move through the track |
+| BROWSE rotation | Select tracks | Move through the track being previewed |
 | BROWSE press | Load selected track onto this deck | Go back in the library |
-| Favorite/library queue button | Focus queue | Focus sources |
+| Favorite/library queue button | Tap: focus queue. Hold and turn BROWSE: select library sources | Focus sources |
 | Preparation/add-to-list button | Mark selected songs | Unmark selected songs |
 | Preview button | Toggle preview | Same |
 | View button | Show/hide library | Same |
@@ -133,7 +133,7 @@ MAIN controls the main mix output, not a deck selected for headphone CUE preview
 | HIGH, MID, LOW stay on the EQ | Off (default): the three mixer knobs control what djay's mixer shows for that deck, the EQ or, when the deck is switched to N, Neural Mix. On: they always control the deck's EQ (djay `equalizerEQHigh/Mid/Low`). Reinstall and select the current Companion mapping. |
 | Neural Mix EQ | With Stems layout on, FX knobs 1–4 control the mixer’s stem EQ. Turn Neural Mix EQ off to control the volume sliders in the Neural Mix panel. Mixer FX4 then drives FX1–3 together, see the table above. |
 | SHIFT + FX knobs set dry/wet | With same-side SHIFT, knobs 2–4 set the individual FX1–3 wet/dry levels. This also applies with Stems layout enabled. |
-| Club library buttons | BROWSE push switches library sources and tracks (SHIFT goes back). Preview loads the track onto its deck (SHIFT loads without instant double). VIEW toggles preview (SHIFT shows or hides the library). SHIFT + BROWSE rotation moves through the previewed track instead of the sources. |
+| Club library buttons | BROWSE push switches library sources and tracks (SHIFT goes back). Preview loads the track onto its deck (SHIFT loads without instant double). VIEW toggles preview (SHIFT shows or hides the library). |
 | Invert BROWSE | Reverses the direction BROWSE scrolls the library; moving through the preview is unchanged. Off by default. |
 | Idle light show | In Native mode it starts after 10 minutes of inactivity (Start after: 1 minute to 1 hour) or with either deck's SHIFT + MIC. The next controller input ends it. |
 | Colorful LEDs and Dimmed LEDs | In Native mode, Colorful LEDs sets fixed pad and button colors. Dimmed LEDs lowers the brightness. |

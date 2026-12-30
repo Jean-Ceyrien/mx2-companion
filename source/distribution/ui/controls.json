@@ -593,7 +593,7 @@
       "category": "Library",
       "gesture": "Rotate",
       "normal": "Select tracks in the library",
-      "shift": "Select library sources; during a preview, move through the track",
+      "shift": "Move through the track being previewed",
       "notes": "",
       "position": {
         "x": 480,
@@ -624,7 +624,7 @@
       "deck": "A",
       "category": "Library",
       "gesture": "Press",
-      "normal": "Focus library queue",
+      "normal": "Tap: focus library queue. Hold and turn BROWSE: select library sources",
       "shift": "Focus library sources",
       "notes": "",
       "position": {
@@ -1454,7 +1454,7 @@
       "category": "Library",
       "gesture": "Rotate",
       "normal": "Select tracks in the library",
-      "shift": "Select library sources; during a preview, move through the track",
+      "shift": "Move through the track being previewed",
       "notes": "",
       "position": {
         "x": 1044,
@@ -1485,7 +1485,7 @@
       "deck": "B",
       "category": "Library",
       "gesture": "Press",
-      "normal": "Focus library queue",
+      "normal": "Tap: focus library queue. Hold and turn BROWSE: select library sources",
       "shift": "Focus library sources",
       "notes": "",
       "position": {

@@ -6,7 +6,7 @@ import shutil
 import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
-SITE = ROOT / 'distribution/site'
+SITE = ROOT.parent / 'docs'  # The live website, one level above source/.
 OUTPUT = ROOT / 'release/MX2-Companion-GitHub'
 
 README = """# MX2 Companion

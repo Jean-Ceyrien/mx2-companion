@@ -281,14 +281,16 @@ class NativeLEDs:
                 deck = 0 if name.startswith('left.') else 1
                 pad = int(name.rsplit('.', 1)[1]) - 1
                 bank = router.pad_mode[deck]
-                if self.hotcue_sync and bank == 0:
-                    synced = self.hotcue_color(router.feedback_cache.get((6 + deck, pad), 0))
+                if self.hotcue_sync and (bank == 0 or router.djay_pads):
+                    synced = self.hotcue_color(router.feedback_cache.get((6 + deck, bank * 16 + pad), 0))
                     if synced is not None:
                         self.synced_pads.add(led_id)
                         payload[led_id] = synced
                         continue
                 color = (PALETTE['blue'], (PALETTE['purple'], PALETTE['cyan'], PALETTE['green'], PALETTE['red'])[pad % 4],
                          PALETTE['orange'], PALETTE['green'])[bank]
+                if router.djay_pads and bank:
+                    color = PALETTE['red']  # Effects.
                 if self.colorful and bank == 0:
                     color = HOTCUE_COLORS[pad]
                 # Preserve assignment color dimly when idle; press/state brightens it. When dimmed,

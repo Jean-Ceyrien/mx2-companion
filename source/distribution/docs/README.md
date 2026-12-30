@@ -55,7 +55,7 @@ For the mixer selector's **FX4**, disable the effect's **HOLD** option inside dj
 Open **Pads** to choose who plays the eight pads on each deck.
 
 - **Companion** (default) plays four fixed banks: HOTCUES, STEMS, PATTERN and FLUX LOOP. It works in MIDI and Native mode. The [control guide](CONTROL-GUIDE.md#pad-banks) lists what each pad does.
-- **djay** plays its own eight pad modes, in its own colors. By default the MX2 mode buttons open Hot Cues, Neural Mix, Sampler and Bounce Loop, and with SHIFT Auto Loop, Instant FX, Looper and Slicer. djay's pad screen follows the MX2. This needs Native mode.
+- **djay** plays its own eight pad modes, in its own colors. By default the MX2 mode buttons open Hot Cues, Neural Mix, Sampler and Bounce Loop, and with SHIFT Auto Loop, Instant FX, Looper and Slicer. You can give any button a ninth mode, **Effects**: Echo Out, Brake, Backspin, Instant FX stay on, and rolls of the vocals or the drums alone (shorter with SHIFT). djay's pad screen follows the MX2. This needs Native mode.
 
 With djay playing the pads:
 

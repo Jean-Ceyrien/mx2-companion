@@ -29,11 +29,12 @@ LIBRARY = {30: 52, 6: 53, 7: 54}  # Swapped library buttons: knob push, preview,
 # Pads managed by djay (ReloopBuddy class): djay's mode notes on channels 4/5, in its modifier1 order:
 # hot cue, auto loop, instant FX, sampler, slicer, bounce loop, Neural Mix, looper.
 DJAY_PAD_MODES = (0, 17, 2, 11, 15, 9, 8, 18)
+EFFECTS_MODE = PAD_MODES.index('effects')  # The bridge's own mode: pad notes 16-23 (pad_mode 1), djay stays in its last mode.
 DJAY_MODE_BUTTONS = {16: (0, 1), 17: (6, 2), 18: (3, 7), 19: (5, 4)}  # Default: mode button -> (mode, SHIFT mode).
 DJAY_BUTTON_NAMES = {16: 'hotcue', 17: 'stems', 18: 'pattern', 19: 'flux_loop'}  # mx2_options djay_<name>[_shift].
 # Deck note that shows the mode's tool on djay's screen (mapping: 56 cues, 57 Neural Mix, 58 FX, 59 loops).
 # djay has no sampler or looper tool for a controller.
-DJAY_MODE_TOOLS = (56, 59, 58, None, 59, 59, 57, None)
+DJAY_MODE_TOOLS = (56, 59, 58, None, 59, 59, 57, None, 58)
 DJAY_MODE_ACTIVE = 0x5c  # djay lights the active mode note with 0x5c, the others with 0x70.
 FAVORITE = 4  # Deck note: a tap focuses the queue; held, BROWSE selects sources.
 PREVIEW_SKIP = 22  # Deck+SHIFT CC: move through the previewed track, 20 s per message (fixed by djay).
@@ -55,7 +56,7 @@ class Router:
         self.game_buttons = {}
         self.game_held = set()
         self.pad_mode = [0, 0]
-        self.djay_pads = False  # Option: djay manages the pads; pad_mode stays 0.
+        self.djay_pads = False  # Option: djay manages the pads; pad_mode is 0, or 1 in Effects.
         self.djay_mode = [0, 0]
         self.djay_buttons = dict(DJAY_MODE_BUTTONS)
         self.stem_hold = False  # Traktor preset: a held Stems pad 5-8 turns LOOP MOVE into that stem's volume.
@@ -165,8 +166,9 @@ class Router:
                 for key, fallback in ((f'djay_{name}', default[0]), (f'djay_{name}_shift', default[1])))
         switched = djay_pads != self.djay_pads
         self.djay_pads = djay_pads
-        if switched and djay_pads:
+        if switched:
             self.pad_mode = [0, 0]
+        if switched and djay_pads:
             for d in range(2):  # djay keeps its mode; read its last mode LED.
                 active = [m for m, n in enumerate(DJAY_PAD_MODES) if self.feedback_cache.get((4 + d, n)) == DJAY_MODE_ACTIVE]
                 self.djay_mode[d] = active[0] if active else 0
@@ -340,8 +342,10 @@ class Router:
                     elif self.djay_pads:
                         self.djay_mode[d] = self.djay_buttons[number][self.shift[d]]
                         self.held_stem[d] = None
-                        mode_note = DJAY_PAD_MODES[self.djay_mode[d]]
-                        out += [('virtual', [0x94 + d, mode_note, 127]), ('virtual', [0x84 + d, mode_note, 0])]
+                        self.pad_mode[d] = int(self.djay_mode[d] == EFFECTS_MODE)
+                        if not self.pad_mode[d]:
+                            mode_note = DJAY_PAD_MODES[self.djay_mode[d]]
+                            out += [('virtual', [0x94 + d, mode_note, 127]), ('virtual', [0x84 + d, mode_note, 0])]
                         tool = DJAY_MODE_TOOLS[self.djay_mode[d]]
                         if tool is not None:
                             out += [('virtual', [0x90 | d, tool, 127]), ('virtual', [0x80 | d, tool, 0])]
@@ -488,6 +492,7 @@ class Router:
             return []
         value = 0 if family == 0x80 else value
         self.feedback_count += 1
+        previous = self.feedback_cache.get((ch, number))
         self.feedback_cache[(ch, number)] = value
         if ch in (4, 5) and 41 <= number <= 43 and value:
             self.last_fx[ch - 4] = [n for n in (41, 42, 43) if self.feedback_cache.get((ch, n), 0)]
@@ -508,8 +513,10 @@ class Router:
                 return self.led(d, 20 + number % 16, value)
         if ch in (4, 5) and self.djay_pads:
             if number in DJAY_PAD_MODES:
-                if value != DJAY_MODE_ACTIVE:
+                # In Effects, djay repeating the mode it is still in changes nothing.
+                if value != DJAY_MODE_ACTIVE or (self.pad_mode[ch - 4] and previous == value):
                     return []
+                self.pad_mode[ch - 4] = 0
                 self.djay_mode[ch - 4] = DJAY_PAD_MODES.index(number)
                 return self.refresh_modes()
             if number == 41:

@@ -70,14 +70,14 @@ const COMPANION_BANKS = [  // CONTROL-GUIDE.md, Pad banks.
 const STEM_HOLD = ['Drums', 'Bass', 'Other', 'Vocals'];  // Traktor: holding Stems pads 5-8 (mx2_pad_layout.STEM_HOLD).
 const PAD_FACTS = {  // The facts bar: what each choice gives, in two lines.
   companion: ['4 fixed banks', 'Works in MIDI and Native. djay’s pad screen doesn’t follow.'],
-  djay: ['8 modes in djay’s colors', 'djay’s pad screen follows the MX2. Needs Native mode.'],
+  djay: ['9 modes in djay’s colors', 'djay’s pad screen follows the MX2. Needs Native mode.'],
 };
 const PAD_NAMES = {companion: 'Companion', djay: 'djay', traktor: 'djay with the Traktor layout'};
 const PAD_SAVE_TITLES = {companion: 'Let Companion play the pads?', djay: 'Let djay play the pads?', traktor: 'Use the Traktor layout?'};
 const MAGIC_CUES = {label: 'Magic Cues', color: 'blue'};  // A SHIFT + mode button choice that opens no mode.
 let padEditor = null, padLive = null, lastTouch = null;
 let padPreview = null;  // A choice shown on Pads but not saved: it needs a new djay mapping, so Save asks first.
-const padView = {deck: 0, mode: null, layer: 'normal', pad: 0};
+const padView = {deck: 0, mode: null, layer: 'normal', pad: 0, button: 0};
 
 async function loadPadEditor() {
   if (!api()) return;
@@ -129,7 +129,7 @@ function renderPads() {
     pick.type = 'button';
     pick.className = 'mode-main' + (padView.mode === main ? ' is-selected' : '') + (live === main ? ' is-live' : '');
     pick.innerHTML = `<span>${label}</span><b>${info.label}</b>`;
-    pick.onclick = () => { padView.mode = main; padView.pad = 0; renderPads(); };
+    pick.onclick = () => { Object.assign(padView, {mode: main, pad: 0, button: i}); renderPads(); };
     button.append(pick);
     if (!companion) {
       const second = document.createElement('button');
@@ -138,7 +138,7 @@ function renderPads() {
       second.style.setProperty('--mode', `var(--led-${modeInfo(alt).color})`);
       second.textContent = `⇧ ${modeInfo(alt).label}`;
       second.setAttribute('aria-label', `SHIFT + ${label}: ${modeInfo(alt).label}`);
-      second.onclick = () => { padView.mode = alt === 'magic_cues' ? main : alt; padView.pad = 0; renderPads(); };
+      second.onclick = () => { Object.assign(padView, {mode: alt === 'magic_cues' ? main : alt, pad: 0, button: i}); renderPads(); };
       button.append(second);
     }
     return button;
@@ -160,7 +160,9 @@ function renderPads() {
   }));
   $('pads-shift').setAttribute('aria-pressed', String(padView.layer === 'shift'));
   document.querySelectorAll('input[name="pad-deck"]').forEach(r => { r.checked = Number(r.value) === padView.deck; });
-  const owner = companion ? padView.mode : PAD_BUTTONS.findIndex((_, i) => buttonModes(i).includes(padView.mode));
+  // Two buttons can open the same mode: keep the one that was clicked.
+  const owner = companion ? padView.mode : buttonModes(padView.button).includes(padView.mode) ? padView.button
+    : PAD_BUTTONS.findIndex((_, i) => buttonModes(i).includes(padView.mode));
   $('button-editor').hidden = companion || owner < 0;
   if (!companion && owner >= 0) {
     $('button-kicker').textContent = `${PAD_BUTTONS[owner][1]} BUTTON`;
@@ -208,8 +210,9 @@ document.querySelectorAll('input[name="pad-deck"]').forEach(radio => {
 });
 ['button-mode', 'button-mode-shift'].forEach(id => {
   $(id).onchange = async () => {
+    const mode = $($(id).value === 'magic_cues' ? 'button-mode' : id).value;  // Read now: a refresh during the call resets the menus.
     await call('set_option', $(id).dataset.option, $(id).value);
-    padView.mode = $($(id).value === 'magic_cues' ? 'button-mode' : id).value;  // Follow the button to its new mode, so its editor stays under the pointer.
+    padView.mode = mode;  // Follow the button to its new mode, so its editor stays under the pointer.
     renderPads();
   };
 });

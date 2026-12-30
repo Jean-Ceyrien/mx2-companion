@@ -11,7 +11,7 @@ import plistlib
 import uuid
 from pathlib import Path
 
-from mx2_bridge import DJAY_PAD_MODES, STEM_VOLUME
+from mx2_bridge import DJAY_PAD_MODES, EFFECTS_MODE, STEM_VOLUME
 from mx2_native import DJAY_HOTCUE_ACTIVE, DJAY_HOTCUE_DIMMED, DJAY_HOTCUE_PALETTE, PALETTE
 import mx2_pad_layout
 from mx2_windows_feedback import encode_feedback
@@ -58,6 +58,9 @@ def build(base, layout=mx2_pad_layout.DEFAULT):
                         continue
                     row = {'keyPath': key_path, 'midiChannel': channel, 'midiData': pad,
                            'midiMessageType': 1, 'condition': f'{modifier} == {mode}'}
+                    if mode == EFFECTS_MODE:  # Not a djay mode: the bridge plays its pads on bank 1.
+                        row['midiData'] += 16
+                        del row['condition']
                     if layer == 'normal':  # The bridge ignores SHIFT-layer feedback.
                         row['output'] = pad_output(action, mode)
                     controls.append(row)

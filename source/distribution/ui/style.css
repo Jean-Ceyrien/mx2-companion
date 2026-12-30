@@ -375,10 +375,10 @@ kbd{margin-left:auto;font:600 11px Manrope,sans-serif;color:var(--faint)}
 .option b[data-why]::after{content:attr(data-why);display:inline-block;margin-left:var(--s2);padding:1px 7px;border-radius:99px;background:var(--sunken);color:var(--muted);font-size:11px;font-weight:650;vertical-align:1px}
 @media(max-width:1000px){.options-layout{grid-template-columns:minmax(0,1fr)}.options-rail{position:static}.options-jumps{display:none}}
 /* Pads page (design canvas "Pads page redesign", mockup A). Pad and mode-button colors are the MX2's LED colors. */
-:root{--led-blue:#4c6bff;--led-magenta:#e14fd6;--led-orange:#ff8a3d;--led-cyan:#35d0e0;--led-green:#3fcf8e;--led-purple:#a56bff;--led-yellow:#f2d04b}
+:root{--led-blue:#4c6bff;--led-magenta:#e14fd6;--led-orange:#ff8a3d;--led-cyan:#35d0e0;--led-green:#3fcf8e;--led-purple:#a56bff;--led-yellow:#f2d04b;--led-red:#ff5a5f}
 #page-pads{padding-bottom:0}
 .pads-facts{display:flex;align-items:center;gap:var(--s4);margin-bottom:var(--s2);padding:12px var(--s4);border-radius:10px;background:var(--panel)}
-.pads-swatch{flex:none;display:grid;grid-template-columns:repeat(4,14px);gap:4px}  /* The banks or modes as tiny pads, in their LED colors. */
+.pads-swatch{flex:none;display:grid;grid-template-columns:repeat(5,14px);gap:4px}  /* The banks or modes as tiny pads, in their LED colors. */
 .pads-swatch i{height:14px;border-radius:4px;box-shadow:inset 0 0 0 1px #ffffff26}
 .pads-fact{flex:1;min-width:0;display:grid;gap:2px}
 .pads-fact b,.pads-traktor b{font-size:14px;color:var(--ink)}

@@ -1,13 +1,14 @@
-"""djay pad modes: the eight modes, the pad action catalog and the user's pad layout.
+"""djay pad modes: djay's eight modes plus Effects, the pad action catalog and the user's pad layout.
 
 Shared by the mapping builder (Companion generates the mapping from the layout) and the bridge (mode names).
 """
 import json
 
 # djay's modes in ReloopBuddy modifier order, with the pad color of each mode (None: djay's cue colors).
-MODES = ('hotcue', 'auto_loop', 'instant_fx', 'sampler', 'slicer', 'bounce_loop', 'neural_mix', 'looper')
-MODE_LABELS = ('Hot Cues', 'Auto Loop', 'Instant FX', 'Sampler', 'Slicer', 'Bounce Loop', 'Neural Mix', 'Looper')
-MODE_COLORS = (None, 'blue', 'magenta', 'orange', 'cyan', 'green', 'purple', 'yellow')
+# The last one, Effects, is the bridge's own: ReloopBuddy has no ninth mode, so its pads use their own notes.
+MODES = ('hotcue', 'auto_loop', 'instant_fx', 'sampler', 'slicer', 'bounce_loop', 'neural_mix', 'looper', 'effects')
+MODE_LABELS = ('Hot Cues', 'Auto Loop', 'Instant FX', 'Sampler', 'Slicer', 'Bounce Loop', 'Neural Mix', 'Looper', 'Effects')
+MODE_COLORS = (None, 'blue', 'magenta', 'orange', 'cyan', 'green', 'purple', 'yellow', 'red')
 
 BEATS = {'003125': '1/32', '00625': '1/16', '0083': '1/12', '0125': '1/8', '0166': '1/6', '025': '1/4',
          '033': '1/3', '05': '1/2', '066': '2/3', '075': '3/4', '1': '1', '2': '2', '4': '4', '8': '8',
@@ -42,6 +43,9 @@ def _catalog():
         track, sample = (n - 1) % 4 + 1, (n - 1) // 4 + 1
         actions[f'looper{n}'] = ('Looper', f'Looper track {track}, sample {sample}',
                                  f'looper.track{{lt{track}}}.sample{sample}.trigger')
+    for key, label, target in (('echo_out', 'Echo Out', 'echoTransitionEffect'), ('brake', 'Brake', 'brakeTransitionEffect'),
+                               ('backspin', 'Backspin', 'backspin'), ('fx_latch', 'Instant FX stay on', 'instantFxToggleMode')):
+        actions[key] = ('Effects', label, f'{{t}}.{target}')
     for n, stem in enumerate(STEMS, 1):
         for key, label, target in (('mute', 'on/off', 'Active'), ('solo', 'solo', 'SoloExclusive'),
                                    ('mute_next', 'on/off at next section', 'ScheduleActive'),
@@ -59,6 +63,7 @@ def _pads(prefix, items):
 
 AUTO_LOOP = ('00625', '0125', '025', '05', '1', '2', '4', '8')
 BOUNCE = ('1', '05', '025', '0125', '075', '066', '033', '0083')
+EFFECTS = ['echo_out', 'brake', 'backspin', 'fx_latch']  # What the MX2's own buttons don't have.
 STEM_PADS = _pads('stem_mute', range(1, 5)) + _pads('stem_solo', range(1, 5))
 # The validated layout: one list of 8 pads per mode, normal then SHIFT.
 DEFAULT = {
@@ -70,6 +75,8 @@ DEFAULT = {
     'bounce_loop': {'normal': _pads('roll_', BOUNCE), 'shift': _pads('roll_', BOUNCE)},
     'neural_mix': {'normal': STEM_PADS, 'shift': _pads('stem_mute_next', range(1, 5)) + _pads('stem_solo_next', range(1, 5))},
     'looper': {'normal': _pads('looper', range(1, 9)), 'shift': _pads('looper', range(1, 9))},
+    'effects': {'normal': EFFECTS + ['roll_vocals_05', 'roll_vocals_025', 'roll_drums_05', 'roll_drums_025'],
+                'shift': EFFECTS + ['roll_vocals_0125', 'roll_vocals_00625', 'roll_drums_0125', 'roll_drums_00625']},
 }
 # Traktor's MX2 pads (Traktor's MX2Deck.qml / MX2Stems.qml) on djay's modes. Stems: pads 1-4 mute Drums, Bass,
 # Other, Vocals (djay channels 4-1); holding pads 5-8 selects that stem and LOOP MOVE sets its volume (bridge,

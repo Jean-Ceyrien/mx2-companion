@@ -22,13 +22,18 @@ def note(router, channel, number, pressed=True):
 
 
 class MappingTests(unittest.TestCase):
-    def test_mac_mapping_layers_eight_modes_on_the_pad_notes(self):
+    def test_mac_mapping_layers_the_modes_on_the_pad_notes(self):
         base, mapping = load(HOTCUE_MAPPING), build(load(HOTCUE_MAPPING))
         self.assertEqual(mapping, load(DJAY_PADS_MAPPING))  # The shipped file is up to date.
         self.assertEqual(mapping['customClassName'], 'ReloopBuddy')
         self.assertEqual(mapping['padConfiguration'][0]['layeringMechanism'], 'software')
         pads = [r for r in mapping['controls'] if r['midiChannel'] in (6, 7)]
-        self.assertEqual(len(pads), 2 * 8 * 8)
+        self.assertEqual(len(pads), 2 * 9 * 8)
+        # Effects isn't a djay mode: its own notes, whatever mode djay is in.
+        effects = [r for r in mapping['controls'] if r['midiChannel'] in (6, 7, 8, 9) and r['midiData'] >= 16]
+        self.assertEqual(len(effects), 4 * 8)
+        self.assertFalse(any('condition' in r for r in effects))
+        self.assertIn(('turntable2.echoTransitionEffect', 7, 16), {(r['keyPath'], r['midiChannel'], r['midiData']) for r in effects})
         for deck in (6, 7):
             for pad in range(8):
                 for layer in (deck, deck + 2):  # Normal and SHIFT pads: one row per mode of this deck.
@@ -159,6 +164,28 @@ class RouterTests(unittest.TestCase):
         self.router.feedback(0x94, [0, 0x5c])  # djay: Hot Cues, now on SHIFT + PATTERN and still on HOTCUE.
         self.assertEqual((self.router.last_led[(0, 16)], self.router.last_led[(0, 18)]), (127, 127))
 
+    def test_effects_mode_plays_its_own_notes_until_another_mode(self):
+        self.router.apply_options({'pad_engine': 'djay', 'djay_pattern_shift': 'effects'})
+        self.router.feedback(0x94, [DJAY_PAD_MODES[2], 0x5c])  # djay: Instant FX.
+        note(self.router, 0, 12)
+        self.assertEqual(self.virtual(note(self.router, 0, 18)), [[0x90, 58, 127], [0x80, 58, 0]])  # Only djay's FX tool.
+        self.assertEqual(self.virtual(note(self.router, 0, 20)), [[0x98, 16, 127]])
+        note(self.router, 0, 12, False)
+        self.assertEqual(self.virtual(note(self.router, 0, 20, False)), [[0x88, 16, 0]])  # Released where it was pressed.
+        self.assertEqual(self.virtual(note(self.router, 0, 21)), [[0x96, 17, 127]])
+        note(self.router, 0, 21, False)
+        self.assertEqual(self.router.last_led[(0, 18)], 127)
+        self.router.feedback(0x94, [DJAY_PAD_MODES[2], 0x5c])  # djay repeats its mode: still Effects.
+        self.assertEqual((self.router.djay_mode[0], self.router.pad_mode[0]), (8, 1))
+        self.router.feedback(0x94, [DJAY_PAD_MODES[4], 0x5c])  # Slicer chosen in djay.
+        self.assertEqual((self.router.djay_mode[0], self.router.pad_mode[0]), (4, 0))
+        note(self.router, 0, 18, False)
+        note(self.router, 0, 12)
+        note(self.router, 0, 18)
+        note(self.router, 0, 12, False)
+        self.assertEqual(self.virtual(note(self.router, 0, 16))[0], [0x94, 0, 127])  # HOTCUE leaves Effects.
+        self.assertEqual(self.virtual(note(self.router, 0, 22)), [[0x96, 2, 127]])
+
     def test_shift_hotcues_turns_magic_cues_on_and_shows_their_state(self):
         press = [[0x90, 60, 127], [0x80, 60, 0]]
         self.router.apply_options({'pad_engine': 'companion'})
@@ -219,6 +246,9 @@ class ColorTests(unittest.TestCase):
         router.feedback(0x96, [0, green['midiMaxValue']])
         led = next(i for i, ch, number, name in leds.buttons if name == 'left.pads.1')
         self.assertEqual(leds.render(router, 0)[led], leds.color(PALETTE['green'], True, leds.level))
+        router.apply_options(dict(options, djay_pattern='effects'))
+        note(router, 0, 18)  # Effects: red, also before djay sends a state.
+        self.assertEqual(leds.render(router, 0)[led], leds.color(PALETTE['red'], False, leds.level))
 
 
 if __name__ == '__main__':

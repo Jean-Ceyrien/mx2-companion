@@ -18,7 +18,7 @@ import sparkle_build
 
 ROOT = Path(__file__).resolve().parent.parent
 NAME = 'MX2 Companion Preview'
-VERSION = '0.9.4'
+VERSION = '0.9.5'
 
 
 PREVIEW_IDENTITY = 'MX2 Companion Preview Signing'  # Optional, in the builder's keychain: macOS then sees every preview as the same app.

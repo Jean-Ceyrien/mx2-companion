@@ -50,7 +50,7 @@ def main():
                  'Traktor MX2 - Native RGB djay Pads.djayMidiMapping', 'Traktor MX2 - Windows RGB djay Pads.djayMidiMapping']:
         shutil.copy2(source_root / 'mappings' / name, destination / 'mappings' / name)
     for name in ['build_desktop.py', 'sparkle_build.py', 'build_dmg.py', 'build_classic_midi_package.py',
-                 'export_source.py', 'export_github_site.py', 'BUILD-WINDOWS.ps1', 'BUILD-MAC.command',
+                 'export_source.py', 'export_github_site.py', 'import_signing_certificate.sh', 'check_mac_signing.sh', 'BUILD-WINDOWS.ps1', 'BUILD-MAC.command',
                  'requirements-build.txt', 'requirements-macos-lock.txt', 'requirements-windows.txt']:
         shutil.copy2(ROOT / 'distribution' / name, destination / 'distribution' / name)
     for folder in ['ui', 'windows', 'docs', 'licenses']:

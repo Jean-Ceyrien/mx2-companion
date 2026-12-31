@@ -31,6 +31,13 @@ def preview_identity(version):
     return PREVIEW_IDENTITY if f'"{PREVIEW_IDENTITY}"' in found else None
 
 
+def check_fixed_identity(app, sha1):
+    """macOS ties the user's permissions to this requirement: it must name the certificate, not this one build."""
+    found = subprocess.run(['/usr/bin/codesign', '-d', '-r-', str(app)], capture_output=True, text=True, check=True).stdout
+    if sha1.lower() not in found.lower():
+        raise SystemExit('The app is not tied to the signing certificate: ' + found.strip())
+
+
 def run(args):
     environment = dict(os.environ, PYINSTALLER_CONFIG_DIR=str(ROOT / 'build/pyinstaller-cache'))
     subprocess.run([str(x) for x in args], cwd=ROOT, check=True, env=environment)
@@ -90,6 +97,7 @@ def guide():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sparkle_build.register(parser)
+    parser.add_argument('--mac-identity', help='SHA-1 of the fixed certificate that signs public Mac releases')
     options = parser.parse_args()
     version = options.version or VERSION
     if options.version and not options.sparkle_archive:
@@ -178,10 +186,12 @@ def main():
         if sparkle:
             sparkle_build.embed(product, options.sparkle_archive, sparkle)
             run(['/usr/bin/codesign', '--force', '--sign', '-', product])
-        identity = preview_identity(version)
+        identity = options.mac_identity or preview_identity(version)
         if identity:
             run(['/usr/bin/codesign', '--force', '--deep', '--preserve-metadata=identifier,entitlements', '--sign', identity, product])
         run(['/usr/bin/codesign', '--verify', '--deep', '--strict', product])
+        if options.mac_identity:
+            check_fixed_identity(product, options.mac_identity)
     if destination.exists():
         shutil.rmtree(destination)
     shutil.copytree(product, destination, symlinks=True)

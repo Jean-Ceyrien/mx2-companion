@@ -46,6 +46,7 @@ jobs:
   mac:
     needs: check
     runs-on: macos-15
+    environment: release  # Holds the Mac signing certificate.
     defaults:
       run:
         working-directory: source
@@ -63,17 +64,28 @@ jobs:
         run: python -m unittest discover -p 'test_*.py'
       - name: Download Sparkle (checksum verified by sparkle_build.py)
         run: curl -fsSL --proto '=https' -o "$RUNNER_TEMP/Sparkle-2.10.1.tar.xz" https://github.com/sparkle-project/Sparkle/releases/download/2.10.1/Sparkle-2.10.1.tar.xz
+      - name: Import the Mac signing certificate
+        env:
+          MAC_SIGNING_P12: ${{ secrets.MAC_SIGNING_P12 }}
+          MAC_SIGNING_PASSWORD: ${{ secrets.MAC_SIGNING_PASSWORD }}
+          MAC_SIGNING_SHA1: ${{ vars.MAC_SIGNING_SHA1 }}
+        run: bash distribution/import_signing_certificate.sh "$RUNNER_TEMP/mx2-signing.keychain-db"
       - name: Build the app, DMG and Sparkle archive
         env:
+          MAC_SIGNING_SHA1: ${{ vars.MAC_SIGNING_SHA1 }}
           SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
         run: |
           [ -n "$SPARKLE_PUBLIC_KEY" ] || { echo "::error::Set the repository variable SPARKLE_PUBLIC_KEY"; exit 1; }
           python distribution/build_desktop.py --version "$VERSION" --build-number "$BUILD_NUMBER" \
-            --sparkle-archive "$RUNNER_TEMP/Sparkle-2.10.1.tar.xz" --sparkle-public-key "$SPARKLE_PUBLIC_KEY"
+            --sparkle-archive "$RUNNER_TEMP/Sparkle-2.10.1.tar.xz" --sparkle-public-key "$SPARKLE_PUBLIC_KEY" \
+            --mac-identity "$MAC_SIGNING_SHA1"
           python distribution/build_dmg.py "$VERSION"
           ditto -c -k --norsrc --noextattr --keepParent \
             "release/MX2-Companion-$VERSION-macOS-arm64/MX2 Companion.app" \
             "release/MX2-Companion-$VERSION-Sparkle-arm64.zip"
+      - name: Remove the signing certificate
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/mx2-signing.keychain-db" || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mac

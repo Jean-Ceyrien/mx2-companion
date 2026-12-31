@@ -19,3 +19,16 @@ jobs:
       - name: Run unit tests
         working-directory: source/tools
         run: python -m unittest discover -p 'test_*.py'
+
+  mac-signing:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fixed signature and Sparkle update, with throwaway keys
+        run: |
+          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/Sparkle.tar.xz" https://github.com/sparkle-project/Sparkle/releases/download/2.10.1/Sparkle-2.10.1.tar.xz
+          echo "1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27  $RUNNER_TEMP/Sparkle.tar.xz" | shasum -a 256 -c
+          bash source/distribution/check_mac_signing.sh "$RUNNER_TEMP/Sparkle.tar.xz"

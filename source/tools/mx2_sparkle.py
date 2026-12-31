@@ -29,15 +29,19 @@ def make_installer(automatic):
 
     # This factory and Sparkle's native calls run on the Cocoa main thread.
     busy = threading.Event()
+    waiting = threading.Event()  # The button was clicked during the background download.
     protocol = objc.protocolNamed('SPUUpdaterDelegate')
 
     class CompanionUpdateDelegate(Foundation.NSObject, protocols=[protocol]):
         def updater_didFinishUpdateCycleForUpdateCheck_error_(self, updater, update_check, error):
-            busy.clear()
+            if waiting.is_set():
+                waiting.clear()
+                Foundation.NSOperationQueue.mainQueue().addOperationWithBlock_(show_update)
+            else:
+                busy.clear()
 
-        def updater_willInstallUpdateOnQuit_immediateInstallationBlock_(self, updater, item, install):
-            # Keep the downloaded update pending until the user quits the app.
-            return True
+        # No updater:willInstallUpdateOnQuit:immediateInstallationBlock: here. Sparkle installs a downloaded update
+        # on quit by itself; answering YES would also keep its session open, and the button would do nothing until then.
 
     delegate = CompanionUpdateDelegate.alloc().init()
     controller = controller_class.alloc().initWithStartingUpdater_updaterDelegate_userDriverDelegate_(
@@ -55,6 +59,14 @@ def make_installer(automatic):
         # One silent check per launch; a found update downloads and installs when the user quits.
         Foundation.NSOperationQueue.mainQueue().addOperationWithBlock_(lambda: updater.checkForUpdatesInBackground())
 
+    def show_update():
+        if updater.canCheckForUpdates():
+            controller.checkForUpdates_(None)
+        elif updater.sessionInProgress():
+            waiting.set()  # Opens as soon as the background download ends.
+        else:
+            busy.clear()
+
     class Installer:
         def __init__(self):
             self.controller = controller
@@ -63,15 +75,7 @@ def make_installer(automatic):
 
         def check(self):
             self.busy.set()
-
-            def on_main():
-                updater = self.controller.updater()
-                if updater.canCheckForUpdates():
-                    self.controller.checkForUpdates_(None)
-                else:
-                    self.busy.clear()
-
-            Foundation.NSOperationQueue.mainQueue().addOperationWithBlock_(on_main)
+            Foundation.NSOperationQueue.mainQueue().addOperationWithBlock_(show_update)
 
         def set_automatic(self, enabled):
             # Takes effect at the next launch: updates are only looked for when Companion opens.

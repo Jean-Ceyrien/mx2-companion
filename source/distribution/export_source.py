@@ -15,7 +15,7 @@ MODULES = ['mx2_desktop.py', 'mx2_windows_desktop.py', 'mx2_webapp.py', 'mx2_tra
            'build_djay_hotcue_mapping.py', 'build_djay_pads_mapping.py', 'test_djay_pads.py',
            'mx2_native_transport.swift', 'mx2_midi_transport.swift', 'test_mx2_bridge.py', 'test_pad_game.py', 'test_mx2_native.py',
            'test_decode_mx2.py', 'test_mx2_portable_transport.py', 'test_windows_mapping.py',
-           'test_desktop_runtime.py', 'test_webapp.py', 'test_overlay.py', 'test_updates.py', 'test_cheat_sheet.py',
+           'test_desktop_runtime.py', 'test_webapp.py', 'test_overlay.py', 'test_updates.py', 'test_sparkle.py', 'test_cheat_sheet.py',
            'test_mx2_device_monitor.py', 'test_light_show_port.py', 'test_windows_setup.py']
 
 

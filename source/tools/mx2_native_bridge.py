@@ -16,6 +16,7 @@ from mx2_bridge import ROOT, Router
 from mx2_native import NativeInput, NativeLEDs
 import mx2_led_colors
 import mx2_options
+import mx2_overlay
 from mx2_pad_game import BOARD as GAME_BOARD, DIFFICULTIES, MODES as GAME_MODES, record_scores, valid_name
 from summarize_midi import Stream
 
@@ -65,6 +66,7 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
         router = Router(profile, native=True)
         adapter = NativeInput(profile)
         leds = NativeLEDs(profile, json.loads((resources / 'evidence/native-protocol-map.json').read_text()))
+        router.led_policy = leds
         router.game_buttons = {(channel, number): led for led, channel, number, _ in leds.buttons
                                if led in GAME_BOARD}
         proc = subprocess.Popen(transport_command or [str(resources / 'tools/mx2-native-transport')], stdin=subprocess.PIPE,
@@ -333,6 +335,8 @@ def main(resource_root=None, state_root=None, transport_command=None, feedback_d
     signal.signal(signal.SIGINT, stop); signal.signal(signal.SIGTERM, stop)
     record({'event': 'native_bridge_start', 'unix_time': time.time(), 'pid': os.getpid()})
     worker = threading.Thread(target=lights_and_health, daemon=True); worker.start()
+    threading.Thread(target=mx2_overlay.run_reader, daemon=True,
+                     args=(mx2_overlay.PressReader(state_dir / mx2_overlay.REQUEST), stopping, state_lock, router, send)).start()
     try:
         for line in proc.stdout:
             row = json.loads(line); event = row.get('event')

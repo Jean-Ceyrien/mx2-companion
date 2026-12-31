@@ -197,6 +197,8 @@ class RouterTests(unittest.TestCase):
             self.assertEqual(tab(note(self.router, 4, number)), [manual])
             self.assertEqual(tab(note(self.router, 2, 2)), [manual])
             note(self.router, 2, 2, False)
+        for channel, number in ((2, 3), (3, 3), (4, 5)):  # Headphones and MIC aren't FX buttons.
+            self.assertEqual(tab(note(self.router, channel, number)), [], (channel, number))
         self.assertEqual(tab(note(self.router, 0, 20)), [instant])  # Back with the next Instant FX pad.
         note(self.router, 4, 4)
         self.assertEqual(tab(note(self.router, 2, 2)), [])  # Filter isn't in that bar.
@@ -213,30 +215,55 @@ class RouterTests(unittest.TestCase):
         self.assertEqual([r['keyPath'] for r in rows], [f'turntable{d}.turntable.view.state.tool3.type' for d in range(1, 5)])
         self.assertFalse([r for r in load(WINDOWS_DJAY_PADS_MAPPING)['controls'] if 'tool3' in r['keyPath']])
 
-    def test_shift_hotcues_turns_magic_cues_on_and_shows_their_state(self):
+    def test_shift_hotcues_turns_magic_cues_on_and_opens_their_pads(self):
         press = [[0x90, 60, 127], [0x80, 60, 0]]
         self.router.apply_options({'pad_engine': 'companion'})
         note(self.router, 0, 17)  # STEMS bank.
         note(self.router, 0, 17, False)
         note(self.router, 0, 12)
         self.assertEqual(self.router.last_led[(0, 16)], 0)
-        self.assertEqual(self.virtual(note(self.router, 0, 16)), press)
-        self.assertEqual(self.router.pad_mode[0], 1)  # The pads stay in their bank.
-        self.assertIn(('hardware', [0x90, 16, 127]), self.router.feedback(0x90, [60, 127]))
+        self.assertEqual(self.virtual(note(self.router, 0, 16)), press + [[0x90, 16, 127], [0x80, 16, 0], [0x90, 56, 127], [0x80, 56, 0]])
+        self.assertEqual(self.router.pad_mode[0], 0)  # The Hot Cues pads, which show them.
+        self.assertEqual(self.router.pads_surface()['magic'], [False, False])
+        self.router.feedback(0x90, [60, 127])
+        self.assertEqual(self.router.pads_surface()['magic'], [True, False])
+        self.assertEqual(self.router.last_led[(0, 16)], 127)
+        note(self.router, 0, 16, False)
+        self.assertEqual(self.virtual(note(self.router, 0, 16)), press)  # Already on Hot Cues: only on or off.
+        note(self.router, 0, 16, False)
         note(self.router, 0, 12, False)
-        self.assertEqual(self.router.last_led[(0, 16)], 0)  # Without SHIFT: the bank again.
+        note(self.router, 0, 17)
+        note(self.router, 0, 17, False)
+        note(self.router, 0, 12)
+        self.assertNotIn(press[0], self.virtual(note(self.router, 0, 16)))  # On already: another bank never turns them off.
+        self.assertEqual(self.router.pad_mode[0], 0)
+        self.router.feedback(0x90, [60, 0])
+        note(self.router, 0, 12, False)
+        self.assertEqual(self.router.last_led[(0, 16)], 127)  # Without SHIFT: the Hot Cues bank.
         # djay's pad modes: only on the button the user chose; SHIFT + HOTCUES keeps Auto Loop by default.
         self.router.apply_options({'pad_engine': 'djay'})
         note(self.router, 1, 12)
         self.assertEqual(self.virtual(note(self.router, 1, 16))[0], [0x95, DJAY_PAD_MODES[1], 127])
         note(self.router, 1, 16, False)
         self.router.apply_options({'pad_engine': 'djay', 'djay_hotcue_shift': 'magic_cues'})
-        self.assertEqual(self.virtual(note(self.router, 1, 16)), [[0x91, 60, 127], [0x81, 60, 0]])
-        self.assertEqual(self.router.djay_mode[1], 1)
+        hot_cues = [[0x95, DJAY_PAD_MODES[0], 127], [0x85, DJAY_PAD_MODES[0], 0], [0x91, 56, 127], [0x81, 56, 0]]
+        self.assertEqual(self.virtual(note(self.router, 1, 16)), [[0x91, 60, 127], [0x81, 60, 0]] + hot_cues)
+        self.assertEqual(self.router.djay_mode[1], 0)
         for name in (HOTCUE_MAPPING, WINDOWS_HOTCUE_MAPPING, DJAY_PADS_MAPPING, WINDOWS_DJAY_PADS_MAPPING):
             rows = [(r['keyPath'], r['midiChannel']) for r in load(name)['controls']
                     if r['midiMessageType'] == 1 and r['midiChannel'] < 2 and r['midiData'] == 60]
             self.assertEqual(rows, [(f'turntable{d}.toggleMagicCuePoints', d - 1) for d in (1, 2)])
+
+    def test_effects_survive_the_mode_djay_picks_for_its_effects_tool(self):
+        self.router.apply_options({'pad_engine': 'djay', 'djay_pattern_shift': 'effects'})
+        note(self.router, 0, 12)
+        note(self.router, 0, 18)
+        self.router.feedback(0x94, [DJAY_PAD_MODES[2], 0x5c])  # Just after: djay's own answer.
+        self.assertEqual((self.router.djay_mode[0], self.router.pad_mode[0]), (8, 1))
+        self.router.effects_until[0] = 0
+        self.router.feedback(0x94, [DJAY_PAD_MODES[2], 0x70])
+        self.router.feedback(0x94, [DJAY_PAD_MODES[2], 0x5c])  # Later: chosen in djay.
+        self.assertEqual((self.router.djay_mode[0], self.router.pad_mode[0]), (2, 0))
 
     def test_companion_pads_unchanged_when_off(self):
         self.router.apply_options({'pad_engine': 'companion'})

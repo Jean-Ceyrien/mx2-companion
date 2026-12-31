@@ -24,7 +24,8 @@ def _catalog():
     actions = {'none': ('Nothing', 'Nothing', None)}
     for n in range(1, 9):
         actions[f'cue{n}'] = ('Hot Cues', f'Hot Cue {n}', f'{{t}}.cueOrJumpIfAlreadySet{n}')
-        actions[f'cue_delete{n}'] = ('Hot Cues', f'Delete Hot Cue {n}', f'{{t}}.clearCuePoint{n}')
+        # djay decides: with its Shift + Hot Cue setting on, a short press pre-triggers and a long one deletes.
+        actions[f'cue_delete{n}'] = ('Hot Cues', f'SHIFT Cue {n} (hold: delete)', f'{{t}}.clearCuePoint{n}')
     for size in LOOP_SIZES:
         actions[f'loop_{size}'] = ('Loops', f'Loop {BEATS[size]}', f'{{t}}.autoLoop{size}BeatInterval')
         actions[f'loop_next_{size}'] = ('Loops', f'Loop {BEATS[size]} at next section',

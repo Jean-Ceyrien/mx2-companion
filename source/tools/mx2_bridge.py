@@ -18,6 +18,7 @@ from mx2_runtime_lock import acquire_lock
 import mx2_options
 from mx2_pad_game import PadGame
 import mx2_light_show
+import mx2_overlay
 from mx2_pickup import AMOUNT_ADDRESSES, STEM_ADDRESSES, Pickup
 from mx2_pad_layout import MODES as PAD_MODES, STEM_HOLD
 
@@ -35,6 +36,7 @@ DJAY_BUTTON_NAMES = {16: 'hotcue', 17: 'stems', 18: 'pattern', 19: 'flux_loop'} 
 # Deck note that shows the mode's tool on djay's screen (mapping: 56 cues, 57 Neural Mix, 58 FX, 59 loops).
 # djay has no sampler or looper tool for a controller.
 DJAY_MODE_TOOLS = (56, 59, 58, None, 59, 59, 57, None, 58)
+EFFECTS_SETTLE = 0.6  # Seconds djay may take to answer the bridge opening its effects tool.
 DJAY_MODE_ACTIVE = 0x5c  # djay lights the active mode note with 0x5c, the others with 0x70.
 FAVORITE = 4  # Deck note: a tap focuses the queue; held, BROWSE selects sources.
 PREVIEW_SKIP = 22  # Deck+SHIFT CC: move through the previewed track, 20 s per message (fixed by djay).
@@ -63,6 +65,7 @@ class Router:
         self.djay_buttons = dict(DJAY_MODE_BUTTONS)
         self.stem_hold = False  # Traktor preset: a held Stems pad 5-8 turns LOOP MOVE into that stem's volume.
         self.held_stem = [None, None]
+        self.effects_until = [0.0, 0.0]
         self.favorite = [None, None]  # FAVORITE per deck: None = up, True = held, False = held and BROWSE turned.
         self.pad_touch = None  # Last physical pad press [deck, pad, shift, count]: Companion's Pads page follows it.
         self.press = None  # Last button pressed [control name, SHIFT held, count]: LED colors paints it.
@@ -87,6 +90,7 @@ class Router:
         self.input_count = self.feedback_count = self.unknown_count = 0
         self.activity = 0  # Presses and moves only (releases don't count): ends the idle light show.
         self.native = native
+        self.led_policy = None  # Native mode: NativeLEDs, which knows the pads' colors.
         self.interactive_show = False
         self.show_active = False
         self.live_show_mode = None
@@ -139,6 +143,11 @@ class Router:
         for d in range(2):
             out += self.led(d + 2, 2, self.channel_fx_light(d + 4))
         return out
+
+    def open_hot_cues(self, d):
+        self.held_stem[d], self.pad_mode[d], self.djay_mode[d] = None, 0, PAD_MODES.index('hotcue')
+        notes = [(0x94, DJAY_PAD_MODES[0]), (0x90, DJAY_MODE_TOOLS[0])] if self.djay_pads else [(0x90, 16), (0x90, 56)]
+        return [('virtual', [status + d - up, number, 0 if up else 127]) for status, number in notes for up in (0, 16)]
 
     def toggles_magic_cues(self, number):
         """SHIFT + this mode button: always HOTCUES with Companion's banks, the user's choice with djay's modes."""
@@ -333,7 +342,8 @@ class Router:
             manual = number < 4 and (self.shift[channel] or not self.stems)
         else:  # Mixer FX 1-3, and FX4 where it means all of them.
             instant = False
-            manual = number < 5 and self.fx_mode < 3 + self.stems_eq or channel < 4 and number < 2
+            button = number < 5 if channel == 4 else number == 2  # On channels 2 and 3, only ON: 3 is the headphones.
+            manual = button and self.fx_mode < 3 + self.stems_eq or channel < 4 and number < 2
         return [('virtual', [0xbf, FX_TAB, INSTANT_TAB if instant else MANUAL_TAB])] if instant or manual else []
 
     def route(self, key, name, value, pressed):
@@ -354,8 +364,13 @@ class Router:
                         out += [('virtual', [0x80 | d, n, 0]) for n in (34, 35)]
                         if not self.vinyl[d]:
                             out += self.release((d, 0x90, 33))
-                    elif self.shift[d] and self.toggles_magic_cues(number):  # The pads stay in their mode.
-                        out += [('virtual', [0x90 | d, MAGIC_CUES, 127]), ('virtual', [0x80 | d, MAGIC_CUES, 0])]
+                    elif self.shift[d] and self.toggles_magic_cues(number):
+                        # On other pads, Magic Cues come on and the Hot Cues pads that show them open.
+                        elsewhere = self.djay_mode[d] != PAD_MODES.index('hotcue') if self.djay_pads else self.pad_mode[d] != 0
+                        if not (elsewhere and self.feedback_cache.get((d, MAGIC_CUES), 0)):
+                            out += [('virtual', [0x90 | d, MAGIC_CUES, 127]), ('virtual', [0x80 | d, MAGIC_CUES, 0])]
+                        if elsewhere:
+                            out += self.open_hot_cues(d)
                     elif self.djay_pads:
                         self.djay_mode[d] = self.djay_buttons[number][self.shift[d]]
                         self.held_stem[d] = None
@@ -363,6 +378,8 @@ class Router:
                         if not self.pad_mode[d]:
                             mode_note = DJAY_PAD_MODES[self.djay_mode[d]]
                             out += [('virtual', [0x94 + d, mode_note, 127]), ('virtual', [0x84 + d, mode_note, 0])]
+                        if self.djay_mode[d] == EFFECTS_MODE:
+                            self.effects_until[d] = time.monotonic() + EFFECTS_SETTLE
                         tool = DJAY_MODE_TOOLS[self.djay_mode[d]]
                         if tool is not None:
                             out += [('virtual', [0x90 | d, tool, 127]), ('virtual', [0x80 | d, tool, 0])]
@@ -528,7 +545,9 @@ class Router:
         if ch in (4, 5) and self.djay_pads:
             if number in DJAY_PAD_MODES:
                 # In Effects, djay repeating the mode it is still in changes nothing.
-                if value != DJAY_MODE_ACTIVE or (self.pad_mode[ch - 4] and previous == value):
+                # Entering Effects opens djay's effects tool, and djay may answer with its Instant FX mode: not the user's choice.
+                echo = number == DJAY_PAD_MODES[PAD_MODES.index('instant_fx')] and time.monotonic() < self.effects_until[ch - 4]
+                if value != DJAY_MODE_ACTIVE or (self.pad_mode[ch - 4] and (previous == value or echo)):
                     return []
                 self.pad_mode[ch - 4] = 0
                 self.djay_mode[ch - 4] = DJAY_PAD_MODES.index(number)
@@ -571,7 +590,19 @@ class Router:
         held = sorted([k[0], k[2] - 20] for k in self.held if k[0] < 2 and k[1] == 0x90 and 20 <= k[2] <= 27)
         return {'djay': self.djay_pads, 'djay_mode': list(self.djay_mode), 'pad_mode': list(self.pad_mode),
                 'shift': list(self.shift), 'held': held, 'touch': self.pad_touch, 'press': self.press, 'touched': self.touched,
-                'learning': time.monotonic() < self.learn_until}
+                **self.pad_lights(), 'learning': time.monotonic() < self.learn_until}
+
+    def pad_lights(self):
+        """For the overlay: each pad's [LED color, lit] (None: its bank's color), the lit mode buttons and the deck's warnings.
+        djay blinks a pad by sending its light on and off, and turns it off when an effect ends: both show here."""
+        policy = self.led_policy
+        return {'lights': policy.pad_lights(self) if policy else
+                [[[None, self.last_led.get((d, 20 + pad), 0) > 0] for pad in range(8)] for d in range(2)],
+                'cue_colors': policy.cue_colors(self) if policy else None,
+                'mode_lights': [[self.last_led.get((d, 16 + n), 0) > 0 for n in range(4)] for d in range(2)],
+                'magic': [self.feedback_cache.get((d, MAGIC_CUES), 0) > 0 for d in range(2)],
+                'looping': [self.feedback_cache.get((d, 32), 0) > 0 for d in range(2)],
+                'ending': list(policy.end_warning) if policy else [False, False]}
 
     def snapshot(self):
         return {'pads': self.pads_surface(), 'shift': list(self.shift), 'pad_mode': list(self.pad_mode), 'vinyl': list(self.vinyl),
@@ -675,6 +706,7 @@ def main(resource_root=None, state_root=None, transport_command=None, argv=None)
 
     def heartbeat():
         options_stamp = None
+        previous_pads, last_status = None, 0.0
         while not heartbeat_stop.is_set():
             try:
                 stamp = options_path.stat().st_mtime_ns
@@ -696,14 +728,21 @@ def main(resource_root=None, state_root=None, transport_command=None, argv=None)
                     stop(None, None)
             except OSError:
                 pass
-            try:
-                publish_status(True)
-            except OSError as error:
-                print('Status file unavailable: ' + str(error), file=sys.stderr, flush=True)
-            heartbeat_stop.wait(1.0)
+            now = time.monotonic()
+            with router_lock:
+                pads = json.dumps(router.pads_surface())
+            if pads != previous_pads or now - last_status > 1.0:  # The Pads page and the overlay follow at once.
+                previous_pads, last_status = pads, now
+                try:
+                    publish_status(True)
+                except OSError as error:
+                    print('Status file unavailable: ' + str(error), file=sys.stderr, flush=True)
+            heartbeat_stop.wait(0.05)
 
     heartbeat_thread = threading.Thread(target=heartbeat, daemon=True)
     heartbeat_thread.start()
+    threading.Thread(target=mx2_overlay.run_reader, daemon=True,
+                     args=(mx2_overlay.PressReader(state_dir / mx2_overlay.REQUEST), stopping, router_lock, router, send)).start()
     signal.signal(signal.SIGINT, stop)
     signal.signal(signal.SIGTERM, stop)
     record({'event': 'bridge_start', 'unix_time': time.time(), 'profile': str(args.profile)})

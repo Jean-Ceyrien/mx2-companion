@@ -17,8 +17,10 @@ import threading
 import time
 
 from mx2_desktop import DJAY_PADS_MAPPING, HOTCUE_MAPPING, WINDOWS_DJAY_PADS_MAPPING, WINDOWS_HOTCUE_MAPPING, UPDATE_PREVIEW, command, open_item, resources, user_state, VERSION
+import mx2_instant_fx
 import mx2_led_colors
 import mx2_options
+import mx2_overlay
 import mx2_pad_layout
 from mx2_pickup import mapping_folders
 from mx2_pad_game import DIFFICULTIES, MODES as GAME_MODES, change_score, clear_scores, list_scores, valid_name
@@ -57,11 +59,28 @@ class DesktopAPI:
         self._tray = None
         self._controls_window = None  # The floating Controls window, while it is open.
         self._controls_opening = False  # Set while it is being created, so a second click cannot make another.
+        self._instant_fx = mx2_instant_fx.Watcher(self._log_instant_fx)
+        self._overlay_window = None  # The pads overlay, while it is open.
+        self._overlay_opening = False
+        self._overlay_closing = False
+        self._overlay_locked = False  # Locked: keeps its place and size. Never saved, so it always opens unlocked.
+        self._overlay_presses = None
+        self._overlay_press_lock = threading.Lock()
         self._status_cache = None  # (inputs, result) of the last mapping_status.
         self._update = {'status': 'idle', 'manual': False}
         self._release_notes = ''
 
+    def _djay_blocked(self):
+        """Whether macOS hides djay's effect names, looked at most every two seconds, overlay open or not."""
+        if (sys.platform != 'darwin' or self._connection_mode != 'native'
+                or mx2_options.load(user_state() / 'options.json')['pad_engine'] == 'companion'):
+            return False
+        if time.monotonic() - self._instant_fx.read_at >= self._instant_fx.RETRY:
+            self._instant_fx.latest()
+        return self._instant_fx.blocked
+
     def get_state(self):
+        blocked = self._djay_blocked()  # Before the lock: a held read may take a moment.
         with self._lock:
             process = self._process
             alive = process is not None and process.poll() is None
@@ -96,6 +115,7 @@ class DesktopAPI:
                     'decode_errors': bridge.get('decode_errors', 0), 'hid_frames': bridge.get('hid_frames', 0),
                     'timing': bridge.get('timing')}, 'mapping_opened': self._mapping_opened,
                     'mapping': self.mapping_status(), 'error': self._error,
+                    'djay_blocked': blocked,
                     'side_meter': bridge.get('side_meter'),
                     'live_show_mode': bridge.get('live_show_mode'),
                     'pad_game': bridge.get('pad_game', {'phase': 'idle', 'score': 0, 'best': 0}),
@@ -105,6 +125,7 @@ class DesktopAPI:
                     'hotcue_sync_available': self._hotcue_sync_available(),
                     'update': dict(self._update),
                     'controls_window': self._controls_window is not None,
+                    'overlay': {'open': self._overlay_window is not None and not self._overlay_closing},
                     'installer': {'available': self._installer is not None,
                                   'busy': bool(self._installer and self._installer.busy.is_set())}}
 
@@ -363,6 +384,8 @@ class DesktopAPI:
                 self._process = subprocess.Popen(command(worker_mode), stdout=self._log,
                                                  stderr=self._log, **options)
                 self._error = None
+                if self._overlay_window is None and mx2_overlay.load(self._overlay_path())['auto_open']:
+                    threading.Thread(target=self._auto_open_overlay, daemon=True).start()
                 if djay_running():
                     # djay binds the MX2 for djay port badly when it appears while djay is open: jog moves then
                     # reach its crossfader (reproduced on Windows, reported on macOS). A djay restart clears it.
@@ -404,15 +427,190 @@ class DesktopAPI:
 
     def get_pad_live(self):
         """The Pads page polls this often: only the bridge's pad surface, no mapping check."""
+        return self._read_pads()[1]
+
+    def _read_pads(self):
+        """(status file date, the bridge's pad surface or None without a live bridge)."""
         with self._lock:
             process = self._process
+        path = user_state() / 'bridge-status.json'
+        stamp = self._mtime(path)
         try:
-            state = json.loads((user_state() / 'bridge-status.json').read_text())
+            state = json.loads(path.read_text())
         except (OSError, ValueError):
-            return None
+            return stamp, None
         fresh = (process is not None and process.poll() is None and state.get('pid') == process.pid
                  and 0 <= time.time() - state.get('updated_unix_time', 0) < 4)
-        return state.get('pads') if fresh else None
+        return stamp, state.get('pads') if fresh else None
+
+    # The pads overlay (mx2_overlay): a small window above djay with both decks' pads.
+    @staticmethod
+    def _log_instant_fx(message):
+        try:
+            with (user_state() / 'launcher.log').open('a', encoding='utf-8') as log:
+                log.write(time.strftime('%Y-%m-%d %H:%M:%S ') + message + '\n')
+        except OSError:
+            pass
+
+    @staticmethod
+    def _overlay_path():
+        return user_state() / mx2_overlay.FILENAME
+
+    def wait_pad_live(self, stamp=None):
+        """The pad surface as soon as the bridge publishes a change, or after a second without one.
+        The overlay calls it again and again: a blinking pad shows at once, and nothing polls while all is still."""
+        path, end = user_state() / 'bridge-status.json', time.monotonic() + 1
+        while str(self._mtime(path)) == stamp and time.monotonic() < end and not self._overlay_closing:
+            time.sleep(0.015)
+        if self._overlay_closing:
+            return {'closing': True}
+        found, pads = self._read_pads()
+        return {'stamp': str(found), 'pads': pads}  # A string: the date has more digits than a JavaScript number.
+
+    def get_overlay_info(self):
+        """What the overlay writes on the pads: modes, actions, the Instant FX chosen in djay, and its own settings."""
+        options = mx2_options.load(user_state() / 'options.json')
+        editor = self.get_pad_editor()
+        engine = options['pad_engine'] if self._connection_mode == 'native' else 'companion'
+        effects = engine != 'companion'  # As _djay_blocked: without djay's pads no effect name shows, so none is read.
+        fx = self._instant_fx.latest() if effects else None
+        used = {action for layers in editor['layout'].values() for pads in layers.values() for action in pads}
+        return {'engine': engine,
+                'modes': editor['modes'], 'layout': editor['layout'],
+                'labels': {action: mx2_pad_layout.ACTIONS[action][1] for action in used},
+                'buttons': [[options[f'djay_{name}'], options[f'djay_{name}_shift']]
+                            for name in ('hotcue', 'stems', 'pattern', 'flux_loop')],
+                'fx': fx, 'fx_blocked': sys.platform == 'darwin' and effects and self._instant_fx.blocked,
+                'settings': mx2_overlay.load(self._overlay_path()),
+                'locked': self._overlay_locked}
+
+    def open_overlay_window(self):
+        end = time.monotonic() + 1
+        while self._overlay_closing and self._overlay_window is not None and time.monotonic() < end:
+            time.sleep(0.02)  # Closed a moment ago: open it again once the old window is gone.
+        with self._lock:
+            if self._closed or self._quitting:
+                return {'ok': False, 'message': 'The companion is closing.'}
+            if self._overlay_window is not None or self._overlay_opening:
+                return {'ok': True}
+            self._overlay_opening = True
+        try:
+            window = mx2_overlay.create_window(self, resources() / mx2_overlay.HTML)
+            window.events.closed += lambda: self._forget_overlay_window(window)
+            with self._lock:
+                self._overlay_window, self._overlay_locked, self._overlay_closing = window, False, False
+        except Exception as error:
+            logging.getLogger(__name__).exception('Could not open the pads overlay')
+            return {'ok': False, 'message': 'Could not open the overlay: ' + str(error)}
+        finally:
+            with self._lock:
+                self._overlay_opening = False
+        threading.Thread(target=self._finish_overlay, args=(window,), daemon=True).start()
+        return {'ok': True}
+
+    def _finish_overlay(self, window):
+        if not window.events.shown.wait(10):
+            return
+        fix_drag(window)
+        if self._tray is not None:
+            self._tray.reclaim()
+        mx2_overlay.set_opacity(window, mx2_overlay.load(self._overlay_path())['opacity'])
+
+    def _auto_open_overlay(self):
+        try:
+            self.open_overlay_window()
+        except Exception:  # The overlay must never get in the way of the connection.
+            logging.getLogger(__name__).exception('Could not open the pads overlay')
+
+    def _forget_overlay_window(self, window):
+        with self._lock:
+            if self._overlay_window is not window:
+                return
+            self._overlay_window, self._overlay_locked = None, False
+        with self._overlay_press_lock:
+            if self._overlay_presses is not None:
+                try:
+                    self._overlay_presses.release_all()  # Closed with a pad held down.
+                    self._overlay_presses.path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+                self._overlay_presses = None
+
+    def close_overlay_window(self):
+        """Tell the page to stop calling, then close: pywebview never ends a call answered while its window closes."""
+        with self._lock:
+            window = self._overlay_window
+            if window is not None and not self._overlay_closing:
+                self._overlay_closing = True
+                threading.Timer(0.25, window.destroy).start()
+        return {'ok': True}
+
+    def toggle_overlay(self):
+        """One command for the Pads page and the status icon: show it or hide it."""
+        if self._overlay_window is None or self._overlay_closing:
+            return self.open_overlay_window()
+        return self.close_overlay_window()
+
+    def lock_overlay(self, locked):
+        window = self._overlay_window
+        if type(locked) is not bool or window is None:
+            return {'ok': False}
+        mx2_overlay.set_fixed(window, locked)
+        self._overlay_locked = locked
+        return {'ok': True}
+
+    def set_overlay(self, name, value):
+        """Store one overlay setting; opacity shows on the window at once."""
+        with self._lock:
+            try:
+                mx2_overlay.save(self._overlay_path(), name, value)
+            except (OSError, ValueError) as error:
+                return {'ok': False, 'message': str(error)}
+        if name == 'opacity' and self._overlay_window is not None:
+            mx2_overlay.set_opacity(self._overlay_window, value)
+        return {'ok': True}
+
+    def open_privacy(self):
+        """Open the System Settings page where the user allows a read. macOS shows no prompt for djay's data."""
+        if sys.platform != 'darwin':
+            return {'ok': False}
+        subprocess.Popen(['/usr/bin/open', 'x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_FilesAndFolders'])
+        return {'ok': True}
+
+    def resize_overlay(self, size):
+        window = self._overlay_window
+        if not isinstance(size, str) or size not in mx2_overlay.SIZES or window is None or self._overlay_locked:
+            return {'ok': False}
+        window.resize(*mx2_overlay.SIZES[size])
+        return {'ok': True}
+
+    def overlay_press(self, deck, number, down):
+        """A click on the overlay: SHIFT, a mode button or a pad goes down or up, as on the MX2."""
+        if (type(deck) is not int or deck not in (0, 1) or type(number) is not int
+                or number not in mx2_overlay.CONTROLS or type(down) is not bool):
+            return {'ok': False}
+        with self._lock:
+            process = self._process
+            if self._closed or process is None or process.poll() is not None:
+                return {'ok': False, 'message': 'Start the connection to play the pads here.'}
+        with self._overlay_press_lock:
+            if self._overlay_presses is None:
+                self._overlay_presses = mx2_overlay.PressWriter(user_state() / mx2_overlay.REQUEST)
+            try:
+                self._overlay_presses.press(process.pid, deck, number, down)
+            except OSError as error:
+                return {'ok': False, 'message': str(error)}
+        return {'ok': True}
+
+    def renew_overlay_presses(self):
+        """The overlay calls this while something is held down: the bridge lets go of a hold nobody renews."""
+        with self._overlay_press_lock:
+            if self._overlay_presses is not None:
+                try:
+                    self._overlay_presses.renew()
+                except OSError:
+                    return {'ok': False}
+        return {'ok': True}
 
     def get_pad_editor(self, preset=None):
         """djay pad modes, the action catalog grouped for menus, and a pad layout (the saved preset unless `preset` asks to preview another)."""
@@ -674,6 +872,7 @@ class DesktopAPI:
             self._set_quit_progress('error', 100, 'Shutdown error: ' + str(error))
         else:
             self._set_quit_progress('done', 100, 'Everything is stopped. Closing the window…')
+        self.close_overlay_window()
         # Let the completed state render before the native window closes.
         time.sleep(0.45)
         if self._controls_window is not None:
@@ -728,6 +927,27 @@ class DesktopAPI:
                     self._log.close(); self._log = None
 
 
+def fix_drag(window):
+    """macOS: dragging the bar sends global coordinates (from the primary screen's top left), but pywebview
+    converts them against the screen that had focus at launch: with two screens the window jumped
+    to the other one and stuck there. The primary screen's frame makes the conversion global."""
+    if sys.platform != 'darwin':
+        return
+    try:
+        import AppKit
+        from PyObjCTools import AppHelper
+        from webview.platforms.cocoa import BrowserView
+    except ImportError:
+        return
+
+    def apply():
+        try:
+            BrowserView.instances[window.uid].screen = AppKit.NSScreen.screens()[0].frame()
+        except (KeyError, IndexError, AttributeError):
+            pass
+    AppHelper.callAfter(apply)
+
+
 def show_traffic_lights(window):
     """macOS: the window has no title bar (the sidebar is the title bar), but keeps its close/minimize/zoom buttons."""
     try:
@@ -739,15 +959,8 @@ def show_traffic_lights(window):
     def apply():
         for button in (AppKit.NSWindowCloseButton, AppKit.NSWindowMiniaturizeButton, AppKit.NSWindowZoomButton):
             window.native.standardWindowButton_(button).setHidden_(False)
-        # Dragging the bar sends global coordinates (from the primary screen's top left), but pywebview
-        # converts them against the screen that had focus at launch: with two screens the window jumped
-        # to the other one and stuck there. The primary screen's frame makes the conversion global.
-        try:
-            from webview.platforms.cocoa import BrowserView
-            BrowserView.instances[window.uid].screen = AppKit.NSScreen.screens()[0].frame()
-        except (ImportError, KeyError, IndexError, AttributeError):
-            pass
     AppHelper.callAfter(apply)
+    fix_drag(window)
 
 
 def window_background():
@@ -785,7 +998,8 @@ def run(ui_page=None, title='MX2 Companion', width=1240, height=820, min_size=(1
                                    background_color=window_background(), text_select=False,
                                    frameless=mac, easy_drag=False)
     api._window = window
-    window.events.closed += api.close_controls_window  # Otherwise the floating window keeps the app alive alone.
+    window.events.closed += api.close_controls_window  # Otherwise a floating window keeps the app alive alone.
+    window.events.closed += api.close_overlay_window
 
     def initialize_window():
         if mac:

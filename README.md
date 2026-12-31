@@ -260,7 +260,7 @@ The [user guide](source/distribution/docs/README.md) covers setup, audio routing
 | Unplugging the MX2 while the connection runs on Windows can stop the Windows MIDI service until Windows restarts. | Stop the connection before unplugging the MX2. |
 | The INSTANT / MANUAL tabs use an internal djay setting read in djay 6.0.3, on Mac only. | A djay update may stop it; the effects themselves keep working. |
 | Preview jump by song part does nothing if djay has no parts for the track. | Move the **Preview jump** slider to seconds. |
-| The overlay names Magic Cues from djay's colors, and some sections share one. | **Groove / Instr.** and **Buildup / Pre** mean it could be either. Hot Cues you set yourself show their number. |
+| The overlay names Magic Cues from djay's colors, and some sections share one. | **Groove / Instr.** and **Buildup / Pre** mean it could be either; Break also covers Breakdown. Hot Cues you set yourself show their number. |
 | Pickup on MAIN and the crossfader depends on djay reporting their position; this is not yet confirmed. | Leave Crossfader pickup off if the crossfader waits too long. |
 | PATTERN plays djay's sampler, not Traktor's step sequencer. FX4's amount knob is a filter. | This is how the mapping adapts those controls to djay. |
 | The MX2 approximates some djay cue colors with its hardware palette. | See the [color table](source/distribution/docs/HOT-CUE-COLORS.md). |

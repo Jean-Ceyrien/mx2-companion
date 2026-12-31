@@ -65,6 +65,10 @@ With djay playing the pads:
 
 A change is only a preview until you click **Save**. Save asks whether to install the new djay mapping now or later. Until it is installed, Connection, Options and Help say that djay has an older mapping.
 
+## Pads overlay
+
+**Overlay** on the Pads page opens a small window that stays above djay and shows both decks&#x27; pads live. You can also play them from it. See [Pads overlay](PAD-OVERLAY.md) for its settings, and for the macOS 27 permission that lets it name your Instant FX.
+
 ## Browse and preview
 
 - Turn **BROWSE** to pick a track, press it to load. **SHIFT + press** goes back in the library.
@@ -86,7 +90,7 @@ With a loop on, press **SHIFT + MOVE**, then turn the jog: forward lengthens the
 | Headphones play only the live mix | Select monitor channels 3–4, turn off automatic selection, set CUE MIX toward CUE, and enable the intended deck&#x27;s headphone button |
 | SHIFT + a pad does not delete a hot cue | Hold SHIFT and press the pad longer: with djay&#x27;s **Shift + Hot Cue** setting on, a short press pre-triggers or pre-aligns the cue. See [SHIFT + a Hot Cues pad](CONTROL-GUIDE.md#shift--a-hot-cues-pad) |
 | FX4 stays on after release | Turn off the instant effect&#x27;s HOLD option in djay |
-| macOS 27: Companion does not find or remove the MX2 mappings installed in djay | macOS refuses access to another app&#x27;s data without asking. Open **System Settings → Privacy &amp; Security → Files &amp; Folders**, find MX2 Companion (or add it with **+**), click its info button (**i**) and turn on **djay Pro**. If the switch turns itself off after an update, select **djay Pro**, click **−**, then turn it on when it comes back. |
+| macOS 27: the overlay reads Instant FX 1 to 8 instead of your effects, or Companion does not find the MX2 mappings installed in djay | macOS refuses access to another app&#x27;s data without asking. Open **System Settings → Privacy &amp; Security → Files &amp; Folders**, find MX2 Companion (or add it with **+**), click its info button (**i**) and turn on **djay Pro**. If the switch turns itself off after an update, select **djay Pro**, click **−**, then turn it on when it comes back. |
 | Some knobs jump when first touched | Turn on **Knob and fader pickup** in Options and reinstall the mapping |
 
 USB reconnect and a normal djay restart were tested successfully on the development Mac while the bridge stayed open. Recheck these behaviors on your own machine before a session. See [Validation and limitations](VALIDATION.md) for the exact scope.
@@ -190,7 +194,7 @@ Button 1 inverts each slot&#x27;s existing state. If some slots start on and oth
 
 Pads are numbered across the top row **1–4**, then across the bottom row **5–8**. Each deck has its own bank selection. Press HOTCUES, STEMS, PATTERN, or FLUX LOOP to choose a bank.
 
-**SHIFT + HOTCUES** turns djay 6&#x27;s Magic Cue Points on or off on that deck; the pads keep their bank. While you hold SHIFT, the HOTCUES light shows whether Magic Cues are on.
+**SHIFT + HOTCUES** turns djay 6&#x27;s Magic Cue Points on or off on that deck. From another bank, it turns them on and opens the Hot Cues pads that show them. While you hold SHIFT, the HOTCUES light shows whether Magic Cues are on.
 
 The table shows the banks Companion plays, the default. If you let djay play the pads on the **Pads** page, the pads follow djay&#x27;s own pad modes instead: see [Who plays the pads](README.md#who-plays-the-pads).
 
@@ -529,7 +533,17 @@ Checked in software on 2026-12-30, macOS, djay Pro 6.0.3, no controller input: s
 
 Confirmed by the user on the MX2 the same day (Native mode, macOS, djay 6.0.3). A pad armed with SHIFT (Pre-Trigger) stays armed on its hot cue when Magic Cues are switched on: djay&#x27;s behavior.
 
-Not yet checked: Companion&#x27;s banks on this version (the same command answered on the Hot Cue Sync mapping with djay 6.0.2, see [phase 0](PHASE0-RESULTATS.md)); Windows.
+From another pad mode, the button now turns Magic Cues on and opens the Hot Cues pads (unit tests).
+
+Not yet checked: Companion&#x27;s banks on this version (the same command answered on the Hot Cue Sync mapping with djay 6.0.2, see [phase 0](https://github.com/Jean-Ceyrien/mx2-companion/blob/main/design/notes/PHASE0-RESULTATS.md)); Windows.
+
+## Pads overlay (0.9.4)
+
+Checked by the user on 2026-12-31 with an MX2 in Native mode, macOS 27 and djay Pro 6.0.3: pad lights and open bank, Instant FX names and a change made in djay, Magic Cue section names against djay on six tracks, and the Files &amp; Folders permission.
+
+Unit tests only: requests from the overlay to the bridge, releases when the window stops answering, SHIFT for one press and locked, the padlock and the section name rules. Pre-Chorus was seen in djay&#x27;s section strip but never on a pad.
+
+Not yet checked: Windows, MIDI mode, djay in full screen, and deleting a cue with a longer press.
 
 ## Loop adjust with the jog (0.9.4)
 

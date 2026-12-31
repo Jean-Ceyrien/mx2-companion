@@ -526,7 +526,7 @@ class WebAppTests(unittest.TestCase):
         self.monitor.stop.assert_called_once()
         self.assertEqual(factory.call_args.args[0][-1], '--observe')
         spawning.assert_not_called()
-        self.assertEqual(len(window.events.closed), 1)  # Closing the main window closes the floating one too.
+        self.assertEqual(len(window.events.closed), 2)  # Closing the main window closes the floating ones too.
 
 
 if __name__ == '__main__':

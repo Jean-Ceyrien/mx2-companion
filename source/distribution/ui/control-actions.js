@@ -6,7 +6,7 @@ const ControlActions = (() => {
     const pad = Number(control.id.split('.').pop());
     const part = 4 - ((pad - 1) % 4);
     const length = ['1/32','1/16','1/8','1/4','1/2','1','2','4'][pad - 1];
-    if (bank === 'hotcues') return shift ? `Delete hotcue ${pad}` : `Set hotcue ${pad} if empty; otherwise jump to hotcue ${pad}`;
+    if (bank === 'hotcues') return shift ? `Hold to delete hotcue ${pad}. A short press pre-triggers or pre-aligns it when djay’s Shift + Hot Cue setting is on` : `Set hotcue ${pad} if empty; otherwise jump to hotcue ${pad}`;
     if (bank === 'stems') {
       const solo = (pad >= 5) !== shift;
       return `Toggle ${solo ? 'solo' : 'mute'} for Neural Mix part ${part}. Press again to restore.`;

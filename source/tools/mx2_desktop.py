@@ -93,7 +93,8 @@ def self_check():
                      'cheatsheet.html', 'cheatsheet.js', 'cheat.css', 'light-show.js',
                      'mx2.png', 'mx2-wordmark.svg', 'control-actions.js', 'controls.js',
                      'controls-window.html', 'leds.js', 'leds.css', 'pad-memory.js',
-                     'app-symbol.svg', 'mx2-glow.png', 'select.js']:
+                     'mx2-glow.png', 'select.js',
+                     'overlay.html', 'overlay.js', 'pad-banks.js']:
         if not (root / 'distribution/ui' / filename).is_file():
             raise RuntimeError('Missing UI resource: ' + filename)
     controls = json.loads((root / 'distribution/ui/controls.json').read_text())['controls']

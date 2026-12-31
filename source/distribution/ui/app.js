@@ -57,24 +57,12 @@ function show(name) {
 /* Pads page: a mirror of one MX2 deck (design canvas "Pads page redesign", mockup A). Companion's banks are fixed;
    with Traktor or djay Pro, djay plays the pads and each pad's action can be changed. Pressing a pad on the MX2
    selects it here (get_pad_live, the bridge's pads_surface). */
-const PAD_BUTTONS = [['hotcue', 'HOTCUE'], ['stems', 'STEMS'], ['pattern', 'PATTERN'], ['flux_loop', 'FLUX LOOP']];
-const n8 = f => [1, 2, 3, 4, 5, 6, 7, 8].map(f);
-const COMPANION_BANKS = [  // CONTROL-GUIDE.md, Pad banks.
-  {label: 'Hot Cues', color: 'blue', normal: n8(n => `Hot Cue ${n}`), shift: n8(n => `Delete Hot Cue ${n}`)},
-  {label: 'Stems', color: 'purple', normal: ['Drums', 'Bass', 'Other', 'Vocals'].map(s => `Mute ${s}`).concat(['Drums', 'Bass', 'Other', 'Vocals'].map(s => `Solo ${s}`)),
-   shift: ['Drums', 'Bass', 'Other', 'Vocals'].map(s => `Solo ${s}`).concat(['Drums', 'Bass', 'Other', 'Vocals'].map(s => `Mute ${s}`))},
-  {label: 'Sampler', color: 'orange', normal: n8(n => `Sample ${n}`), shift: n8(n => `Stop sample ${n}`)},
-  {label: 'Flux loop', color: 'green', normal: ['1/32', '1/16', '1/8', '1/4', '1/2', '1', '2', '4'].map(b => `Bounce ${b}`),
-   shift: ['1/32', '1/16', '1/8', '1/4', '1/2', '1', '2', '4'].map(b => `Loop ${b}`)},
-];
-const STEM_HOLD = ['Drums', 'Bass', 'Other', 'Vocals'];  // Traktor: holding Stems pads 5-8 (mx2_pad_layout.STEM_HOLD).
 const PAD_FACTS = {  // The facts bar: what each choice gives, in two lines.
   companion: ['4 fixed banks', 'Works in MIDI and Native. djay’s pad screen doesn’t follow.'],
   djay: ['9 modes in djay’s colors', 'djay’s pad screen follows the MX2. Needs Native mode.'],
 };
 const PAD_NAMES = {companion: 'Companion', djay: 'djay', traktor: 'djay with the Traktor layout'};
 const PAD_SAVE_TITLES = {companion: 'Let Companion play the pads?', djay: 'Let djay play the pads?', traktor: 'Use the Traktor layout?'};
-const MAGIC_CUES = {label: 'Magic Cues', color: 'blue'};  // A SHIFT + mode button choice that opens no mode.
 let padEditor = null, padLive = null, lastTouch = null;
 let padPreview = null;  // A choice shown on Pads but not saved: it needs a new djay mapping, so Save asks first.
 const padView = {deck: 0, mode: null, layer: 'normal', pad: 0, button: 0};
@@ -173,9 +161,10 @@ function renderPads() {
   const label = labels[padView.pad];
   $('pad-kicker').textContent = `${padView.deck ? 'RIGHT' : 'LEFT'} · ${padView.layer === 'shift' ? 'SHIFT + ' : ''}PAD ${padView.pad + 1} · ${info.label.toUpperCase()}`;
   $('pad-title').textContent = label;
-  $('pad-body').textContent = companion ? 'Companion’s banks are fixed. Choose djay to change what a pad does.'
+  const shiftCue = label.startsWith('SHIFT Cue') ? 'With djay’s Shift + Hot Cue setting on (Settings → MIDI Devices → Phrase Triggers), a short press pre-triggers or pre-aligns the cue; hold SHIFT and the pad longer to delete it. ' : '';
+  $('pad-body').textContent = shiftCue + (companion ? 'Companion’s banks are fixed. Choose djay to change what a pad does.'
     : label.startsWith('Hold') ? 'Hold this pad and turn LOOP MOVE: the stem’s volume follows. Traktor’s gesture.'
-    : `What this pad does in ${info.label}. Changes reach djay when you install.`;
+    : `What this pad does in ${info.label}. Changes reach djay when you install.`);
   $('pad-action-field').hidden = $('pad-editor-reset').hidden = companion;
   if (!companion) $('pad-action').value = actions[padView.pad];
   for (const id of ['pad-action', 'pad-editor-reset', 'button-mode', 'button-mode-shift']) $(id).disabled = Boolean(padPreview);
@@ -264,12 +253,35 @@ function openDialog(id) {
   ($(id).querySelector('[data-close]') || $(id)).focus();
 }
 function closeDialog() {
-  const open = document.querySelector('#confirm-remove:not([hidden]), #confirm-reset:not([hidden]), #update-dialog:not([hidden]), #pads-save-dialog:not([hidden])');
+  const open = document.querySelector('#confirm-remove:not([hidden]), #confirm-reset:not([hidden]), #update-dialog:not([hidden]), #pads-save-dialog:not([hidden]), #access-dialog:not([hidden])');
   if (!open) return false;
   open.hidden = true;
   openDialog.opener?.focus?.();
   return true;
 }
+
+/* djay's effect names: macOS refuses them without asking, so Companion says it, once each time it opens. */
+function checkAccess(state) {
+  if (!state.djay_blocked) {
+    if (checkAccess.said) {  // Allowed since: say it, and stop waiting.
+      if (!$('access-dialog').hidden) closeDialog();
+      toast('Allowed. The overlay shows djay’s effect names.');
+      checkAccess.said = false;
+    }
+  } else if (!checkAccess.said && !quitting && !document.querySelector('.dialog-wrap:not([hidden])')) {
+    checkAccess.said = true;
+    accessWaits(false);
+    openDialog('access-dialog');
+  }
+}
+function accessWaits(on) {  // System Settings is open: the dialog closes by itself once the switch is on.
+  $('access-open').setAttribute('aria-busy', String(on));
+  $('access-open').textContent = on ? 'Waiting for the switch…' : 'Open System Settings';
+}
+$('access-open').onclick = async () => {
+  accessWaits(true);
+  if (!(await call('open_privacy'))?.ok) accessWaits(false);
+};
 
 /* Updates: looked for once when Companion opens (if Automatic updates is on), or with the button. */
 let presentedUpdate = null;
@@ -814,6 +826,9 @@ function helpChecks(state) {
     state.error ? {state: 'bad', title: 'The connection stopped', label: 'The connection reported a problem', detail: state.error, action: start}
       : !connected ? {state: 'wait', label: 'Other apps', detail: 'Checked once the controller is plugged in.'}
       : {state: 'ok', label: 'No other app holds the MX2'},
+    ...state.djay_blocked ? [{state: 'bad', title: 'macOS hides djay’s effect names', label: 'Effect names blocked', detail: 'In Files & Folders, open MX2 Companion and turn djay Pro on.',
+      steps: ['Click the info button of MX2 Companion.', 'Turn djay Pro on.', 'Turns itself off? Select djay Pro, click −, then turn it on again.'],
+      action: ['Open System Settings', () => call('open_privacy')]}] : [],
   ];
 }
 function renderHelp(state) {
@@ -994,6 +1009,10 @@ function renderStatus(state) {
   $('controls-unpin').setAttribute('aria-pressed', String(unpinned));
   $('controls-unpin').lastChild.textContent = unpinned ? 'Pin back' : 'Unpin';
   $('controls-unpin').title = unpinned ? 'Close the floating window' : 'Open Controls in a floating window beside djay';
+  const overlay = state.overlay || {};  // The pads overlay above djay: open or close.
+  $('pads-overlay').setAttribute('aria-pressed', String(Boolean(overlay.open)));
+  if ($('pads-overlay').getAttribute('aria-busy') !== 'true') $('pads-overlay').lastChild.textContent = overlay.open ? 'Close overlay' : 'Overlay';
+  $('pads-overlay').title = overlay.open ? 'Close the overlay' : 'Show the pads in a small window above djay';
   $('sb-follow').hidden = page !== 'controls' || !$('controls-follow').checked;
 }
 $('sb-reset-leds').onclick = () => $('leds-reset-all').click();
@@ -1117,6 +1136,7 @@ async function poll() {
       render(state);
       poll.lastKey = key;
     }
+    checkAccess(state);
     if (page === 'help') renderTiming(state);  // Live numbers change without any displayed state changing.
   } catch (error) {
     poll.lastKey = null;
@@ -1180,7 +1200,7 @@ async function quitApp() {
 
 document.querySelectorAll('[data-nav]').forEach(button => { button.onclick = () => show(button.dataset.nav); });
 document.querySelectorAll('[data-close]').forEach(button => { button.onclick = () => closeDialog(); });
-['confirm-remove', 'confirm-reset', 'update-dialog', 'pads-save-dialog'].forEach(id => $(id).addEventListener('click', event => { if (event.target === $(id)) closeDialog(); }));
+['confirm-remove', 'confirm-reset', 'update-dialog', 'pads-save-dialog', 'access-dialog'].forEach(id => $(id).addEventListener('click', event => { if (event.target === $(id)) closeDialog(); }));
 
 document.querySelectorAll('input[name="connection-mode"]').forEach(input => {
   input.onchange = async () => {
@@ -1273,6 +1293,16 @@ $('confirm-remove-button').onclick = () => { closeDialog(); call('remove_mapping
 
 $('controls-unpin').onclick = async () => {
   await call($('controls-unpin').getAttribute('aria-pressed') === 'true' ? 'close_controls_window' : 'open_controls_window');
+  poll();
+};
+$('pads-overlay').onclick = async () => {
+  const button = $('pads-overlay');
+  if (button.getAttribute('aria-busy') === 'true') return;
+  const opening = button.getAttribute('aria-pressed') !== 'true';
+  if (opening) button.lastChild.textContent = 'Opening…';
+  button.setAttribute('aria-busy', 'true');  // renderStatus names the button again once Companion answers.
+  try { await call('toggle_overlay'); } finally { button.setAttribute('aria-busy', 'false'); }
+  if (lastState) renderStatus(lastState);  // call() already refreshed while the button was busy: poll() alone sees nothing new.
   poll();
 };
 $('quit-app').onclick = quitApp;

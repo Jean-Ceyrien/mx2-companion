@@ -6,6 +6,42 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>MX2 Companion</title>
         <item>
+            <title>0.9.5</title>
+            <pubDate>Thu, 31 Dec 2026 12:50:19 +0100</pubDate>
+            <link>https://jean-ceyrien.github.io/mx2-companion/</link>
+            <sparkle:version>9500</sparkle:version>
+            <sparkle:shortVersionString>0.9.5</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>12.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <description><![CDATA[<p>A hotfix for updates on Mac: the install button works again, and Companion shows what the update is doing. Nothing changes for the controller.</p>
+<h2>Major changes</h2>
+<ul>
+<li>Mac: Install update now works when Companion has already downloaded the new version. Before, the button closed the window and nothing happened.</li>
+<li>The update window shows a moving bar during the download, says when the update is ready, and tells you why it cannot install yet.</li>
+<li>Updating from 0.9.3 or earlier? This version includes everything in 0.9.4: reinstall the djay mapping from Connection, then quit and reopen djay. From 0.9.4, no mapping change.</li>
+</ul>
+<h2>Minor changes</h2>
+<ul>
+<li>A click on Install update during the download is kept: the install window opens when the download ends.</li>
+<li>The sidebar and Options also say when an update is downloading or ready.</li>
+</ul>
+<h2>Tested on hardware</h2>
+<ul>
+<li>Nothing in this version changes the controller, the djay mapping or the pads, so no new MX2 check was made.</li>
+</ul>
+<h2>Tested without hardware</h2>
+<ul>
+<li>Real Sparkle updates between two test copies on a Mac (macOS 27.3.1, 2026-12-31): background download, install once the update is ready, a click during the download, Install and Relaunch, and install on quit.</li>
+<li>Update states in the app, including an interrupted download, checked with simulated updates only, and the button logic, covered by unit tests.</li>
+</ul>
+<h2>Experimental</h2>
+<ul>
+<li>Nothing new. The experimental items of 0.9.4 still apply.</li>
+</ul>
+]]></description>
+            <enclosure url="https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.9.5/MX2-Companion-0.9.5-Sparkle-arm64.zip" length="16354365" type="application/octet-stream" sparkle:edSignature="oG2Tqt41SfpKhlXxCKMp5tO9nSriYcvrUSOwJTtTJKtxTrgoV1UjqEAuBKvNvYiZ47EgaLYpKch0Czq+qWkyBA=="/>
+        </item>
+        <item>
             <title>0.9.4</title>
             <pubDate>Thu, 31 Dec 2026 12:03:48 +0100</pubDate>
             <link>https://jean-ceyrien.github.io/mx2-companion/</link>
@@ -120,6 +156,6 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     </channel>
 </rss>
 <!-- sparkle-signatures:
-edSignature: nShN96g5q9b7HFPhvx4L51r612LbHBNVMljP7WWX+mKGqmv8m/8hJqm3DM/BPU5oCSPFlBzbEXT8GH5Be9xWDA==
-length: 11445
+edSignature: ZZ6i8qZl2ZYiQJKVR/ulJEFB2Zx/3wSGchVwHaayZuyr3FilFfoKEgE+QwCEV7CGIUroLIdw2obWQEUhuCCUCg==
+length: 13841
 -->

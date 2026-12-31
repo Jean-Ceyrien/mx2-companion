@@ -73,6 +73,7 @@ body:not(.is-locked) .bar:active{cursor:grabbing}
 .pad-key small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:clamp(8px,min(2.9cqw,6.5cqh),15px);font-weight:600;line-height:1.2}
 .pad-key.is-long b{font-size:clamp(8.5px,min(3.3cqw,8.5cqh),19px)}  /* Whole words, clear of the pad's number. */
 @container deck (max-height:170px){.pad-key.is-long small{display:block;white-space:nowrap;text-overflow:ellipsis}}
+@container deck (min-aspect-ratio:2/1){.pad-key b{font-size:clamp(9.5px,min(4.6cqw,8cqh),26px)}}  /* One deck alone: wide, low pads. */
 @container deck (max-width:170px) or (max-height:112px){.modes,.pad-key em{display:none}}
 @container deck (max-width:170px){.side svg{display:none}.pad-key b{font-size:8.5px}}
 /* Small: the header gives the deck's plate its room, so the bank keeps its whole name. */

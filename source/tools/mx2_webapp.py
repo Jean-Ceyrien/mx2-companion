@@ -127,7 +127,9 @@ class DesktopAPI:
                     'controls_window': self._controls_window is not None,
                     'overlay': {'open': self._overlay_window is not None and not self._overlay_closing},
                     'installer': {'available': self._installer is not None,
-                                  'busy': bool(self._installer and self._installer.busy.is_set())}}
+                                  'busy': bool(self._installer and self._installer.busy.is_set()),
+                                  'waiting': bool(self._installer and self._installer.waiting.is_set()),
+                                  'phase': self._installer.phase if self._installer else None}}
 
     def install_update(self):
         with self._lock:

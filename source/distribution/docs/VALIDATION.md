@@ -132,6 +132,12 @@ Built by the GitHub Actions Release workflow from one commit, with hash-checked 
 
 Not yet checked: the Traktor layout's stem volume (hold a Stems pad and turn LOOP MOVE) with a controller, the new pages on a physical Windows PC, and a Mac update installed by Companion itself, which needs the next release.
 
+## Companion 0.9.5
+
+Mac updates, checked on macOS 27.3.1 on 2026-12-31 with the real Sparkle 2.10.1 and separate test copies of this code (0.9.5-preview to 0.9.6-preview), a local signed feed and the controller monitor turned off: the background download goes from downloading to ready; the install action, once the update is ready, opens the Sparkle window; a click during the download is kept and opens that window at the end; Install and Relaunch reopens the app in the new version; quitting installs the new version.
+
+Checked with simulated updates only: the message after a failed download, and the one shown while the connection runs. The controller, the djay mapping and the pads are unchanged, so no new MX2 check was made. Nothing new was checked on Windows.
+
 ## Companion 0.9.4
 
 With an MX2 in Native mode, macOS and djay Pro 6.0.3, on 2026-12-30: Magic Cues on SHIFT + mode button with djay's pads, loop resizing with the jog, moving through a preview with SHIFT + BROWSE (in seconds), and library sources on FAV held + BROWSE.

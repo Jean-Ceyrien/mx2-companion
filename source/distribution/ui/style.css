@@ -538,6 +538,12 @@ div.option .secondary{flex:none}
 .release-dialog h3{margin-bottom:var(--s2);font-size:13px;font-weight:700}
 .update-major{display:grid;gap:6px;margin:0 0 var(--s4);padding:var(--s3) var(--s3) var(--s3) 28px;border-radius:8px;background:var(--sunken);font-size:13px}
 .update-major li::marker{color:var(--accent-text)}
+.update-state{display:grid;gap:var(--s2);margin:0 0 var(--s4);color:var(--muted)}
+.update-state[data-phase="ready"] p::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:var(--green)}
+.update-bar{height:6px;overflow:hidden;border-radius:99px;background:var(--sunken)}
+.update-bar span{display:block;width:35%;height:100%;border-radius:inherit;background:var(--accent);animation:update-sweep 1.4s ease-in-out infinite}
+@keyframes update-sweep{from{transform:translateX(-100%)}to{transform:translateX(286%)}}  /* Sparkle gives no percentage here. */
+#install-update[aria-busy="true"]{cursor:progress}
 .quit-progress{height:6px;overflow:hidden;border-radius:99px;background:var(--sunken)}
 .quit-progress span{display:block;width:0;height:100%;border-radius:inherit;background:var(--accent);transition:width .2s ease}
 .quit-steps{display:grid;gap:var(--s2);margin:var(--s5) 0 0;padding:0;list-style:none;color:var(--faint);font-size:12px}

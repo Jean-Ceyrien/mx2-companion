@@ -29,15 +29,32 @@ def make_installer(automatic):
 
     # This factory and Sparkle's native calls run on the Cocoa main thread.
     busy = threading.Event()
+    waiting = threading.Event()  # The button was clicked during the background download.
     protocol = objc.protocolNamed('SPUUpdaterDelegate')
 
+    progress = {'phase': None}  # downloading, ready (installs on quit) or failed: what the page says.
+
     class CompanionUpdateDelegate(Foundation.NSObject, protocols=[protocol]):
-        def updater_didFinishUpdateCycleForUpdateCheck_error_(self, updater, update_check, error):
-            busy.clear()
+        def updater_willDownloadUpdate_withRequest_(self, updater, item, request):
+            progress['phase'] = 'downloading'
+
+        def updater_failedToDownloadUpdate_error_(self, updater, item, error):
+            progress['phase'] = 'failed'
 
         def updater_willInstallUpdateOnQuit_immediateInstallationBlock_(self, updater, item, install):
-            # Keep the downloaded update pending until the user quits the app.
-            return True
+            # NO: Sparkle still installs on quit and ends its session. YES would keep the session open until quit,
+            # and the button would do nothing.
+            progress['phase'] = 'ready'
+            return False
+
+        def updater_didFinishUpdateCycleForUpdateCheck_error_(self, updater, update_check, error):
+            if progress['phase'] == 'downloading':
+                progress['phase'] = 'failed' if error else None
+            if waiting.is_set():
+                waiting.clear()
+                Foundation.NSOperationQueue.mainQueue().addOperationWithBlock_(show_update)
+            else:
+                busy.clear()
 
     delegate = CompanionUpdateDelegate.alloc().init()
     controller = controller_class.alloc().initWithStartingUpdater_updaterDelegate_userDriverDelegate_(
@@ -55,23 +72,28 @@ def make_installer(automatic):
         # One silent check per launch; a found update downloads and installs when the user quits.
         Foundation.NSOperationQueue.mainQueue().addOperationWithBlock_(lambda: updater.checkForUpdatesInBackground())
 
+    def show_update():
+        if updater.canCheckForUpdates():
+            controller.checkForUpdates_(None)
+        elif updater.sessionInProgress():
+            waiting.set()  # Opens as soon as the background download ends.
+        else:
+            busy.clear()
+
     class Installer:
         def __init__(self):
             self.controller = controller
             self.delegate = delegate  # Sparkle holds a weak reference.
             self.busy = busy
+            self.waiting = waiting
+
+        @property
+        def phase(self):
+            return progress['phase']
 
         def check(self):
             self.busy.set()
-
-            def on_main():
-                updater = self.controller.updater()
-                if updater.canCheckForUpdates():
-                    self.controller.checkForUpdates_(None)
-                else:
-                    self.busy.clear()
-
-            Foundation.NSOperationQueue.mainQueue().addOperationWithBlock_(on_main)
+            Foundation.NSOperationQueue.mainQueue().addOperationWithBlock_(show_update)
 
         def set_automatic(self, enabled):
             # Takes effect at the next launch: updates are only looked for when Companion opens.

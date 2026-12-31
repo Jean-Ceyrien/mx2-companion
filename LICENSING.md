@@ -13,7 +13,7 @@ the Corresponding Source as required by GPLv3. Preserve notices and identify
 your modifications and their dates. The software is provided without warranty;
 see sections 15 and 16 of the license.
 
-## Source for version 0.9.4
+## Source for version 0.9.5
 
 The public repository provides the Mac and Windows application and the
 Classic MIDI sources in `source/`, including Python, Swift and C# code,
@@ -21,7 +21,7 @@ interface assets, mappings, reference data, dependency requirements and
 build/install scripts. Each release is built by GitHub Actions from a
 tagged commit; that tag is the corresponding source:
 
-https://github.com/Jean-Ceyrien/mx2-companion/archive/refs/tags/v0.9.4.zip
+https://github.com/Jean-Ceyrien/mx2-companion/archive/refs/tags/v0.9.5.zip
 
 Use the source corresponding to the binary version you redistribute.
 

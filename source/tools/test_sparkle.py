@@ -51,8 +51,23 @@ class SparkleButtonTests(unittest.TestCase):
     def test_downloaded_update_does_not_hold_the_session(self):
         # Answering YES to willInstallUpdateOnQuit keeps the session open until quit: the button then does nothing.
         name = 'updater_willInstallUpdateOnQuit_immediateInstallationBlock_'
-        method = getattr(self.installer.delegate, name, None)
-        self.assertFalse(method and method(self.updater, None, None))
+        method = getattr(self.installer.delegate, name)
+        self.assertFalse(method(self.updater, None, None))
+        self.assertEqual(self.installer.phase, 'ready')
+        self.finish_cycle()
+        self.assertEqual(self.installer.phase, 'ready')
+
+    def test_phase_follows_the_download(self):
+        delegate = self.installer.delegate
+        self.assertIsNone(self.installer.phase)
+        delegate.updater_willDownloadUpdate_withRequest_(self.updater, None, None)
+        self.assertEqual(self.installer.phase, 'downloading')
+        delegate.updater_failedToDownloadUpdate_error_(self.updater, None, None)
+        self.finish_cycle()
+        self.assertEqual(self.installer.phase, 'failed')
+        delegate.updater_willDownloadUpdate_withRequest_(self.updater, None, None)
+        self.finish_cycle()  # Cancelled by the user.
+        self.assertIsNone(self.installer.phase)
 
     def test_click_opens_the_update_window(self):
         self.session(True, False)

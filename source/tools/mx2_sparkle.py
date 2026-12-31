@@ -32,16 +32,29 @@ def make_installer(automatic):
     waiting = threading.Event()  # The button was clicked during the background download.
     protocol = objc.protocolNamed('SPUUpdaterDelegate')
 
+    progress = {'phase': None}  # downloading, ready (installs on quit) or failed: what the page says.
+
     class CompanionUpdateDelegate(Foundation.NSObject, protocols=[protocol]):
+        def updater_willDownloadUpdate_withRequest_(self, updater, item, request):
+            progress['phase'] = 'downloading'
+
+        def updater_failedToDownloadUpdate_error_(self, updater, item, error):
+            progress['phase'] = 'failed'
+
+        def updater_willInstallUpdateOnQuit_immediateInstallationBlock_(self, updater, item, install):
+            # NO: Sparkle still installs on quit and ends its session. YES would keep the session open until quit,
+            # and the button would do nothing.
+            progress['phase'] = 'ready'
+            return False
+
         def updater_didFinishUpdateCycleForUpdateCheck_error_(self, updater, update_check, error):
+            if progress['phase'] == 'downloading':
+                progress['phase'] = 'failed' if error else None
             if waiting.is_set():
                 waiting.clear()
                 Foundation.NSOperationQueue.mainQueue().addOperationWithBlock_(show_update)
             else:
                 busy.clear()
-
-        # No updater:willInstallUpdateOnQuit:immediateInstallationBlock: here. Sparkle installs a downloaded update
-        # on quit by itself; answering YES would also keep its session open, and the button would do nothing until then.
 
     delegate = CompanionUpdateDelegate.alloc().init()
     controller = controller_class.alloc().initWithStartingUpdater_updaterDelegate_userDriverDelegate_(
@@ -72,6 +85,11 @@ def make_installer(automatic):
             self.controller = controller
             self.delegate = delegate  # Sparkle holds a weak reference.
             self.busy = busy
+            self.waiting = waiting
+
+        @property
+        def phase(self):
+            return progress['phase']
 
         def check(self):
             self.busy.set()

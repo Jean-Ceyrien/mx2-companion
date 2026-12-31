@@ -311,10 +311,13 @@ function renderUpdate(state) {
   const installer = state.installer || {};
   const available = update.status === 'available';
   const checking = update.status === 'checking' || Boolean(installer.busy);
+  const running = Boolean(state.bridge?.running);
+  const phase = available ? installer.phase : null;
   $('update-version').textContent = 'Version ' + state.version;
   $('check-update').disabled = checking;
   $('check-update').textContent = checking ? 'Checking…' : available ? 'See what’s new' : 'Check for updates';
-  $('update-message').textContent = available ? 'Version ' + update.version + ' is available.'
+  $('update-message').textContent = available ? 'Version ' + update.version + (phase === 'downloading' ? ' is downloading…'
+      : phase === 'ready' ? ' is ready. It installs when you quit Companion.' : ' is available.')
     : update.status === 'current' ? 'You have the latest version.'
     : update.status === 'unavailable' ? 'Couldn’t check for updates. Try again later.'
     : checking ? 'Checking…' : 'Companion checks when it opens.';
@@ -322,10 +325,25 @@ function renderUpdate(state) {
     ? 'When Companion opens, download a new version and install it when you quit.'
     : 'Look for a new version when Companion opens.';
   $('sidebar-update').hidden = !available;
-  $('sidebar-update').textContent = available ? 'Update to ' + update.version : '';
+  $('sidebar-update').textContent = !available ? '' : phase === 'downloading' ? 'Downloading ' + update.version + '…'
+    : phase === 'ready' ? update.version + ' ready to install' : 'Update to ' + update.version;
   $('install-update').hidden = !installer.available;
-  $('install-update').disabled = Boolean(state.bridge?.running || installer.busy);
-  $('install-update').title = state.bridge?.running ? 'Stop the connection before installing.' : '';
+  $('install-update').disabled = running;
+  $('install-update').setAttribute('aria-busy', String(Boolean(installer.busy)));
+  $('install-update').textContent = installer.waiting ? 'Installing next…' : installer.busy ? 'Opening…'
+    : phase === 'ready' ? 'Install and reopen' : 'Install update';
+  // Always say what the update is doing, and why the button is off.
+  const said = !installer.available ? '' : running ? 'Stop the connection to install this update.'
+    : installer.waiting ? 'Downloading. The install window opens when it is done.'
+    : phase === 'downloading' ? 'Downloading ' + update.version + '…'
+    : phase === 'ready' ? 'Downloaded. Install it now, or it installs when you quit Companion.'
+    : phase === 'failed' ? 'The download stopped. Check your internet connection, then try again.' : '';
+  if ($('update-state-text').textContent !== said) $('update-state-text').textContent = said;
+  $('update-state').hidden = !said;
+  $('update-state').dataset.phase = running ? '' : phase || '';
+  $('update-bar').hidden = phase !== 'downloading' && !installer.waiting;
+  if (renderUpdate.waiting && !installer.waiting && installer.busy && !$('update-dialog').hidden) closeDialog();  // The install window is open.
+  renderUpdate.waiting = Boolean(installer.waiting);
   // Pop the notes once: at launch only while idle; always after a manual check.
   if (available && update.version !== presentedUpdate && (!state.bridge?.running || update.manual)) showUpdateDetails(update.version);
 }
@@ -1310,7 +1328,15 @@ $('check-update').onclick = () => lastState?.update?.status === 'available'
   ? showUpdateDetails(lastState.update.version) : call('check_for_updates', true);
 $('sidebar-update').onclick = () => showUpdateDetails(lastState.update.version);
 $('open-release').onclick = () => call('open_update_release', presentedUpdate);
-$('install-update').onclick = async () => { if ((await call('install_update'))?.ok) closeDialog(); };
+$('install-update').onclick = async () => {
+  if ($('install-update').getAttribute('aria-busy') === 'true') return;
+  $('install-update').setAttribute('aria-busy', 'true');
+  $('install-update').textContent = 'Opening…';
+  const result = await call('install_update');
+  // During the download the dialog stays, with its bar, until the install window opens.
+  if (result?.ok && lastState?.installer?.phase !== 'downloading' && !lastState?.installer?.waiting) closeDialog();
+  else if (!result?.ok && lastState) renderUpdate(lastState);
+};
 
 document.addEventListener('keydown', event => {
   const mod = event.metaKey || event.ctrlKey;

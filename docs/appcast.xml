@@ -1,8 +1,68 @@
-<?xml version="1.0" standalone="yes"?><!-- sparkle-sign-warning:
+<?xml version="1.0" standalone="yes"?>
+<!-- sparkle-sign-warning:
 IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
---><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+-->
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
     <channel>
         <title>MX2 Companion</title>
+        <item>
+            <title>0.9.4</title>
+            <pubDate>Thu, 31 Dec 2026 12:03:48 +0100</pubDate>
+            <link>https://jean-ceyrien.github.io/mx2-companion/</link>
+            <sparkle:version>9400</sparkle:version>
+            <sparkle:shortVersionString>0.9.4</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>12.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <description><![CDATA[<p>See both decks&#x27; pads above djay in the new overlay, resize loops with the jog, use djay 6&#x27;s Magic Cues, move through a preview from the MX2, and put Echo Out, Brake, Backspin and stem rolls on the pads. Reinstall the djay mapping after updating.</p>
+<h2>Major changes</h2>
+<ul>
+<li>Pads overlay: a small window above djay shows both decks&#x27; pads as they are on the MX2, with their colors, their blinking, the open bank and what each pad does. LEFT and RIGHT plates and a line keep the decks apart. Click a pad to play it. Open it with <strong>Overlay</strong> on the Pads page or from the Companion icon.</li>
+<li>On Mac, the overlay names the Instant FX you chose in djay. macOS 27 blocks this until you allow it: Companion shows you where. In Native mode it also names Magic Cues after their section, such as Intro, Chorus or Drop.</li>
+<li>Loop adjust with the jog: with a loop on, press SHIFT + MOVE, then turn the jog to lengthen or shorten the loop smoothly. Press MOVE again to keep the new length.</li>
+<li>Magic Cues: SHIFT + HOTCUES turns djay 6&#x27;s Magic Cues on or off with Companion&#x27;s pad banks. From another bank, it also opens the Hot Cues pads that show them. With djay&#x27;s pads, choose any SHIFT + mode button for it on the Pads page.</li>
+<li>Effects, a new pad mode when djay plays the pads: Echo Out, Brake, Backspin, Instant FX stay on, and rolls of the vocals or the drums alone, shorter with SHIFT. Give it to any mode button on the Pads page.</li>
+<li>Preview: SHIFT + turn BROWSE now moves through the track being previewed. The new Preview jump slider sets each click, from 20 to 200 seconds, or by song part.</li>
+<li>Changed gestures: library sources move from SHIFT + BROWSE to FAV held + BROWSE. SHIFT + press BROWSE now goes back in the library instead of loading without instant double, which stays on SHIFT + the play-arrow button with Club library buttons.</li>
+<li>Reinstall the djay mapping from Connection after this update, then quit and reopen djay. The new gestures need the new mapping rows.</li>
+</ul>
+<h2>Minor changes</h2>
+<ul>
+<li>Overlay settings: size, opacity from 25 to 100 %, one deck or both, pads only, a padlock for its place and size, and opening with the connection.</li>
+<li>SHIFT + a Hot Cues pad is now described as djay plays it: with djay&#x27;s Shift + Hot Cue setting on, a short press pre-triggers or pre-aligns the cue and a longer press deletes it.</li>
+<li>Mixer FX4 with Neural Mix EQ on: Amount sets the Wet/Dry of FX1–3 together, or their parameters with SHIFT. ON turns all three on, or off when all are on.</li>
+<li>Hold a deck&#x27;s SHIFT and press the central FX1, FX2 or FX3 to load that slot&#x27;s next effect. SHIFT + the channel FX ON button goes back to the previous one.</li>
+<li>Mac, when djay plays the pads: djay&#x27;s on-screen FX bar shows INSTANT with the Instant FX pads and returns to MANUAL with a manual FX button.</li>
+<li>Invert BROWSE option: reverses the direction BROWSE scrolls the library.</li>
+<li>Pads page: when two buttons open the same mode, the menus now change the button you clicked.</li>
+<li>With pickup on, using SHIFT with a channel Amount knob no longer makes its other function jump.</li>
+<li>MIDI mode: starting the connection without the MX2 plugged in now waits for it instead of stopping with an error.</li>
+<li>Mappings go from 437 to 451 rows; with djay&#x27;s pads, 555 on Mac and 551 on Windows.</li>
+<li>Updated build dependencies, new website images and refreshed guides.</li>
+</ul>
+<h2>Tested on hardware</h2>
+<ul>
+<li>Pads overlay: pad lights, bank, Instant FX names and Magic Cue section names compared with djay on six tracks, the macOS 27 permission, and the final look with the decks kept apart. Checked with an MX2 on macOS in Native mode, djay 6.0.3, on 2026-12-31.</li>
+<li>Magic Cues with djay&#x27;s pads, loop adjust with the jog, moving through a preview with SHIFT + BROWSE in seconds, and library sources with FAV held + BROWSE. Checked with an MX2 in Native mode on macOS, djay 6.0.3, on 2026-12-30.</li>
+</ul>
+<h2>Tested without hardware</h2>
+<ul>
+<li>Overlay: SHIFT locked, size, opacity and padlock, clicks after reopening it and section names kept while SHIFT is held.</li>
+<li>Mixer FX4 driving FX1–3, next and previous effect, Invert BROWSE, SHIFT + press BROWSE, the Pads page fix and the MIDI mode wait. Covered by unit tests.</li>
+<li>Every page of the app, opened with a simulated controller.</li>
+</ul>
+<h2>Experimental</h2>
+<ul>
+<li>The pads overlay on Windows, in MIDI mode and beside djay in full screen. Outside macOS, Instant FX read Instant FX 1 to 8; in MIDI mode, Magic Cues show their number.</li>
+<li>Magic Cue section names. djay sends only a color, and some sections share one: the overlay writes Groove / Instr. or Buildup / Pre when it cannot tell, and Break for both Break and Breakdown.</li>
+<li>Deleting a hot cue with SHIFT and a longer press: it follows djay&#x27;s manual and has not been tried on the MX2.</li>
+<li>The Effects pad mode. Echo Out, Brake and Backspin act on the playing track: try them before a set.</li>
+<li>Preview jump by song part, which does nothing when djay has no parts for the track.</li>
+<li>The INSTANT / MANUAL tabs on Mac, which use an internal setting read in djay 6.0.3. A djay update may stop them.</li>
+<li>Everything new in this release on Windows and in MIDI mode.</li>
+</ul>
+]]></description>
+            <enclosure url="https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.9.4/MX2-Companion-0.9.4-Sparkle-arm64.zip" length="16351270" type="application/octet-stream" sparkle:edSignature="CJOYlC4S8imjIGGTXsbAU3tPjiV2mF1xSRGnGugG1xTm2HGeFd2+BxyAGv3j+eQb2GehDe/fw1Y69BJ0F4ucCg=="/>
+        </item>
         <item>
             <title>0.9.3</title>
             <pubDate>Sat, 12 Dec 2026 11:47:03 +0100</pubDate>
@@ -55,10 +115,11 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
 <li>The Traktor layout&#x27;s stem volume (hold a Stems pad and turn LOOP MOVE) with a controller.</li>
 </ul>
 ]]></description>
-            <enclosure url="https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.9.3/MX2-Companion-0.9.3-Sparkle-arm64.zip" length="16391352" type="application/octet-stream" sparkle:edSignature="xUrbYxXhGo1x40VzRmoTVIHzTElT4qaDw/s6G+VGs/LVlFSdLMUBsQQx4eWJ9GBFNSAlBdueDy2FHAD45TzbCQ=="></enclosure>
+            <enclosure url="https://github.com/Jean-Ceyrien/mx2-companion/releases/download/v0.9.3/MX2-Companion-0.9.3-Sparkle-arm64.zip" length="16391352" type="application/octet-stream" sparkle:edSignature="xUrbYxXhGo1x40VzRmoTVIHzTElT4qaDw/s6G+VGs/LVlFSdLMUBsQQx4eWJ9GBFNSAlBdueDy2FHAD45TzbCQ=="/>
         </item>
     </channel>
-</rss><!-- sparkle-signatures:
-edSignature: FQLwF99Rb8mFOfaWhfkLv6a92ol/i3t6XRZHmT0E0SsUSysIG8YCVFdIX5RHu5eg+9Ea8iUVHHs26WzvjGkXDA==
-length: 5206
+</rss>
+<!-- sparkle-signatures:
+edSignature: nShN96g5q9b7HFPhvx4L51r612LbHBNVMljP7WWX+mKGqmv8m/8hJqm3DM/BPU5oCSPFlBzbEXT8GH5Be9xWDA==
+length: 11445
 -->

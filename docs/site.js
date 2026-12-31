@@ -1,8 +1,8 @@
 const routes = {
   companion: {
-    number: '437', foot: 'Mapping rows with Companion', heading: 'Full MX2 integration.',
+    number: '451', foot: 'Mapping rows with Companion', heading: 'Full MX2 integration.',
     copy: 'Companion translates the MX2’s controls for djay, manages deck and pad modes, and provides native RGB feedback. Choose Native or MIDI in the app, then use the matching mode on the controller.',
-    points: ['Virtual device: MX2 for djay', 'Mapping: Native RGB, Hot Cue Sync or Visual Complete', 'SHIFT layers, four pad banks and guided setup'],
+    points: ['Virtual device: MX2 for djay', 'Mapping: Native RGB, Hot Cue Sync or Visual Complete', 'SHIFT layers, Companion or djay pad modes, guided setup'],
     download: 'https://github.com/Jean-Ceyrien/mx2-companion/releases/latest', label: 'Download for Mac or Windows'
   },
   classic: {
@@ -50,14 +50,14 @@ const overviewGroups = {
     name: 'Browse & load', context: 'Beside each FX row',
     copy: 'Find tracks, navigate sources and load onto the deck on that side. The nearby buttons handle queue focus, marking, preview and the library view.',
     normal: 'Turn BROWSE to select a track. Press it to load the track onto this deck.',
-    shift: 'Turn BROWSE to select library sources. SHIFT + press loads without instant double.',
+    shift: 'Turn BROWSE to move through the track being previewed. SHIFT + press goes back in the library. For sources, hold FAV and turn BROWSE.',
     link: 'View library mapping'
   },
   loops: {
     name: 'Loops & beatjump', context: 'Two encoders below each jog',
     copy: 'MOVE is the left encoder; SIZE is the right. Turning an encoder and pressing it are separate actions.',
     normal: 'Turn MOVE to beatjump; press for loop in/out. Turn SIZE to change loop length; press to toggle autoloop.',
-    shift: 'Turn MOVE to reposition an active loop. Turn SIZE to change the beatjump distance.',
+    shift: 'Turn MOVE to reposition an active loop; press it to resize the loop with the jog. Turn SIZE to change the beatjump distance.',
     link: 'View loop & beatjump mapping'
   },
   effects: {
@@ -71,7 +71,7 @@ const overviewGroups = {
     name: 'Performance pads', context: 'Eight pads on each deck',
     copy: 'Choose HOTCUES, STEMS, PATTERN or FLUX LOOP independently on each side. Pad numbers run 1–4 across the top, then 5–8 below.',
     normal: 'Jump to cues, mute or solo Neural Mix parts, trigger samples, or hold bounce loops from 1/32 to 4 beats.',
-    shift: 'Delete cues, swap stem mute/solo, stop samples, or toggle persistent loops, depending on the selected bank.',
+    shift: 'Pre-trigger a cue or hold longer to delete it (djay’s Shift + Hot Cue setting), swap stem mute/solo, stop samples, or toggle persistent loops, depending on the selected bank. SHIFT + HOTCUES turns djay’s Magic Cues on or off.',
     link: 'View all four pad banks'
   },
   mixer: {

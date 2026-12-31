@@ -30,10 +30,56 @@ S
 head -1 "$work/keys" > "$work/ed.key"; public="$(tail -1 "$work/keys")"
 port=8765
 
+echo '== Test app: "check update" runs its own Sparkle, as MX2 Companion does'
+cat > "$work/check.m" <<'M'
+#import <Cocoa/Cocoa.h>
+#import <Sparkle/Sparkle.h>
+@interface Driver : NSObject <SPUUserDriver>
+@end
+@implementation Driver
+- (void)stop:(NSString *)why error:(NSError *)error { NSLog(@"%@: %@", why, error); exit(1); }
+- (void)showUpdatePermissionRequest:(SPUUpdatePermissionRequest *)r reply:(void (^)(SUUpdatePermissionResponse *))reply {
+  reply([[SUUpdatePermissionResponse alloc] initWithAutomaticUpdateChecks:NO sendSystemProfile:NO]);
+}
+- (void)showUserInitiatedUpdateCheckWithCancellation:(void (^)(void))c {}
+- (void)showUpdateFoundWithAppcastItem:(SUAppcastItem *)i state:(SPUUserUpdateState *)s reply:(void (^)(SPUUserUpdateChoice))reply {
+  NSLog(@"Sparkle found version %@", i.versionString); reply(SPUUserUpdateChoiceInstall);
+}
+- (void)showUpdateReleaseNotesWithDownloadData:(SPUDownloadData *)d {}
+- (void)showUpdateReleaseNotesFailedToDownloadWithError:(NSError *)e {}
+- (void)showUpdateNotFoundWithError:(NSError *)e acknowledgement:(void (^)(void))a { [self stop:@"Sparkle found no update" error:e]; }
+- (void)showUpdaterError:(NSError *)e acknowledgement:(void (^)(void))a { [self stop:@"Sparkle refused the update" error:e]; }
+- (void)showDownloadInitiatedWithCancellation:(void (^)(void))c {}
+- (void)showDownloadDidReceiveExpectedContentLength:(uint64_t)l {}
+- (void)showDownloadDidReceiveDataOfLength:(uint64_t)l {}
+- (void)showDownloadDidStartExtractingUpdate {}
+- (void)showExtractionReceivedProgress:(double)p {}
+- (void)showReadyToInstallAndRelaunch:(void (^)(SPUUserUpdateChoice))reply { NSLog(@"Sparkle is ready to install"); reply(SPUUserUpdateChoiceInstall); }
+- (void)showInstallingUpdateWithApplicationTerminated:(BOOL)done retryTerminatingApplication:(void (^)(void))retry {
+  if (!done) dispatch_async(dispatch_get_main_queue(), ^{ [NSApp terminate:nil]; });
+}
+- (void)showUpdateInstalledAndRelaunched:(BOOL)r acknowledgement:(void (^)(void))a { a(); }
+- (void)dismissUpdateInstallation {}
+@end
+int main(int argc, char **argv) { @autoreleasepool {
+  if (argc < 2 || strcmp(argv[1], "update")) return 0; // Sparkle relaunches the installed app: nothing to do
+  [NSApplication sharedApplication].activationPolicy = NSApplicationActivationPolicyAccessory;
+  Driver *driver = [Driver new];
+  SPUUpdater *updater = [[SPUUpdater alloc] initWithHostBundle:NSBundle.mainBundle applicationBundle:NSBundle.mainBundle userDriver:driver delegate:nil];
+  dispatch_async(dispatch_get_main_queue(), ^{
+    NSError *error = nil;
+    if (![updater startUpdater:&error]) [driver stop:@"Sparkle did not start" error:error];
+    [updater checkForUpdates];
+  });
+  [NSApp run];
+} }
+M
+clang -fobjc-arc -F "$work/sparkle" -framework Cocoa -framework Sparkle -Wl,-rpath,@executable_path/../Frameworks "$work/check.m" -o "$work/check"
+
 make_app() { # version, identity
   local app="$work/v$1/Signing Check.app"
   mkdir -p "$app/Contents/MacOS" "$app/Contents/Frameworks"
-  echo "int main(void) { return $1; }" | cc -x c - -o "$app/Contents/MacOS/check"
+  cp "$work/check" "$app/Contents/MacOS/check"
   cp -R "$work/sparkle/Sparkle.framework" "$app/Contents/Frameworks/"
   python3 - "$app/Contents/Info.plist" "$1" "$public" "http://127.0.0.1:$port/appcast.xml" <<'P'
 import plistlib, sys
@@ -71,11 +117,12 @@ for v in 3 4; do
   ditto -c -k --norsrc --noextattr --keepParent "$(app $v)" "$work/feed/check-$v.zip"
   "$work/sparkle/bin/generate_appcast" --ed-key-file "$work/ed.key" --maximum-deltas 0 \
     --download-url-prefix "http://127.0.0.1:$port/" "$work/feed"
-  "$work/sparkle/sparkle.app/Contents/MacOS/sparkle" --check-immediately --verbose "$work/installed/Signing Check.app" &
+  "$work/installed/Signing Check.app/Contents/MacOS/check" update &
   updater=$!
-  for _ in $(seq 60); do kill -0 "$updater" 2>/dev/null || break; sleep 1; done
+  # The app quits before Autoupdate replaces it: wait for the end of both.
+  for _ in $(seq 90); do kill -0 "$updater" 2>/dev/null || pgrep -x Autoupdate >/dev/null || break; sleep 1; done
   kill "$updater" 2>/dev/null && { echo "FAILED: Sparkle timed out on v$v"; exit 1; }
-  wait "$updater" || { echo "FAILED: Sparkle refused v$v"; exit 1; }
+  wait "$updater" || { echo "FAILED: Sparkle did not install v$v, see its message above"; exit 1; }
   installed="$(plutil -extract CFBundleVersion raw "$work/installed/Signing Check.app/Contents/Info.plist")"
   [ "$installed" = "$v" ] || { echo "FAILED: version $installed installed instead of $v"; exit 1; }
   codesign --verify --deep --strict "$work/installed/Signing Check.app"

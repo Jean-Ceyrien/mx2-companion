@@ -233,7 +233,17 @@ Checked in software on 2026-12-30, macOS, djay Pro 6.0.3, no controller input: s
 
 Confirmed by the user on the MX2 the same day (Native mode, macOS, djay 6.0.3). A pad armed with SHIFT (Pre-Trigger) stays armed on its hot cue when Magic Cues are switched on: djay's behavior.
 
-Not yet checked: Companion's banks on this version (the same command answered on the Hot Cue Sync mapping with djay 6.0.2, see [phase 0](PHASE0-RESULTATS.md)); Windows.
+From another pad mode, the button now turns Magic Cues on and opens the Hot Cues pads (unit tests).
+
+Not yet checked: Companion's banks on this version (the same command answered on the Hot Cue Sync mapping with djay 6.0.2, see [phase 0](https://github.com/Jean-Ceyrien/mx2-companion/blob/main/design/notes/PHASE0-RESULTATS.md)); Windows.
+
+## Pads overlay (0.9.4)
+
+Checked by the user on 2026-12-31 with an MX2 in Native mode, macOS 27 and djay Pro 6.0.3: pad lights and open bank, Instant FX names and a change made in djay, Magic Cue section names against djay on six tracks, and the Files & Folders permission.
+
+Unit tests only: requests from the overlay to the bridge, releases when the window stops answering, SHIFT for one press and locked, the padlock and the section name rules. Pre-Chorus was seen in djay's section strip but never on a pad.
+
+Not yet checked: Windows, MIDI mode, djay in full screen, and deleting a cue with a longer press.
 
 ## Loop adjust with the jog (0.9.4)
 

@@ -148,7 +148,7 @@ Ce qui a été fait :
 - Tests : `test_djay_pads.py` (mapping, routage, LEDs) et un test webapp ; 151 tests verts.
 
 ### 4. Ensuite
-- **Plan complet vers la compatibilité djay 6 : [PLAN-COMPATIBILITE-DJAY.md](PLAN-COMPATIBILITE-DJAY.md)** (phases 0 à 6, gestes MX2 proposés). Analyse détaillée : [ANALYSE-DJAY6.md](ANALYSE-DJAY6.md).
+- **Plan complet vers la compatibilité djay 6 : [PLAN-COMPATIBILITE-DJAY.md](https://github.com/Jean-Ceyrien/mx2-companion/blob/main/design/notes/PLAN-COMPATIBILITE-DJAY.md)** (phases 0 à 6, gestes MX2 proposés). Analyse détaillée : [ANALYSE-DJAY6.md](https://github.com/Jean-Ceyrien/mx2-companion/blob/main/design/notes/ANALYSE-DJAY6.md).
 - Éditeur de mapping djay 6 : enregistrer un mapping depuis l'éditeur et comparer ses clés aux nôtres. La couche SHIFT native (`modifier`) pourrait simplifier la passerelle.
 - Windows : les étapes 1 et 2 sont validées en VM Parallels (ARM64). Une étape 3 éventuelle serait à contrôler de la même façon, et idéalement sur un PC physique.
 - Mettre à jour `evidence/djay-capabilities.json`, encore basé sur djay 5.6.9.

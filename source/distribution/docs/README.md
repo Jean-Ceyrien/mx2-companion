@@ -65,6 +65,10 @@ With djay playing the pads:
 
 A change is only a preview until you click **Save**. Save asks whether to install the new djay mapping now or later. Until it is installed, Connection, Options and Help say that djay has an older mapping.
 
+## Pads overlay
+
+**Overlay** on the Pads page opens a small window that stays above djay and shows both decks' pads live. You can also play them from it. See [Pads overlay](PAD-OVERLAY.md) for its settings, and for the macOS 27 permission that lets it name your Instant FX.
+
 ## Browse and preview
 
 - Turn **BROWSE** to pick a track, press it to load. **SHIFT + press** goes back in the library.
@@ -86,7 +90,7 @@ With a loop on, press **SHIFT + MOVE**, then turn the jog: forward lengthens the
 | Headphones play only the live mix | Select monitor channels 3–4, turn off automatic selection, set CUE MIX toward CUE, and enable the intended deck's headphone button |
 | SHIFT + a pad does not delete a hot cue | Hold SHIFT and press the pad longer: with djay's **Shift + Hot Cue** setting on, a short press pre-triggers or pre-aligns the cue. See [SHIFT + a Hot Cues pad](CONTROL-GUIDE.md#shift--a-hot-cues-pad) |
 | FX4 stays on after release | Turn off the instant effect's HOLD option in djay |
-| macOS 27: Companion does not find or remove the MX2 mappings installed in djay | macOS refuses access to another app's data without asking. Open **System Settings → Privacy & Security → Files & Folders**, find MX2 Companion (or add it with **+**), click its info button (**i**) and turn on **djay Pro**. If the switch turns itself off after an update, select **djay Pro**, click **−**, then turn it on when it comes back. |
+| macOS 27: the overlay reads Instant FX 1 to 8 instead of your effects, or Companion does not find the MX2 mappings installed in djay | macOS refuses access to another app's data without asking. Open **System Settings → Privacy & Security → Files & Folders**, find MX2 Companion (or add it with **+**), click its info button (**i**) and turn on **djay Pro**. If the switch turns itself off after an update, select **djay Pro**, click **−**, then turn it on when it comes back. |
 | Some knobs jump when first touched | Turn on **Knob and fader pickup** in Options and reinstall the mapping |
 
 USB reconnect and a normal djay restart were tested successfully on the development Mac while the bridge stayed open. Recheck these behaviors on your own machine before a session. See [Validation and limitations](VALIDATION.md) for the exact scope.

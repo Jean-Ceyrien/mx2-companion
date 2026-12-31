@@ -2,7 +2,7 @@
 
 ### Use your **Native Instruments Traktor MX2** with **djay Pro** on **Mac or Windows**. Every control, both touch-sensitive jogs, the four pad banks and all the RGB lights, with a guided app instead of a bare mapping file.
 
-> **New in 0.9.4: more of djay under your hands.** Resize a loop with the jog, turn on djay 6's Magic Cues with SHIFT + HOTCUES, move through a preview with SHIFT + BROWSE, and give any mode button a new **Effects** pad mode with Echo Out, Brake, Backspin and stem rolls. [What changed](source/distribution/release-notes/0.9.4.md).
+> **New in 0.9.4: your pads, above djay.** The new [pads overlay](#pads-overlay) shows both decks' pads live, with their colors and what each one does. Also resize a loop with the jog, turn on djay 6's Magic Cues with SHIFT + HOTCUES, move through a preview with SHIFT + BROWSE, and give any mode button a new **Effects** pad mode with Echo Out, Brake, Backspin and stem rolls. [What changed](source/distribution/release-notes/0.9.4.md).
 >
 > **Updating from 0.9.3?** Reinstall the djay mapping, and note that [three library gestures moved](#gestures-that-changed-in-094).
 
@@ -67,7 +67,7 @@ The previews installed a separate **MX2 Companion Preview** app on macOS, with i
 | **Connection** | Start and stop the bridge, see the MX2's mode and the bridge status, install or remove the djay mappings. |
 | **Light show** | Choose a pattern on a board laid out like the pads, preview it live, and set it to play when the MX2 is idle. With **Interactive**, the jogs paint trails, LOOP SIZE sets colors and brightness, and BROWSE changes the jog colors. |
 | **LED colors** | Pick a color and behavior for every button on the controller photo, mirror decks, save presets, or choose the Classic, Colorful or Traktor scheme. |
-| **Pads** | Choose who plays the pads. **Companion** plays four fixed banks, in MIDI and Native mode. **djay** plays its own eight pad modes in its own colors, and its pad screen follows the MX2 (Native mode). The **Traktor layout** makes Stems and Bounce Loop work as in Traktor, and the pad editor changes what each pad and mode button does, including the **Effects** mode. Changes are previewed until you click **Save**, which offers to install the new djay mapping now or later. |
+| **Pads** | Open the [pads overlay](#pads-overlay) and choose who plays the pads. **Companion** plays four fixed banks, in MIDI and Native mode. **djay** plays its own eight pad modes in its own colors, and its pad screen follows the MX2 (Native mode). The **Traktor layout** makes Stems and Bounce Loop work as in Traktor, and the pad editor changes what each pad and mode button does, including the **Effects** mode. Changes are previewed until you click **Save**, which offers to install the new djay mapping now or later. |
 | **Controls** | An interactive MX2 photo with every assignment, updated for your options. Press Command-K (Mac) or Ctrl-K (Windows). |
 | **Pad Memory** | A memory game played on the MX2 pads, with modes, difficulty levels and a local scoreboard. |
 | **Options** | Change how the controls behave: pickup, Stems layout, Neural Mix EQ, SHIFT dry/wet, Club library buttons, BROWSE direction, preview jump, lights, theme, updates and **Run in background**. |
@@ -76,6 +76,20 @@ The previews installed a separate **MX2 Companion Preview** app on macOS, with i
 | Light show | LED colors |
 | --- | --- |
 | ![Light show page with the Rainbow sweep pattern](docs/assets/light-show-0.9.4.webp) | ![LED colors page with the Cyberpunk theme](docs/assets/led-colors-0.9.4.webp) |
+
+### Pads overlay
+
+![Pads overlay: both decks' pads with their colors, bank and actions](docs/assets/overlay-0.9.4.webp)
+
+A small window that stays above djay and shows both decks' pads as they are on the MX2. Open it with **Overlay** on the Pads page or from the Companion icon. It needs no new djay mapping.
+
+- **See:** each pad's color and light, blinking included, the open bank, what each pad does, an active loop and the end of the track.
+- **Play:** click a pad, a mode button or SHIFT. Shift-click a pad for its SHIFT action.
+- **Know your effects:** on Mac, Instant FX pads carry the name of the effect chosen in djay. On macOS 27, [allow it once](#if-something-doesnt-respond).
+- **Know your cues:** in Native mode, Magic Cues read Intro, Verse, Chorus, Drop and so on. djay sends only a color, so a cue can read **Groove / Instr.** when two sections share it.
+- **Adjust:** size, opacity, one deck or both, pads only, and a padlock that fixes its place.
+
+The [overlay guide](source/distribution/docs/PAD-OVERLAY.md) explains every setting. It has not been checked on Windows, in MIDI mode or beside djay in full screen.
 
 **Run in background** (Options) keeps the connection running when you close the window. The Companion icon in the macOS menu bar or the Windows notification area reopens the window or stops the connection; on Windows it may be under the hidden-icons arrow.
 
@@ -234,7 +248,7 @@ The light and color options need Native mode. [Compare the djay and MX2 color sw
 | Headphones play only the live mix | Select channels 3–4 for headphones, turn off automatic deck selection, set CUE MIX toward CUE and press the deck's headphone button. |
 | SHIFT + a pad doesn't delete a hot cue | Hold SHIFT and press the pad longer. With djay's **Shift + Hot Cue** setting on (Settings → MIDI Devices → Phrase Triggers), a short press pre-triggers or pre-aligns the cue instead ([djay's manual](https://help.algoriddim.com/user-manual/djay-pro-windows/settings/midi-devices)). |
 | FX4 stays on after release | Turn off the instant effect's HOLD option in djay. |
-| macOS 27: Companion doesn't find or remove the MX2 mappings installed in djay | macOS 27 refuses access to another app's data [without asking](https://developer.apple.com/documentation/macos-release-notes/macos-27-release-notes). Open **System Settings → Privacy & Security → Files & Folders**, find MX2 Companion (or add it with **+**), click its info button (**i**) and turn on **djay Pro**. If the switch turns itself off after an update, select **djay Pro**, click **−**, then turn it on when it comes back. |
+| macOS 27: the overlay reads Instant FX 1 to 8 instead of your effects, or Companion doesn't find the MX2 mappings installed in djay | macOS 27 refuses access to another app's data [without asking](https://developer.apple.com/documentation/macos-release-notes/macos-27-release-notes). Open **System Settings → Privacy & Security → Files & Folders**, find MX2 Companion (or add it with **+**), click its info button (**i**) and turn on **djay Pro**. If the switch turns itself off after an update, select **djay Pro**, click **−**, then turn it on when it comes back. |
 | Windows: Companion says the MIDI port cannot be created | Another app may already provide a port named MX2 for djay (loopMIDI, LoopBe): remove it. If you unplugged the MX2 while the connection ran, restart Windows. |
 
 The [user guide](source/distribution/docs/README.md) covers setup, audio routing and troubleshooting in more detail.
@@ -246,6 +260,7 @@ The [user guide](source/distribution/docs/README.md) covers setup, audio routing
 | Unplugging the MX2 while the connection runs on Windows can stop the Windows MIDI service until Windows restarts. | Stop the connection before unplugging the MX2. |
 | The INSTANT / MANUAL tabs use an internal djay setting read in djay 6.0.3, on Mac only. | A djay update may stop it; the effects themselves keep working. |
 | Preview jump by song part does nothing if djay has no parts for the track. | Move the **Preview jump** slider to seconds. |
+| The overlay names Magic Cues from djay's colors, and some sections share one. | **Groove / Instr.** and **Buildup / Pre** mean it could be either. Hot Cues you set yourself show their number. |
 | Pickup on MAIN and the crossfader depends on djay reporting their position; this is not yet confirmed. | Leave Crossfader pickup off if the crossfader waits too long. |
 | PATTERN plays djay's sampler, not Traktor's step sequencer. FX4's amount knob is a filter. | This is how the mapping adapts those controls to djay. |
 | The MX2 approximates some djay cue colors with its hardware palette. | See the [color table](source/distribution/docs/HOT-CUE-COLORS.md). |
@@ -253,7 +268,7 @@ The [user guide](source/distribution/docs/README.md) covers setup, audio routing
 
 ### Validation limits
 
-- **Mac:** the integration has been tested with an MX2 on an Apple silicon Mac with djay Pro 5.6.9, 6.0.1 and 6.0.3. The Effects pad mode, mixer FX4 driving all three effects, preview jumps by song part and the INSTANT / MANUAL tabs have only been tested in software. Some secondary SHIFT gestures are implemented but have not each been checked.
+- **Mac:** the integration has been tested with an MX2 on an Apple silicon Mac with djay Pro 5.6.9, 6.0.1 and 6.0.3. The pads overlay was checked there in Native mode, but not beside djay in full screen. The Effects pad mode, mixer FX4 driving all three effects, preview jumps by song part and the INSTANT / MANUAL tabs have only been tested in software. Some secondary SHIFT gestures are implemented but have not each been checked.
 - **Windows:** 0.9.1 was checked with an MX2 on Windows 11 25H2 (ARM64) in Parallels Desktop with djay Pro for Windows: installation, controls on both decks, RGB feedback and the notification-area icon. It has not yet been tried on a physical PC or an x64 processor, and the MX2's Windows audio driver has not been checked. The 0.9.3 Windows build was checked without a controller in the same virtual machine. The 0.9.4 additions have not been checked on Windows.
 
 [Validation and limitations](source/distribution/docs/VALIDATION.md) records what was checked, when and how.

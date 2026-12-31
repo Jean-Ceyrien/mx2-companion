@@ -18,7 +18,17 @@ import sparkle_build
 
 ROOT = Path(__file__).resolve().parent.parent
 NAME = 'MX2 Companion Preview'
-VERSION = '0.9.3'
+VERSION = '0.9.4'
+
+
+PREVIEW_IDENTITY = 'MX2 Companion Preview Signing'  # Optional, in the builder's keychain: macOS then sees every preview as the same app.
+
+
+def preview_identity(version):
+    if not version.endswith('-preview'):
+        return None
+    found = subprocess.run(['/usr/bin/security', 'find-identity', '-p', 'codesigning'], capture_output=True, text=True).stdout
+    return PREVIEW_IDENTITY if f'"{PREVIEW_IDENTITY}"' in found else None
 
 
 def run(args):
@@ -168,6 +178,9 @@ def main():
         if sparkle:
             sparkle_build.embed(product, options.sparkle_archive, sparkle)
             run(['/usr/bin/codesign', '--force', '--sign', '-', product])
+        identity = preview_identity(version)
+        if identity:
+            run(['/usr/bin/codesign', '--force', '--deep', '--preserve-metadata=identifier,entitlements', '--sign', identity, product])
         run(['/usr/bin/codesign', '--verify', '--deep', '--strict', product])
     if destination.exists():
         shutil.rmtree(destination)

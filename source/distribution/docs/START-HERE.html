@@ -2,9 +2,9 @@
 
 Use a Native Instruments Traktor MX2 with djay through the companion bridge and its mapping. The bridge handles the controls, touch-sensitive jog wheels, pad banks, and RGB lights. djay handles playback and audio.
 
-The mapping contains **437 action rows**, plus four dedicated meter/end-warning outputs. That count includes SHIFT actions and intentional effect macros; it is not a count of hardware buttons. A mapping file alone cannot provide this integration: keep the bridge running while you use djay.
+The mapping contains **451 action rows**, plus four dedicated meter/end-warning outputs. That count includes SHIFT actions and intentional effect macros; it is not a count of hardware buttons. A mapping file alone cannot provide this integration: keep the bridge running while you use djay.
 
-The native integration has been physically tested with an MX2 on macOS with djay 5.6.9, and on Windows 11 with djay Pro for Windows; see [Validation and limitations](VALIDATION.md). This is a community integration, not an official Native Instruments or Algoriddim product.
+The native integration has been physically tested with an MX2 on macOS with djay 5.6.9 and 6, and on Windows 11 with djay Pro for Windows; see [Validation and limitations](VALIDATION.md). This is a community integration, not an official Native Instruments or Algoriddim product.
 
 ## First setup on Mac
 
@@ -36,7 +36,7 @@ At the MIX end of CUE MIX, the headphones play the main output. In the middle th
 
 Companion for Windows needs **Windows 11 25H2 or later** (64-bit). It creates the **MX2 for djay** MIDI port itself with the Windows MIDI loopback, so loopMIDI and other virtual MIDI drivers are not needed.
 
-1. Run **MX2-Companion-0.9.3-Windows-amd64-Setup.exe**. It installs Companion for your user account, without administrator rights. The installer is not code-signed: if SmartScreen appears, choose **More info**, then **Run anyway**.
+1. Run **MX2-Companion-0.9.4-Windows-amd64-Setup.exe**. It installs Companion for your user account, without administrator rights. The installer is not code-signed: if SmartScreen appears, choose **More info**, then **Run anyway**.
 2. Connect the MX2 by USB and put it in Native mode (press both SHIFT buttons together once if Companion asks). Windows always uses Native mode.
 3. Open **MX2 Companion** and click **Start connection**.
 4. Next to **djay mapping**, click **Install** and confirm the import in djay. Then quit and reopen djay while the connection keeps running, and select **MX2 for djay** with **Traktor MX2 - Windows RGB** (or **Windows RGB Hot Cue Sync** with Hot Cue color sync).
@@ -46,9 +46,39 @@ Stop the connection before unplugging the MX2. To update, quit Companion and run
 
 ## Controls and lights
 
-Read the [complete control guide](CONTROL-GUIDE.md). Both sides control their own decks. The four pad modes are HOTCUES, STEMS, PATTERN (djay samples), and FLUX LOOP. Pads use mode colors by default. [Hot Cue Sync](HOT-CUE-SYNC.md) is available in Native mode.
+Read the [complete control guide](CONTROL-GUIDE.md). Both sides control their own decks. The four pad modes are HOTCUES, STEMS, PATTERN (djay samples), and FLUX LOOP. Pads use mode colors by default. [Hot Cue Sync](HOT-CUE-SYNC.md) is available in Native mode. To let djay play the pads with its own pad modes, see [Who plays the pads](#who-plays-the-pads).
 
 For the mixer selector&#x27;s **FX4**, disable the effect&#x27;s **HOLD** option inside djay if you want momentary operation. Hold the channel&#x27;s round FX ON button to apply the instant effect; release it to stop. The channel amount knob remains a filter in this adapted mode.
+
+## Who plays the pads
+
+Open **Pads** to choose who plays the eight pads on each deck.
+
+- **Companion** (default) plays four fixed banks: HOTCUES, STEMS, PATTERN and FLUX LOOP. It works in MIDI and Native mode. The [control guide](CONTROL-GUIDE.md#pad-banks) lists what each pad does.
+- **djay** plays its own eight pad modes, in its own colors. By default the MX2 mode buttons open Hot Cues, Neural Mix, Sampler and Bounce Loop, and with SHIFT Auto Loop, Instant FX, Looper and Slicer. You can give any button a ninth mode, **Effects**: Echo Out, Brake, Backspin, Instant FX stay on, and rolls of the vocals or the drums alone (shorter with SHIFT). djay&#x27;s pad screen follows the MX2. This needs Native mode. On a Mac, djay&#x27;s on-screen FX bar shows INSTANT with the Instant FX pads and goes back to MANUAL when you press a manual FX button.
+
+With djay playing the pads:
+
+- **Traktor layout** makes Stems and Bounce Loop work as on the MX2 in Traktor. Stems pads 1–4 mute Drums, Bass, Other and Vocals. Hold pads 5–8 and turn LOOP MOVE to set that stem&#x27;s volume.
+- Click a pad, or press it on the MX2, to see what it does. The pad editor changes what each pad does in each djay mode, and which mode each MX2 mode button opens, with and without SHIFT. SHIFT + a mode button can also turn djay&#x27;s **Magic Cues** on or off instead of opening a mode; with Companion&#x27;s banks, SHIFT + HOTCUES always does.
+- djay&#x27;s **Shift + Play** and **Pad mode for Stems** settings work with the MX2.
+
+A change is only a preview until you click **Save**. Save asks whether to install the new djay mapping now or later. Until it is installed, Connection, Options and Help say that djay has an older mapping.
+
+## Pads overlay
+
+**Overlay** on the Pads page opens a small window that stays above djay and shows both decks&#x27; pads live. You can also play them from it. See [Pads overlay](PAD-OVERLAY.md) for its settings, and for the macOS 27 permission that lets it name your Instant FX.
+
+## Browse and preview
+
+- Turn **BROWSE** to pick a track, press it to load. **SHIFT + press** goes back in the library.
+- **Hold FAV and turn BROWSE** to move through library sources. A tap on FAV focuses the queue.
+- Start a preview, then turn **SHIFT + BROWSE** to move through it. **Options → Controls → Preview jump** sets each click: 20 to 200 seconds, or by song part at the far left. It applies right away.
+- **Invert BROWSE** reverses the scroll direction of the library.
+
+## Resize a loop with the jog
+
+With a loop on, press **SHIFT + MOVE**, then turn the jog: forward lengthens the loop, backward shortens it. TT and JOG both light while the jog does this. Press MOVE again to keep the new length.
 
 ## If something does not work
 
@@ -58,7 +88,9 @@ For the mixer selector&#x27;s **FX4**, disable the effect&#x27;s **HOLD** option
 | A button triggers twice | Disable the raw Traktor MX2 MIDI connection and stop any second bridge |
 | Controls work but lights do not | Check that djay uses the mapping that matches your platform: Native RGB on Mac, Windows RGB on Windows |
 | Headphones play only the live mix | Select monitor channels 3–4, turn off automatic selection, set CUE MIX toward CUE, and enable the intended deck&#x27;s headphone button |
+| SHIFT + a pad does not delete a hot cue | Hold SHIFT and press the pad longer: with djay&#x27;s **Shift + Hot Cue** setting on, a short press pre-triggers or pre-aligns the cue. See [SHIFT + a Hot Cues pad](CONTROL-GUIDE.md#shift--a-hot-cues-pad) |
 | FX4 stays on after release | Turn off the instant effect&#x27;s HOLD option in djay |
+| macOS 27: the overlay reads Instant FX 1 to 8 instead of your effects, or Companion does not find the MX2 mappings installed in djay | macOS refuses access to another app&#x27;s data without asking. Open **System Settings → Privacy &amp; Security → Files &amp; Folders**, find MX2 Companion (or add it with **+**), click its info button (**i**) and turn on **djay Pro**. If the switch turns itself off after an update, select **djay Pro**, click **−**, then turn it on when it comes back. |
 | Some knobs jump when first touched | Turn on **Knob and fader pickup** in Options and reinstall the mapping |
 
 USB reconnect and a normal djay restart were tested successfully on the development Mac while the bridge stayed open. Recheck these behaviors on your own machine before a session. See [Validation and limitations](VALIDATION.md) for the exact scope.
@@ -71,11 +103,11 @@ Share the release archive with its companion app, mappings, and these guides tog
 
 Build the Windows package inside Windows, not in a shared Mac folder. Install Python 3.12 (64-bit) with Tcl/Tk and the Python launcher, and the .NET 10 SDK, then run `distribution/BUILD-WINDOWS.ps1` from PowerShell. The installer is written to `release`.
 
-## Live device status and the interactive cheat sheet
+## Live device status and the Controls page
 
 The guided desktop interface starts a passive monitor when the app opens and keeps it active even if the bridge is stopped. USB presence and actual incoming reports determine the status. Native/MIDI mode is confirmed only from positive live input; if evidence becomes stale, move a control to confirm the current mode. No firmware command changes modes. Press both physical SHIFT buttons together once when instructed.
 
-Choose Cheat sheet from the navigation or press Command-K (Mac) / Ctrl-K (Windows). Click a controller hotspot, choose a pad bank, or enable the SHIFT layer. The offline sheet also lives in the release folder under Cheat sheet/cheatsheet.html and can be opened separately at any time.
+Choose **Controls** in the sidebar or press Command-K (Mac) / Ctrl-K (Windows). Click a control on the photo, search for it, or switch to the SHIFT layer. An offline sheet also lives in the release folder under Cheat sheet/cheatsheet.html and can be opened separately at any time.
 
 Companion supports djay Pro only. The **Stop &amp; quit** action shows progress while stopping its bridge, then closes Companion. It does not close djay Pro.
 
@@ -83,15 +115,15 @@ Windows uses Microsoft Edge WebView2 Runtime for the new interface. Windows 11 i
 
 ## The Companion window
 
-The sidebar opens each page. **Connection** shows the controller, its mode and the bridge, and installs or removes the djay mappings. **Options** changes how the controls and lights behave. **Light show** picks and previews the idle patterns, **LED colors** edits each button&#x27;s color, **Controls** is the interactive MX2 photo, **Bonus** holds Pad Memory, a game played on the pads, and **Help** covers setup and common problems. If the supplied mapping is already installed, **Install** does not create another copy. Select MX2 for djay inside djay and close its MIDI editor after setup.
+The sidebar opens each page. **Connection** shows the controller, its mode and the bridge, and installs or removes the djay mappings. **Options** changes how the controls and lights behave. **Light show** picks and previews the idle patterns, **LED colors** edits each button&#x27;s color, **Pads** chooses who plays the pads, **Controls** is the interactive MX2 photo, **Pad Memory** is a game played on the pads, and **Help** covers setup and common problems. If the supplied mapping is already installed, **Install** does not create another copy. Select MX2 for djay inside djay and close its MIDI editor after setup.
 
 If the crossfader follows a jog, quit and reopen djay while Companion keeps the connection running. This happens when the MX2 for djay port appears while djay is already open, for example after starting the connection, reinstalling Companion or importing a mapping: djay then applies jog moves to its crossfader even though Companion sends no crossfader messages. Companion warns you when you start the connection with djay open. If it persists, check MIDI &gt; Options &gt; Crossfader Cutting Mode and turn off the direct Traktor MX2 MIDI connection.
 
 ## Companion updates
 
-With **Automatic updates** on (Options, on by default), Companion looks for the latest stable GitHub release once, when it opens. It does not check again while it stays open. Turn it off to check only with **Check for updates** in Options. The update window shows the installed version, the new version and the release notes. During a live connection, the update waits in the sidebar instead of opening the window.
+With **Automatic updates** on (Options, on by default), Companion looks for the latest stable GitHub release once, when it opens. It does not check again while it stays open. Turn it off to check only with **Check for updates** in Options. The update window shows the installed version, the new version and the major changes. During a live connection, the update waits in the sidebar instead of opening the window.
 
-On a Mac build with the signed update feed, **Install update** opens the macOS update window. Choose **Install and Relaunch** when the bridge is stopped. With **Automatic updates** on, the launch check also downloads the update in the background and installs it when you quit Companion. **Later** closes the update window and **View on GitHub** opens the official release page. Builds without the native updater check GitHub the same way and install from the release page.
+On a Mac build with the signed update feed, **Install update** opens the macOS update window. Choose **Install and Relaunch** when the bridge is stopped. With **Automatic updates** on, the launch check also downloads the update in the background and installs it when you quit Companion. **Later** closes the update window and **Details** opens every release note on the release page. The Mac updater starts with 0.9.3: install that version once from the DMG. On Windows, quit Companion and run the new installer from the release page.
 
 
 ## Native LED preview
@@ -105,7 +137,7 @@ The RGB editor by cslacks is the **LED colors** page. It shows every LED lit on 
 
 Choose Native with the supplied Native RGB mapping or MIDI with the original Visual Complete mapping in Companion. Left controls operate deck A; right controls operate deck B. SHIFT means **hold only the SHIFT button on that side**. Do not press both SHIFT buttons together during a session: that switches the hardware between native and MIDI mode.
 
-These tables describe the default assignments. Companion options can change the controls listed below. They do not imply that every secondary combination has been physically tested. Companion mappings have 437 action rows. The standalone Classic MIDI package has 293. See [Validation](VALIDATION.md) distinguishes tested behavior from remaining checks.
+These tables describe the default assignments. Companion options can change the controls listed below. They do not imply that every secondary combination has been physically tested. Companion mappings have 451 action rows. The standalone Classic MIDI package has 293. [Validation](VALIDATION.md) separates tested behavior from remaining checks.
 
 ## Playback, jogs, and library
 
@@ -121,9 +153,9 @@ These tables describe the default assignments. Companion options can change the 
 | TT / JOG mode buttons | Select touch-scratch mode / jog mode | Same |
 | Jog wheel | In TT mode, touch to scratch/hold; release resumes normal playback. Rotation without scratch touch moves/nudges the deck | Seek through the track |
 | TEMPO fader | Change tempo | Same |
-| BROWSE rotation | Select tracks | Select library sources |
-| BROWSE press | Load selected track onto this deck | Load without instant double |
-| Favorite/library queue button | Focus queue | Focus sources |
+| BROWSE rotation | Select tracks | Move through the track being previewed |
+| BROWSE press | Load selected track onto this deck | Go back in the library |
+| Favorite/library queue button | Tap: focus queue. Hold and turn BROWSE: select library sources | Focus sources |
 | Preparation/add-to-list button | Mark selected songs | Unmark selected songs |
 | Preview button | Toggle preview | Same |
 | View button | Show/hide library | Same |
@@ -137,11 +169,13 @@ Rotation and pressing are separate actions. The **left encoder** is MOVE; the **
 | Turn left encoder | Beatjump forward/backward |
 | SHIFT + turn left encoder | Move an active loop earlier/later, preserving its duration |
 | Press left encoder | Loop in/out action |
-| SHIFT + press left encoder | Same loop in/out action |
+| SHIFT + press left encoder | With a loop on: loop adjust with the jog, on/off. Otherwise same loop in/out action |
 | Turn right encoder | Change autoloop duration |
 | SHIFT + turn right encoder | Change the beatjump distance used by the left encoder |
 | Press right encoder | Activate/deactivate autoloop |
 | SHIFT + press right encoder | Same autoloop toggle |
+
+**Loop adjust with the jog:** with a loop on, SHIFT + press MOVE, then turn the jog. The end of the loop follows it smoothly, without steps: forward lengthens the loop, backward shortens it, and one turn is 1.8 seconds of music. TT and JOG both light while the jog adjusts the loop, and touching it does not scratch. Press MOVE again to keep the new length; TT, JOG or ending the loop also gives the jog back.
 
 ## Four FX buttons and knobs at the top of each deck
 
@@ -160,16 +194,41 @@ Button 1 inverts each slot&#x27;s existing state. If some slots start on and oth
 
 Pads are numbered across the top row **1–4**, then across the bottom row **5–8**. Each deck has its own bank selection. Press HOTCUES, STEMS, PATTERN, or FLUX LOOP to choose a bank.
 
+**SHIFT + HOTCUES** turns djay 6&#x27;s Magic Cue Points on or off on that deck. From another bank, it turns them on and opens the Hot Cues pads that show them. While you hold SHIFT, the HOTCUES light shows whether Magic Cues are on.
+
+The table shows the banks Companion plays, the default. If you let djay play the pads on the **Pads** page, the pads follow djay&#x27;s own pad modes instead: see [Who plays the pads](README.md#who-plays-the-pads).
+
 | Bank | Pads 1–4 | Pads 5–8 | With SHIFT |
 |---|---|---|---|
-| HOTCUES | Set/jump to cues 1–4 | Set/jump to cues 5–8 | Delete the corresponding cue |
+| HOTCUES | Set/jump to cues 1–4 | Set/jump to cues 5–8 | Press: pre-trigger or pre-align the cue. Hold longer: delete it (see below) |
 | STEMS | Toggle mute for four separated parts | Toggle solo for the same four parts | Top row toggles solo; bottom row toggles mute |
 | PATTERN | Trigger sampler slots 1–4 for this deck | Trigger sampler slots 5–8 for this deck | Stop the corresponding sample |
 | FLUX LOOP | Held bounce loops: 1/32, 1/16, 1/8, 1/4 beat | Held bounce loops: 1/2, 1, 2, 4 beats | Toggle persistent autoloops of the corresponding duration |
 
 STEMS addresses djay&#x27;s four-track Neural Mix channels in order **4, 3, 2, 1** from left to right. The audible parts depend on djay&#x27;s selected separation layout; use its panel to identify each part. Solo is a toggle: press again to restore the other parts. The normal EQ knobs keep their EQ functions.
 
-PATTERN is an adaptation to djay&#x27;s sampler, not a recreation of Traktor&#x27;s step sequencer. A sampler slot must contain a sound. Playback follows djay&#x27;s sample hold setting. SHIFT + HOTCUE deletes a cue, so use a test track when learning that gesture.
+PATTERN is an adaptation to djay&#x27;s sampler, not a recreation of Traktor&#x27;s step sequencer. A sampler slot must contain a sound. Playback follows djay&#x27;s sample hold setting.
+
+### SHIFT + a Hot Cues pad
+
+djay decides what this gesture does, with Companion&#x27;s pad banks and with djay&#x27;s own pads. With **Shift + Hot Cue** on in djay (Settings → MIDI Devices → Phrase Triggers):
+
+- **SHIFT + a short press** pre-triggers the cue, so djay jumps to it at the end of the current section, or pre-aligns it with the other deck.
+- **SHIFT + a longer press** deletes the cue. Keep holding both until its pad clears, and practice on a test track.
+
+This comes from [djay&#x27;s manual](https://help.algoriddim.com/user-manual/djay-pro-windows/settings/midi-devices), which does not say what a longer press does to a Magic Cue, or what the gesture does with the setting off.
+
+### Effects, a ninth mode with djay&#x27;s pads
+
+When djay plays the pads, you can give any mode button the **Effects** mode on the Pads page.
+
+| Pads | Normal | With SHIFT |
+|---|---|---|
+| 1–4 | Echo Out, Brake, Backspin, Instant FX stay on | Same |
+| 5–6, held | Vocals roll: 1/2, 1/4 beat | 1/8, 1/16 beat |
+| 7–8, held | Drums roll: 1/2, 1/4 beat | 1/8, 1/16 beat |
+
+SHIFT + a mode button can also turn djay&#x27;s Magic Cues on or off instead of opening a mode.
 
 ## Mixer and channel FX
 
@@ -193,6 +252,9 @@ The global **FILTER / FX1 / FX2 / FX3 / FX4** selector determines what each chan
 | FX2 | FX2 Wet/Dry | Toggle FX2 |
 | FX3 | FX3 Wet/Dry | Toggle FX3 |
 | FX4 | Filter fallback | Instant FX4, following djay&#x27;s HOLD setting |
+| FX4 with Neural Mix EQ on | FX1–3 Wet/Dry together; with the deck&#x27;s SHIFT, their parameters together | Turn all three effects on, or off when all are on |
+
+**Change effect:** hold a deck&#x27;s SHIFT and press the central FX1, FX2 or FX3 to load that slot&#x27;s next effect on that deck. SHIFT + the channel FX ON button goes back to the previous one. With **Side light shortcuts** on, SHIFT + the central buttons control the lights instead. With pickup on, each effect waits for the knob to meet its own value.
 
 For momentary FX4, turn **HOLD off inside djay**. Hold the round channel FX ON button to apply the effect; release it to stop. A short press then does not latch it. There is no mapped continuous instant-FX4 parameter: the amount knob deliberately retains the filter. The channel assignment buttons are a djay adaptation of Traktor&#x27;s global FX-unit assignments.
 
@@ -225,9 +287,11 @@ MAIN controls the main mix output, not a deck selected for headphone CUE preview
 | Knob and fader pickup | Reinstall and select the current Companion mapping in djay. Gain, mixer EQ, filter, line faders, MAIN, channel effects and stem controls wait until the hardware meets or crosses the djay value. |
 | Crossfader pickup | With knob and fader pickup on, the crossfader waits for djay&#x27;s position too. Off by default. |
 | HIGH, MID, LOW stay on the EQ | Off (default): the three mixer knobs control what djay&#x27;s mixer shows for that deck, the EQ or, when the deck is switched to N, Neural Mix. On: they always control the deck&#x27;s EQ (djay `equalizerEQHigh/Mid/Low`). Reinstall and select the current Companion mapping. |
-| Neural Mix EQ | With Stems layout on, FX knobs 1–4 control the mixer’s stem EQ. Turn Neural Mix EQ off to control the volume sliders in the Neural Mix panel. Selecting mixer FX4 parks Amount. Channel FX ON turns off that deck’s active FX1–3. |
+| Neural Mix EQ | With Stems layout on, FX knobs 1–4 control the mixer’s stem EQ. Turn Neural Mix EQ off to control the volume sliders in the Neural Mix panel. Mixer FX4 then drives FX1–3 together, see the table above. |
 | SHIFT + FX knobs set dry/wet | With same-side SHIFT, knobs 2–4 set the individual FX1–3 wet/dry levels. This also applies with Stems layout enabled. |
-| Club library buttons | BROWSE push switches library sources and tracks. Preview loads the track onto its deck (SHIFT loads without instant double). VIEW toggles preview (SHIFT shows or hides the library). |
+| Club library buttons | BROWSE push switches library sources and tracks (SHIFT goes back). Preview loads the track onto its deck (SHIFT loads without instant double). VIEW toggles preview (SHIFT shows or hides the library). |
+| Invert BROWSE | Reverses the direction BROWSE scrolls the library; moving through the preview is unchanged. Off by default. |
+| Preview jump | What each click of SHIFT + BROWSE does in a preview. Far left: go to the next or previous song part (nothing happens if djay has no parts for the track). Then 20 s to 200 s. djay has no smaller step and no beat step here. 20 s by default. Applies right away. |
 | Idle light show | In Native mode it starts after 10 minutes of inactivity (Start after: 1 minute to 1 hour) or with either deck&#x27;s SHIFT + MIC. The next controller input ends it. |
 | Colorful LEDs and Dimmed LEDs | In Native mode, Colorful LEDs sets fixed pad and button colors. Dimmed LEDs lowers the brightness. |
 | Side-light level meter | In Native mode, the inner side lights show the deck level. The corner lights keep the loop and end-of-track indications. |
@@ -358,6 +422,22 @@ Checked on 2026-12-04 with a physical MX2 connected to Windows 11 25H2 (ARM64) i
 
 Not yet checked: a physical Windows PC, an x64 processor, and the audio routing of the MX2&#x27;s Windows driver.
 
+## Companion 0.9.3
+
+Built by the GitHub Actions Release workflow from one commit, with hash-checked dependencies and a build provenance attestation for every download.
+
+- macOS, with an MX2 and djay 6 on 2026-12-04: djay playing the pads with its own pad modes, and djay&#x27;s Shift + Play and Pad mode for Stems settings, pad LEDs included.
+- Windows 11 25H2 (ARM64) in Parallels Desktop, without a controller, on 2026-12-12: update from the earlier build through the installer, the built-in MIDI port self-test and two port open/close cycles, every page of the app, and the 167 unit tests (Node.js present, so none skipped). The Pads page showed a sideways scroll bar on Windows; fixed before release.
+- macOS update feed: the signed `appcast.xml` matches the published Sparkle archive (EdDSA signature, length and release notes), and the published app reads that feed with the production key.
+
+Not yet checked: the Traktor layout&#x27;s stem volume (hold a Stems pad and turn LOOP MOVE) with a controller, the new pages on a physical Windows PC, and a Mac update installed by Companion itself, which needs the next release.
+
+## Companion 0.9.4
+
+With an MX2 in Native mode, macOS and djay Pro 6.0.3, on 2026-12-30: Magic Cues on SHIFT + mode button with djay&#x27;s pads, loop resizing with the jog, moving through a preview with SHIFT + BROWSE (in seconds), and library sources on FAV held + BROWSE.
+
+Tested in software only: the Effects pad mode, the corrected mixer FX4 + ON, previous effect, Invert BROWSE, back in the library, preview jump by song part, and djay&#x27;s INSTANT / MANUAL tabs. Nothing new in 0.9.4 has been checked on Windows or in MIDI mode. Details are in the 0.9.4 sections below.
+
 ## Recheck a shared release
 
 On a recipient&#x27;s machine, start with paused tracks and a moderate volume. Check PLAY/CUE on A/B, scratch touch/release, headphone preview, and one held loop per deck before a longer session. Check reconnect and restart recovery. Report the app version, operating system, djay version, selected mapping and port names, plus the exact control/gesture and observed result. Share diagnostics only after reviewing them; personal session logs are not part of the distribution archive.
@@ -402,13 +482,13 @@ Hot Cue color sync was confirmed on the MX2 with djay Pro 6.0.1 on macOS and the
 
 On-screen LED colors (2026-12-03): the LED colors page and the light show preview draw each MX2 color number with the RGB of Native Instruments&#x27; own LED palette, read from Traktor Pro 4 (`qml/Screens/Defines/Colors.qml`), and use its names (Dark orange, Light orange, Warm yellow, Violet, Purple). The MX2 uses the same numbers. This matches the earlier hardware notes (2 orange, 3 a lighter, yellower orange, 13 pinker than djay&#x27;s blue-violet). Each color side by side with the hardware has not been checked yet.
 
-## djay &quot;Shift + Play&quot; option (unreleased)
+## djay &quot;Shift + Play&quot; option (released in 0.9.3)
 
 Ported onto `main` (branch `feature/djay-options`) on 2026-12-04. Row counts in these djay sections were measured on the older `feature/sidebar-redesign` base (335 rows). On `main` the same additions take each mapping from 349 to 437 rows (+2 Shift + Play, +86 pad modes and tool selection). The hardware checks below were made with that older branch&#x27;s bridge and mapping.
 
 djay 6.0.1 greys out Settings › MIDI › Shift + Play unless the mapping cites `GlobalReplaceShiftPlayWithSchedulePlayback`, the way Numark Mixtrack Pro (no native class) does. The mappings gained 2 rows (351 each on main). On each deck&#x27;s SHIFT channel, note 29 now has two exclusive rows: `gotoBeginningAndPause` under `== 0` (unchanged behavior, option off) and `playPauseScheduled` under `== 1` (option on: play or pause at the next phrase, Pre-Trigger). The scheduled row has no feedback, so the PLAY LED keeps a single writer. No bridge change: SHIFT + PLAY already reaches channel 2/3, note 29. The builder validator now accepts only djay `Global…` option conditions, and only as mutually exclusive rows with one feedback writer. It also reads the installed `MidiModelMetadata.plist`, because djay 6 dropped `sampler.turntableN.playerN.paused` from its factory mappings while still declaring it. Automated test `test_shift_play_unlocks_djay_phrase_option`. Checked in djay 6.0.1 on macOS on 2026-12-04 in Native mode: with the patched Hot Cue Sync mapping installed, Settings › MIDI devices › Shift + Play is no longer greyed out and can be switched on. Not yet checked on hardware: SHIFT + PLAY starting at the next phrase, and the return to start with the option off.
 
-## djay &quot;Pad mode for Stems&quot; option (unreleased)
+## djay &quot;Pad mode for Stems&quot; option (released in 0.9.3)
 
 djay 6.0.1 greys out Settings › MIDI › Pad mode for Stems unless the mapping cites `GlobalPadModeToReplaceWithNeuralMix` on `padMode*` rows. The bridge now also sends each pad mode press to djay, on the deck channel: HOTCUES note 16, STEMS 17, PATTERN 18, FLUX LOOP 19 (note on then off; the bridge still owns the banks and their LEDs). The mappings gained 76 rows (413 each): `padModeHotCue` (16), `padModeUnmixer` (17), and two exclusive pairs taken from the factory mappings, `padModeSampler` under `!= 13` / `padModeUnmixer` under `== 13` (18) and `padModeBounceLoop` under `!= 8` / `padModeUnmixer` under `== 8` (19). The PATTERN and FLUX LOOP pads (normal and SHIFT) got the same pairs: under `== 13` or `== 8` they send the STEMS bank actions (upper pads mute, lower pads solo). Their LEDs keep the replaced bank&#x27;s feedback (one writer per address), so they don&#x27;t show stem state in that case. Automated test `test_pad_mode_buttons_unlock_djay_stems_pad_option`. Checked in djay 6.0.1 on macOS on 2026-12-04 in Native mode, with the regenerated Hot Cue Sync mapping (413 rows) installed, the worktree bridge running and djay relaunched: Settings › MIDI devices › Pad mode for Stems is no longer greyed out and offers None, Loop Roll (djay&#x27;s name for value 8, our FLUX LOOP) and Sampler (13, our PATTERN). No `padConfiguration` or native class is needed. Controller stem order stays greyed out. Hardware, same day, option on None: the bridge switched the left deck to PATTERN (status `pad_mode` [2, 0], 117 inputs, no unmapped message), but djay&#x27;s on-screen pads kept showing hot cues: djay&#x27;s screen does not follow the MX2 mode buttons. With the option on Sampler, the PATTERN pads mute or solo the stems depending on the pad pressed (user report, 2026-12-04). With the option on Loop Roll, the FLUX LOOP pads do the same (user report, same day). Not yet checked: the pad LEDs in that case.
 
@@ -418,7 +498,7 @@ djay&#x27;s screen ignored the `padMode*` rows. The bridge now also sends each m
 
 Controller pad tool (▦), 2026-12-04: a hardware-layered `padConfiguration` modelled on the factory DDJ-FLX4 (4 pages, one per MX2 pad mode) loaded in djay 6.0.1 but did not show the controller pad tab; djay seems to need a native controller class for it. The trial was removed from the builder.
 
-## djay options on `main` build (unreleased)
+## djay options on `main` build (released in 0.9.3)
 
 Checked on 2026-12-04 with Companion 0.9.2 built from `feature/djay-options` (PR #22, merged), 437-row mappings, MX2 in Native mode:
 - macOS, djay 6.0.1: after Install in Companion and a djay restart, Shift + Play and Pad mode for Stems can be switched on. With Sampler, PATTERN shows djay&#x27;s Stems panel, the four pads mute the four stems and SHIFT + PLAY starts the deck. With Loop Roll, FLUX LOOP does the same on both decks. Bridge: no unmapped message, no error.
@@ -426,7 +506,7 @@ Checked on 2026-12-04 with Companion 0.9.2 built from `feature/djay-options` (PR
 - Pad LEDs in both stems-replacement modes: confirmed correct by the user.
 - Needle Search alignment stays greyed out and is out of scope: the MX2 has no touch strip. Controller stem order also stays greyed out.
 
-## djay pad modes (unreleased, `research/djay-software-pads`)
+## djay pad modes (released in 0.9.3)
 
 Checked on 2026-12-04 on macOS, djay 6.0.1, MX2 in Native mode, both decks, Options › Controls › djay pad modes (497-row mapping, `ReloopBuddy` class):
 - HOTCUE: Hot Cues / SHIFT Auto Loop. STEMS: Neural Mix / SHIFT Instant FX. PATTERN: Sampler / SHIFT Looper. FLUX LOOP: Bounce Loop / SHIFT Slicer. Each deck keeps its own mode; pad colors and mode LEDs follow djay.
@@ -435,7 +515,7 @@ Checked on 2026-12-04 on macOS, djay 6.0.1, MX2 in Native mode, both decks, Opti
 - djay has no controller tab for the sampler or looper, so its screen only follows the other modes.
 - Not yet checked: Windows.
 
-## Pad presets: Companion, Traktor, djay Pro (unreleased, `feature/traktor-preset`)
+## Pad presets: Companion, Traktor, djay Pro (released in 0.9.3)
 
 Pads page › Preset. Companion keeps the bridge&#x27;s pad banks. Traktor and djay Pro both use djay&#x27;s pad modes (505-row mapping); each keeps its own pad edits in `pad-layout.json`. Traktor follows Traktor&#x27;s MX2 pad mapping (`MX2Deck.qml`, `MX2Stems.qml`):
 
@@ -444,9 +524,57 @@ Pads page › Preset. Companion keeps the bridge&#x27;s pad banks. Traktor and d
 - HOTCUE and PATTERN as in djay Pro. Traktor&#x27;s 16-step Pattern Player has no djay equivalent: PATTERN opens the sampler.
 
 Not yet checked with the MX2.
-</pre></details><details><summary>Optional Hot Cue color sync</summary><pre># Hot Cue color sync in MX2 Companion 0.8.1
 
-This macOS Apple silicon build includes optional Hot Cue color sync for djay Pro in Native mode. It is off by default. Hot Cue color sync was confirmed on the MX2 with djay Pro 6.0.1 and the Companion 0.8.1 test build.
+## Magic Cues on SHIFT + HOTCUES (0.9.4)
+
+Deck note 60 (`toggleMagicCuePoints`) turns djay 6&#x27;s Magic Cue Points on or off and reports their state. Companion&#x27;s banks: always SHIFT + HOTCUES. djay&#x27;s pad modes: a choice for any SHIFT + mode button on the Pads page, off by default (SHIFT + HOTCUES keeps Auto Loop).
+
+Checked in software on 2026-12-30, macOS, djay Pro 6.0.3, no controller input: simulated MX2 presses went through the bridge&#x27;s router into djay, with the installed djay Pads mapping plus the two new rows. On both decks the pads switched between Intro/Buildup/Drop and empty, the pads kept their mode, and the HOTCUES light state followed djay. Pad 3 jumped to the first Drop.
+
+Confirmed by the user on the MX2 the same day (Native mode, macOS, djay 6.0.3). A pad armed with SHIFT (Pre-Trigger) stays armed on its hot cue when Magic Cues are switched on: djay&#x27;s behavior.
+
+From another pad mode, the button now turns Magic Cues on and opens the Hot Cues pads (unit tests).
+
+Not yet checked: Companion&#x27;s banks on this version (the same command answered on the Hot Cue Sync mapping with djay 6.0.2, see [phase 0](https://github.com/Jean-Ceyrien/mx2-companion/blob/main/design/notes/PHASE0-RESULTATS.md)); Windows.
+
+## Pads overlay (0.9.4)
+
+Checked by the user on 2026-12-31 with an MX2 in Native mode, macOS 27 and djay Pro 6.0.3: pad lights and open bank, Instant FX names and a change made in djay, Magic Cue section names against djay on six tracks, and the Files &amp; Folders permission.
+
+Unit tests only: requests from the overlay to the bridge, releases when the window stops answering, SHIFT for one press and locked, the padlock and the section name rules. Pre-Chorus was seen in djay&#x27;s section strip but never on a pad.
+
+Not yet checked: Windows, MIDI mode, djay in full screen, and deleting a cue with a longer press.
+
+## Loop adjust with the jog (0.9.4)
+
+With a loop on, SHIFT + MOVE push sends the deck&#x27;s jog to deck CC 21 (`loopOutPointMoveRotary`) until MOVE is pushed again, TT or JOG is pressed, or djay reports that the loop ended (note 32). Without a loop, SHIFT + MOVE push stays loop in/out.
+
+Checked in software on 2026-12-30, macOS, djay Pro 6.0.3, simulated MX2 presses through the bridge&#x27;s router:
+
+- djay moves the loop end by 10 ms x `rotarySensitivity` per tick, the same for one large step or many small ones. At 0.1875, a turn of 960 ticks took an 8-beat loop at 138 BPM to 12.1 beats; a turn and a half back, to about 6.
+- Turning far past zero stops at a very short loop; turning forward lengthens it again at once.
+- While playing, the shortened loop kept looping. Both decks, the three ways out, and TT + JOG lights as sent by the bridge.
+
+Confirmed by the user on the MX2 the same day, jog speed included (Native mode, macOS, djay 6.0.3).
+
+Not yet checked: MIDI mode, where the number of jog ticks per turn is not measured; Windows.
+
+## Mixer FX4, effect stepping and library changes (0.9.4)
+
+- With Neural Mix EQ on, mixer FX4 drives FX1–3 together: Amount sends each Wet/Dry (SHIFT: each parameter) through that effect&#x27;s own pickup; ON turns all three on, or off when all are on (it first brought back only the last ones on: the user&#x27;s log on the MX2 showed FX3 alone toggling, 2026-12-30). Without that option FX4 stays instant FX4 and filter.
+- SHIFT + mixer FX1–3 loads the slot&#x27;s next effect (`fxNSelectNext`), SHIFT + channel FX ON the previous one (`fxNSelectPrev`, 6 new rows).
+- Pickup: a channel Amount function that the knob isn&#x27;t moving locks again, so using SHIFT no longer makes the other one jump.
+- **Invert BROWSE** option. SHIFT + BROWSE push goes back in the library (`libraryBack`) instead of loading without instant double, which stays on SHIFT + preview with Club library buttons.
+- SHIFT + BROWSE turn moves through the previewed track (`skipPreviewRotary`, 2 new rows; none of djay&#x27;s own mappings uses this target). Checked by the user on the MX2 on 2026-12-30: it worked but ran backwards; right is now forward. djay&#x27;s `togglePreview` feedback only echoes the button (127 on press, 0 on release), so it can&#x27;t tell whether a preview is playing: the gesture no longer depends on it.
+- **Preview jump** option (slider). `skipPreviewRotary` moves a fixed 20 s per message, forward or back (read in djay 6.0.3), so the slider sends 1 to 10 of them; djay has no beat step for previews. Its far-left position uses `segmentRotary` (previous/next song part, 2 new rows), which does nothing when djay has no parts for the track. The seconds were used by the user on the MX2 on 2026-12-30; song parts are not yet checked in djay.
+- **Effects**, a ninth pad mode for djay&#x27;s pads (Pads page): Echo Out, Brake, Backspin, Instant FX stay on (`instantFxToggleMode`), vocal and drum rolls. ReloopBuddy has only eight modes, so the bridge plays these pads on notes 16–23 without telling djay (32 new rows, 551 in the djay Pads mappings). Tested in software only.
+- djay&#x27;s on-screen FX bar follows the MX2 (djay&#x27;s pads, Mac): **INSTANT** when a deck enters the Instant FX pad mode or plays one of its pads, **MANUAL** when a manual FX button is pressed (deck FX buttons, mixer FX1–4 and ON). djay has no MIDI command for these tabs; four rows (555 in the Mac djay Pads mapping) set the deck model&#x27;s `tool3.type` to 12 or 13, the values djay&#x27;s own buttons use, read in the 6.0.3 program. Tested in software only; not included for Windows.
+- Library sources moved from SHIFT + BROWSE to FAV held + BROWSE (confirmed by the user on the MX2 on 2026-12-30). A FAV tap still focuses the queue, now on release.
+
+Covered by software tests on 2026-12-30. The other targets are ones djay&#x27;s own mappings use. Not yet checked in djay or with the MX2.
+</pre></details><details><summary>Optional Hot Cue color sync</summary><pre># Hot Cue color sync
+
+Companion can show djay&#x27;s Hot Cue colors on the pads, in Native mode, on Mac and Windows. It is off by default. When djay plays the pads (Pads page), they already use djay&#x27;s colors. Hot Cue color sync was confirmed on the MX2 with djay Pro 6.0.1 and the Companion 0.8.1 test build.
 
 1. Close any other MX2 bridge. Open **MX2 Companion**.
 2. Select **Native**, then turn on **Sync Hot Cue colors with djay** in Options.

@@ -375,10 +375,10 @@ kbd{margin-left:auto;font:600 11px Manrope,sans-serif;color:var(--faint)}
 .option b[data-why]::after{content:attr(data-why);display:inline-block;margin-left:var(--s2);padding:1px 7px;border-radius:99px;background:var(--sunken);color:var(--muted);font-size:11px;font-weight:650;vertical-align:1px}
 @media(max-width:1000px){.options-layout{grid-template-columns:minmax(0,1fr)}.options-rail{position:static}.options-jumps{display:none}}
 /* Pads page (design canvas "Pads page redesign", mockup A). Pad and mode-button colors are the MX2's LED colors. */
-:root{--led-blue:#4c6bff;--led-magenta:#e14fd6;--led-orange:#ff8a3d;--led-cyan:#35d0e0;--led-green:#3fcf8e;--led-purple:#a56bff;--led-yellow:#f2d04b}
+:root{--led-blue:#4c6bff;--led-magenta:#e14fd6;--led-orange:#ff8a3d;--led-cyan:#35d0e0;--led-green:#3fcf8e;--led-purple:#a56bff;--led-yellow:#f2d04b;--led-red:#ff5a5f}
 #page-pads{padding-bottom:0}
 .pads-facts{display:flex;align-items:center;gap:var(--s4);margin-bottom:var(--s2);padding:12px var(--s4);border-radius:10px;background:var(--panel)}
-.pads-swatch{flex:none;display:grid;grid-template-columns:repeat(4,14px);gap:4px}  /* The banks or modes as tiny pads, in their LED colors. */
+.pads-swatch{flex:none;display:grid;grid-template-columns:repeat(5,14px);gap:4px}  /* The banks or modes as tiny pads, in their LED colors. */
 .pads-swatch i{height:14px;border-radius:4px;box-shadow:inset 0 0 0 1px #ffffff26}
 .pads-fact{flex:1;min-width:0;display:grid;gap:2px}
 .pads-fact b,.pads-traktor b{font-size:14px;color:var(--ink)}
@@ -436,6 +436,11 @@ kbd{margin-left:auto;font:600 11px Manrope,sans-serif;color:var(--faint)}
 .option small{display:block;margin-top:2px;max-width:58ch;color:var(--muted);font-size:12px;line-height:1.45}
 .option input{position:absolute;opacity:0;pointer-events:none}
 .option select{flex:none}
+.option-range{flex:none;display:flex;align-items:center;gap:var(--s2)}
+.option-range input{position:static;opacity:1;pointer-events:auto;appearance:none;width:180px;height:18px;border-radius:9px;background:linear-gradient(90deg,var(--accent) 27px,transparent 27px 37px,var(--line-strong) 37px) center/100% 4px no-repeat}
+.option-range input::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border-radius:50%;background:var(--accent);border:3px solid var(--on-accent);box-shadow:0 0 0 1px var(--line-strong)}
+.option-range input:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
+.option-range output{width:48px;text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
 .option-go{flex:none;color:var(--accent-text);font-size:12px;font-weight:700}
 .option-link:hover{background:var(--hover)}
 div.option{cursor:default}
@@ -511,6 +516,24 @@ div.option .secondary{flex:none}
 .mapping-due{display:flex;align-items:center;gap:var(--s3);margin-bottom:var(--s4);padding:12px var(--s4);border-radius:10px;background:var(--panel);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--amber) 45%,transparent)}
 .mapping-due>span:nth-child(2){flex:1;display:grid;gap:2px}
 .mapping-due small{color:var(--muted);font-size:12px}
+/* macOS blocks djay's effect names: the pads that wait for them, and the switch to look for in System Settings. */
+.access-pads{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s2);margin:var(--s4) 0}
+.access-pads i{display:flex;align-items:flex-end;height:58px;padding:8px;border-radius:8px;background:color-mix(in srgb,var(--led-magenta) 14%,var(--bg));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--led-magenta) 60%,transparent);font-style:normal}
+.access-pads b{overflow:hidden;white-space:nowrap;font-size:12px;filter:blur(4px);opacity:.75}
+.dialog>.access-pads+p{margin:0 0 var(--s3)}
+.access-steps{display:grid;gap:1px;margin:0 0 var(--s3);padding:0;border-radius:8px;overflow:hidden;list-style:none}
+.access-steps li{display:flex;align-items:center;gap:var(--s3);padding:10px 12px;background:var(--sunken)}
+.access-steps li>i:first-child{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:12px;background:var(--accent);color:#fff;font-size:12px;font-style:normal;font-weight:600}
+.access-steps span{flex:1;display:grid;gap:2px}
+.access-steps small,.dialog>.access-note{color:var(--muted);font-size:12px}
+.dialog>.access-note{margin:0 0 20px}
+.access-info{flex:none;width:20px;height:20px;margin-right:8px;fill:none;stroke:var(--muted);stroke-width:1.5;stroke-linecap:round}
+.access-steps .switch{animation:access-on 2.4s var(--ease) infinite}
+.access-steps .switch::after{animation:access-knob 2.4s var(--ease) infinite}
+@keyframes access-on{0%,30%{background:var(--line-strong)}45%,100%{background:var(--accent)}}
+@keyframes access-knob{0%,30%{transform:none}45%,100%{transform:translateX(14px)}}
+#access-open[aria-busy="true"]{cursor:progress}
+@media(prefers-reduced-motion:reduce){.access-steps .switch,.access-steps .switch::after{animation:none}.access-steps .switch{background:var(--accent)}.access-steps .switch::after{transform:translateX(14px)}}
 .release-dialog{width:min(560px,100%)}
 .release-dialog h3{margin-bottom:var(--s2);font-size:13px;font-weight:700}
 .update-major{display:grid;gap:6px;margin:0 0 var(--s4);padding:var(--s3) var(--s3) var(--s3) 28px;border-radius:8px;background:var(--sunken);font-size:13px}
@@ -638,7 +661,9 @@ div.option .secondary{flex:none}
 @media(max-width:1320px){.ctl-inspector,.pads-inspector,.leds-inspector{flex-basis:260px}.head-tools .find{width:220px}.ctl-chip{padding:5px 8px}.ctl-chips{gap:4px}}
 .ctl-unpin{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px}
 .ctl-unpin svg{width:14px;height:14px;transition:transform .2s cubic-bezier(.23,1,.32,1)}
-.ctl-unpin[aria-pressed="false"] svg{transform:rotate(45deg)}
+.ctl-unpin[aria-pressed="false"]:not(#pads-overlay) svg{transform:rotate(45deg)}
+.ctl-unpin[aria-busy="true"]{cursor:progress}
+.pads-tools{display:flex;align-items:center;gap:var(--s3)}
 .ctl-unpin[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent-text)}
 
 #show-play svg{width:12px;height:12px;fill:currentColor;stroke:none}

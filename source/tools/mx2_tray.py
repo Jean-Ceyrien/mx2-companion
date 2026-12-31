@@ -1,6 +1,13 @@
 """Native controls for reopening a hidden Companion window or quitting it."""
 import logging
 import sys
+import threading
+
+OVERLAY_LABEL = 'Show or hide the pads overlay'
+
+
+def toggle_overlay(api):
+    threading.Thread(target=api.toggle_overlay, daemon=True).start()  # Off the thread that draws the windows.
 
 
 def install(window, api):
@@ -60,6 +67,9 @@ def mac_tray(window, api, dispatch):
             def showCompanion_(self, sender):
                 window.show()
 
+            def togglePadsOverlay_(self, sender):
+                toggle_overlay(api)
+
             def quitCompanion_(self, sender):
                 api.quit_app()
 
@@ -76,6 +86,7 @@ def mac_tray(window, api, dispatch):
         app_delegate = MX2BackgroundAppDelegate.alloc().init()
         menu = AppKit.NSMenu.alloc().initWithTitle_('MX2 Companion')
         for label, action in (('Open MX2 Companion', 'showCompanion:'),
+                              (OVERLAY_LABEL, 'togglePadsOverlay:'),
                               ('Stop connection and quit', 'quitCompanion:')):
             entry = menu.addItemWithTitle_action_keyEquivalent_(label, action, '')
             entry.setTarget_(delegate)
@@ -117,7 +128,8 @@ def windows_tray(window, api, dispatch):
             form.WindowState = FormWindowState.Normal
         form.Activate()
 
-    menu = TrayMenu('MX2 Companion', [('Open MX2 Companion', show), None,
+    menu = TrayMenu('MX2 Companion', [('Open MX2 Companion', show),
+                                      (OVERLAY_LABEL, lambda: toggle_overlay(api)), None,
                                       ('Stop connection and quit', lambda: api.quit_app())])
 
     def clicked(sender, event):

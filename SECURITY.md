@@ -8,7 +8,7 @@
 | Older Companion versions and test builds | Unsupported |
 | Classic MIDI 0.5.0 | Unsupported legacy package |
 
-Install the latest stable macOS build before checking whether an issue still affects Companion.
+Install the latest stable Mac or Windows build before checking whether an issue still affects Companion.
 
 ## Reporting a vulnerability
 

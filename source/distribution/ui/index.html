@@ -298,7 +298,8 @@
   <section class="page" id="page-pads" aria-labelledby="pads-title" hidden>
    <div class="pagebar pywebview-drag-region"></div>
    <header class="page-head"><div><h1 id="pads-title">Pads</h1><p>Pick who plays the pads. Click a pad to see what it does.</p></div>
-    <div class="segmented" role="radiogroup" aria-label="Who plays the pads"><label><input type="radio" name="pad-preset" value="companion"><span>Companion</span></label><label><input type="radio" name="pad-preset" value="djay"><span>djay</span></label></div>
+    <div class="pads-tools"><button type="button" class="secondary ctl-unpin" id="pads-overlay" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M7.5 8h4.5v3H7.5z"/></svg><span>Overlay</span></button>
+    <div class="segmented" role="radiogroup" aria-label="Who plays the pads"><label><input type="radio" name="pad-preset" value="companion"><span>Companion</span></label><label><input type="radio" name="pad-preset" value="djay"><span>djay</span></label></div></div>
    </header>
    <!-- What the choice gives: its banks or modes in their LED colors, and the one line that matters. -->
    <div class="pads-facts">
@@ -374,9 +375,11 @@
      <label class="option"><span><b>Crossfader pickup</b><small>With knob and fader pickup on, the crossfader also waits for djay’s position.</small></span><input type="checkbox" role="switch" name="crossfader_pickup" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
      <label class="option"><span><b>HIGH, MID, LOW stay on the EQ</b><small>Off: they follow djay’s mixer, so they control Neural Mix when the deck shows N. On: always the EQ.</small></span><input type="checkbox" role="switch" name="mixer_eq" data-option data-on="fixed" data-off="follow"><i class="switch" aria-hidden="true"></i></label>
      <label class="option"><span><b>Stems layout</b><small>FX buttons toggle the Drums, Bass, Melody and Vocals stems; FX knobs control their levels. SHIFT keeps the effects. By cslacks.</small></span><input type="checkbox" role="switch" name="layout" data-option data-on="stems" data-off="standard"><i class="switch" aria-hidden="true"></i></label>
-     <label class="option"><span><b>Neural Mix EQ</b><small>FX knobs adjust the mixer’s stem EQ. Turn this off to control the Neural Mix volume sliders. In EQ mode, mixer FX4 parks Amount and FX ON clears FX1–3.</small></span><input type="checkbox" role="switch" name="stems_eq" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
+     <label class="option"><span><b>Neural Mix EQ</b><small>FX knobs adjust the mixer’s stem EQ. Turn this off to control the Neural Mix volume sliders. In EQ mode, mixer FX4 drives FX1–3 together.</small></span><input type="checkbox" role="switch" name="stems_eq" data-option data-on="on" data-off="off"><i class="switch" aria-hidden="true"></i></label>
      <label class="option"><span><b>SHIFT + FX knobs set dry/wet</b><small>Knobs 2 to 4 with SHIFT set each effect’s dry/wet.</small></span><input type="checkbox" role="switch" name="shift_knobs" data-option data-on="wetdry" data-off="parameters"><i class="switch" aria-hidden="true"></i></label>
-     <label class="option"><span><b>Club library buttons</b><small>Encoder push switches panels, the play-arrow button loads, VIEW previews. By cslacks.</small></span><input type="checkbox" role="switch" name="library_buttons" data-option data-on="swapped" data-off="standard"><i class="switch" aria-hidden="true"></i></label>
+     <label class="option"><span><b>Club library buttons</b><small>Off: as printed on the MX2 (BROWSE push loads, the play-arrow button previews, VIEW shows the library). On: BROWSE push switches panels, the play-arrow button loads, VIEW previews. By cslacks.</small></span><input type="checkbox" role="switch" name="library_buttons" data-option data-on="swapped" data-off="standard"><i class="switch" aria-hidden="true"></i></label>
+     <label class="option"><span><b>Invert BROWSE</b><small>Reverses the direction BROWSE scrolls the library.</small></span><input type="checkbox" role="switch" name="browse_direction" data-option data-on="inverted" data-off="standard"><i class="switch" aria-hidden="true"></i></label>
+     <label class="option"><span><b>Preview jump</b><small>What each click of SHIFT + BROWSE does in a preview. Far left: go to the next or previous song part, when djay knows them. Then: jump in seconds.</small></span><span class="option-range"><input type="range" name="preview_speed" min="-1" max="10" value="1" aria-valuetext="20 s" data-option><output>20 s</output></span></label>
     </section>
     <section class="group" id="opt-app" aria-labelledby="opt-app-title">
      <div class="group-head"><h2 id="opt-app-title">App <small>This Mac</small></h2><button type="button" class="rail-reset group-reset" hidden>Reset App</button></div>
@@ -423,6 +426,8 @@
       <details><summary>Nothing happens in djay</summary><p>Start the connection, select <b>MX2 for djay</b> and the Traktor MX2 mapping in djay, and disable the direct Traktor MX2 MIDI device.</p><p data-only="windows">The <b>MX2 for djay</b> port exists only while the connection runs: start it before opening djay.</p></details>
       <details><summary>The crossfader moves with a jog</summary><p>Quit and reopen djay while the connection runs. djay does this when its MX2 for djay port appears while it is open: after starting the connection, updating Companion or importing a mapping.</p></details>
       <details><summary>FX4 stays on after release</summary><p>Turn off the effect’s HOLD option in djay; hold the channel FX button to apply FX4.</p></details>
+      <details><summary>SHIFT + a pad doesn’t delete my hot cue</summary><p>With djay’s Shift + Hot Cue setting on (Settings → MIDI Devices → Phrase Triggers), a short press pre-triggers or pre-aligns the cue. Hold SHIFT and the pad longer to delete it.</p></details>
+      <details data-only="mac"><summary>The pads overlay does not show my Instant FX names</summary><p>Since macOS 27, macOS blocks Companion from reading djay’s settings and does not ask. Open the overlay once, then go to System Settings → Privacy &amp; Security → Files &amp; Folders, find MX2 Companion and turn on its access to djay Pro. If the names still do not appear, quit and reopen Companion when you are not playing.</p></details>
       <details data-only="mac"><summary>I unplugged the controller</summary><p>Plug it back in; the connection waits. Move the knobs to match djay, or turn on knob and fader pickup in Options.</p></details>
       <details data-only="windows"><summary>I unplugged the controller</summary><p>Stop the connection before unplugging the MX2. Reconnecting it while the connection runs can stop Windows MIDI until Windows restarts; Companion then asks you to restart.</p></details>
       <details data-only="windows"><summary>djay lists two MX2 mappings</summary><p>Install the mapping again from the Connection page: Companion keeps one and moves the others to its Removed mappings folder. Then quit and reopen djay.</p></details>
@@ -450,6 +455,20 @@
    </span>
   </footer>
  </main>
+</div>
+
+<div class="dialog-wrap" id="access-dialog" hidden>
+ <section class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="access-title" aria-describedby="access-text">
+  <h2 id="access-title">macOS hides djay’s effect names</h2>
+  <div class="access-pads" aria-hidden="true"><i><b>Echo Out</b></i><i><b>Landing</b></i><i><b>Hydrant</b></i><i><b>Vinyl Stop</b></i></div>
+  <p id="access-text">Allow MX2 Companion, and the overlay names your Instant FX as djay does.</p>
+  <ol class="access-steps">
+   <li><i>1</i><span><b>MX2 Companion</b><small>Find it in Files &amp; Folders and click its info button.</small></span><svg class="access-info" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 9.2v4.6M10 6.3v.1"/></svg></li>
+   <li><i>2</i><span><b>djay Pro</b><small>Turn it on.</small></span><i class="switch" aria-hidden="true"></i></li>
+  </ol>
+  <p class="access-note">Turns itself off? Select djay Pro, click −, then turn it on again.</p>
+  <div class="dialog-actions"><button class="secondary" data-close type="button">Later</button><button class="primary" id="access-open" type="button">Open System Settings</button></div>
+ </section>
 </div>
 
 <div class="dialog-wrap" id="update-dialog" hidden>
@@ -492,4 +511,4 @@
 
 <div id="quit-overlay" class="dialog-wrap" hidden><section id="quit-dialog" class="dialog" role="dialog" aria-modal="true" aria-labelledby="quit-title" aria-describedby="quit-message"><h2 id="quit-title">Shutting down</h2><p id="quit-message" role="status" aria-live="polite">Preparing to stop…</p><div id="quit-progress" class="quit-progress" role="progressbar" aria-label="Shutdown progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="quit-progress-fill"></span></div><ol class="quit-steps"><li id="quit-step-bridge">djay connection</li><li id="quit-step-monitor">Controller monitor</li><li id="quit-step-final">Application</li></ol></section></div>
 <div id="toast" role="status" hidden></div>
-<script src="select.js"></script><script src="light-show.js"></script><script src="pad-memory.js"></script><script src="app.js"></script><script src="leds.js"></script><script src="control-actions.js"></script><script src="controls.js"></script></body></html>
+<script src="select.js"></script><script src="light-show.js"></script><script src="pad-memory.js"></script><script src="pad-banks.js"></script><script src="app.js"></script><script src="leds.js"></script><script src="control-actions.js"></script><script src="controls.js"></script></body></html>

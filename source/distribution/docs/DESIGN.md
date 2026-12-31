@@ -6,8 +6,8 @@ The base is the website (`docs/`): same fonts, same colours. The app uses these 
 
 - The interface logo is the `#logo` symbol in `distribution/ui/index.html`: a blue `#4548f5` tile (radius 23/100) with three controls and the word MX2 written sideways.
 - Sidebar size: 44 px (30 px in the narrow layout), with an accent shadow at 35 % (`.brand-mark`).
-- Always use this tile. Never a plain blue square, and never the dark "two jogs" icon inside the interface.
-- The dark "two jogs" icon (`app-icon.png`, `app-symbol.svg`) is only the macOS app icon and the website icon.
+- Always use this tile, never a plain blue square.
+- `app-icon.png` is the same tile for the macOS app, the Dock and the website; the dark "two jogs" icon is retired.
 
 ## Type
 

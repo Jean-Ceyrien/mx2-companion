@@ -2,9 +2,9 @@
 
 Use a Native Instruments Traktor MX2 with djay through the companion bridge and its mapping. The bridge handles the controls, touch-sensitive jog wheels, pad banks, and RGB lights. djay handles playback and audio.
 
-The mapping contains **437 action rows**, plus four dedicated meter/end-warning outputs. That count includes SHIFT actions and intentional effect macros; it is not a count of hardware buttons. A mapping file alone cannot provide this integration: keep the bridge running while you use djay.
+The mapping contains **451 action rows**, plus four dedicated meter/end-warning outputs. That count includes SHIFT actions and intentional effect macros; it is not a count of hardware buttons. A mapping file alone cannot provide this integration: keep the bridge running while you use djay.
 
-The native integration has been physically tested with an MX2 on macOS with djay 5.6.9, and on Windows 11 with djay Pro for Windows; see [Validation and limitations](VALIDATION.md). This is a community integration, not an official Native Instruments or Algoriddim product.
+The native integration has been physically tested with an MX2 on macOS with djay 5.6.9 and 6, and on Windows 11 with djay Pro for Windows; see [Validation and limitations](VALIDATION.md). This is a community integration, not an official Native Instruments or Algoriddim product.
 
 ## First setup on Mac
 
@@ -36,7 +36,7 @@ At the MIX end of CUE MIX, the headphones play the main output. In the middle th
 
 Companion for Windows needs **Windows 11 25H2 or later** (64-bit). It creates the **MX2 for djay** MIDI port itself with the Windows MIDI loopback, so loopMIDI and other virtual MIDI drivers are not needed.
 
-1. Run **MX2-Companion-0.9.3-Windows-amd64-Setup.exe**. It installs Companion for your user account, without administrator rights. The installer is not code-signed: if SmartScreen appears, choose **More info**, then **Run anyway**.
+1. Run **MX2-Companion-0.9.4-Windows-amd64-Setup.exe**. It installs Companion for your user account, without administrator rights. The installer is not code-signed: if SmartScreen appears, choose **More info**, then **Run anyway**.
 2. Connect the MX2 by USB and put it in Native mode (press both SHIFT buttons together once if Companion asks). Windows always uses Native mode.
 3. Open **MX2 Companion** and click **Start connection**.
 4. Next to **djay mapping**, click **Install** and confirm the import in djay. Then quit and reopen djay while the connection keeps running, and select **MX2 for djay** with **Traktor MX2 - Windows RGB** (or **Windows RGB Hot Cue Sync** with Hot Cue color sync).
@@ -55,15 +55,30 @@ For the mixer selector's **FX4**, disable the effect's **HOLD** option inside dj
 Open **Pads** to choose who plays the eight pads on each deck.
 
 - **Companion** (default) plays four fixed banks: HOTCUES, STEMS, PATTERN and FLUX LOOP. It works in MIDI and Native mode. The [control guide](CONTROL-GUIDE.md#pad-banks) lists what each pad does.
-- **djay** plays its own eight pad modes, in its own colors. By default the MX2 mode buttons open Hot Cues, Neural Mix, Sampler and Bounce Loop, and with SHIFT Auto Loop, Instant FX, Looper and Slicer. djay's pad screen follows the MX2. This needs Native mode.
+- **djay** plays its own eight pad modes, in its own colors. By default the MX2 mode buttons open Hot Cues, Neural Mix, Sampler and Bounce Loop, and with SHIFT Auto Loop, Instant FX, Looper and Slicer. You can give any button a ninth mode, **Effects**: Echo Out, Brake, Backspin, Instant FX stay on, and rolls of the vocals or the drums alone (shorter with SHIFT). djay's pad screen follows the MX2. This needs Native mode. On a Mac, djay's on-screen FX bar shows INSTANT with the Instant FX pads and goes back to MANUAL when you press a manual FX button.
 
 With djay playing the pads:
 
 - **Traktor layout** makes Stems and Bounce Loop work as on the MX2 in Traktor. Stems pads 1–4 mute Drums, Bass, Other and Vocals. Hold pads 5–8 and turn LOOP MOVE to set that stem's volume.
-- Click a pad, or press it on the MX2, to see what it does. The pad editor changes what each pad does in each djay mode, and which mode each MX2 mode button opens, with and without SHIFT.
+- Click a pad, or press it on the MX2, to see what it does. The pad editor changes what each pad does in each djay mode, and which mode each MX2 mode button opens, with and without SHIFT. SHIFT + a mode button can also turn djay's **Magic Cues** on or off instead of opening a mode; with Companion's banks, SHIFT + HOTCUES always does.
 - djay's **Shift + Play** and **Pad mode for Stems** settings work with the MX2.
 
 A change is only a preview until you click **Save**. Save asks whether to install the new djay mapping now or later. Until it is installed, Connection, Options and Help say that djay has an older mapping.
+
+## Pads overlay
+
+**Overlay** on the Pads page opens a small window that stays above djay and shows both decks' pads live. You can also play them from it. See [Pads overlay](PAD-OVERLAY.md) for its settings, and for the macOS 27 permission that lets it name your Instant FX.
+
+## Browse and preview
+
+- Turn **BROWSE** to pick a track, press it to load. **SHIFT + press** goes back in the library.
+- **Hold FAV and turn BROWSE** to move through library sources. A tap on FAV focuses the queue.
+- Start a preview, then turn **SHIFT + BROWSE** to move through it. **Options → Controls → Preview jump** sets each click: 20 to 200 seconds, or by song part at the far left. It applies right away.
+- **Invert BROWSE** reverses the scroll direction of the library.
+
+## Resize a loop with the jog
+
+With a loop on, press **SHIFT + MOVE**, then turn the jog: forward lengthens the loop, backward shortens it. TT and JOG both light while the jog does this. Press MOVE again to keep the new length.
 
 ## If something does not work
 
@@ -73,7 +88,9 @@ A change is only a preview until you click **Save**. Save asks whether to instal
 | A button triggers twice | Disable the raw Traktor MX2 MIDI connection and stop any second bridge |
 | Controls work but lights do not | Check that djay uses the mapping that matches your platform: Native RGB on Mac, Windows RGB on Windows |
 | Headphones play only the live mix | Select monitor channels 3–4, turn off automatic selection, set CUE MIX toward CUE, and enable the intended deck's headphone button |
+| SHIFT + a pad does not delete a hot cue | Hold SHIFT and press the pad longer: with djay's **Shift + Hot Cue** setting on, a short press pre-triggers or pre-aligns the cue. See [SHIFT + a Hot Cues pad](CONTROL-GUIDE.md#shift--a-hot-cues-pad) |
 | FX4 stays on after release | Turn off the instant effect's HOLD option in djay |
+| macOS 27: the overlay reads Instant FX 1 to 8 instead of your effects, or Companion does not find the MX2 mappings installed in djay | macOS refuses access to another app's data without asking. Open **System Settings → Privacy & Security → Files & Folders**, find MX2 Companion (or add it with **+**), click its info button (**i**) and turn on **djay Pro**. If the switch turns itself off after an update, select **djay Pro**, click **−**, then turn it on when it comes back. |
 | Some knobs jump when first touched | Turn on **Knob and fader pickup** in Options and reinstall the mapping |
 
 USB reconnect and a normal djay restart were tested successfully on the development Mac while the bridge stayed open. Recheck these behaviors on your own machine before a session. See [Validation and limitations](VALIDATION.md) for the exact scope.
@@ -86,11 +103,11 @@ Share the release archive with its companion app, mappings, and these guides tog
 
 Build the Windows package inside Windows, not in a shared Mac folder. Install Python 3.12 (64-bit) with Tcl/Tk and the Python launcher, and the .NET 10 SDK, then run `distribution/BUILD-WINDOWS.ps1` from PowerShell. The installer is written to `release`.
 
-## Live device status and the interactive cheat sheet
+## Live device status and the Controls page
 
 The guided desktop interface starts a passive monitor when the app opens and keeps it active even if the bridge is stopped. USB presence and actual incoming reports determine the status. Native/MIDI mode is confirmed only from positive live input; if evidence becomes stale, move a control to confirm the current mode. No firmware command changes modes. Press both physical SHIFT buttons together once when instructed.
 
-Choose Cheat sheet from the navigation or press Command-K (Mac) / Ctrl-K (Windows). Click a controller hotspot, choose a pad bank, or enable the SHIFT layer. The offline sheet also lives in the release folder under Cheat sheet/cheatsheet.html and can be opened separately at any time.
+Choose **Controls** in the sidebar or press Command-K (Mac) / Ctrl-K (Windows). Click a control on the photo, search for it, or switch to the SHIFT layer. An offline sheet also lives in the release folder under Cheat sheet/cheatsheet.html and can be opened separately at any time.
 
 Companion supports djay Pro only. The **Stop & quit** action shows progress while stopping its bridge, then closes Companion. It does not close djay Pro.
 

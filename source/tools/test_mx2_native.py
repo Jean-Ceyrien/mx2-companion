@@ -563,7 +563,7 @@ class StemsLayoutTests(unittest.TestCase):
     def test_pad_mode_echo_reaches_djay_on_both_decks_with_or_without_shift(self):
         for deck in (0, 1):
             for shift in (False, True):
-                for number in (16, 17, 18, 19):
+                for number in (17, 18, 19) if shift else (16, 17, 18, 19):  # SHIFT + HOTCUES is Magic Cues.
                     router = Router(json.loads((ROOT / 'evidence/midi-profile.json').read_text()))
                     if shift:
                         router.input(0x90 | deck, [12, 127])
@@ -623,8 +623,12 @@ class StemsLayoutTests(unittest.TestCase):
             router.input(0x80, [physical, 0])
         router.apply_options(dict(options, library_buttons='standard'))
         self.assertEqual(router.input(0x91, [30, 127])[0], ('virtual', [0x91, 30, 127]))
+        router.input(0x81, [30, 0])
+        router.input(0x91, [12, 127])  # SHIFT + push goes back, with either button layout.
+        self.assertEqual(router.input(0x91, [30, 127])[0], ('virtual', [0x93, 52, 127]))
         import build_djay_mapping
         rows = {(r['midiMessageType'], r['midiChannel'], r['midiData']): r['keyPath'] for r in build_djay_mapping.build()['controls']}
+        self.assertEqual(rows[(1, 3, 52)], 'musicLibrary.libraryBack')
         self.assertEqual([rows[(1, 0, n)] for n in (52, 53, 54)],
                          ['musicLibrary.toggleLibrarySource', 'musicLibrary.load1', 'musicLibrary.togglePreview'])
         self.assertEqual(rows[(1, 3, 54)], 'musicLibrary.toggleLibraryVisible')

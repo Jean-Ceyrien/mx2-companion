@@ -2,7 +2,7 @@
 
 Choose Native with the supplied Native RGB mapping or MIDI with the original Visual Complete mapping in Companion. Left controls operate deck A; right controls operate deck B. SHIFT means **hold only the SHIFT button on that side**. Do not press both SHIFT buttons together during a session: that switches the hardware between native and MIDI mode.
 
-These tables describe the default assignments. Companion options can change the controls listed below. They do not imply that every secondary combination has been physically tested. Companion mappings have 437 action rows. The standalone Classic MIDI package has 293. See [Validation](VALIDATION.md) distinguishes tested behavior from remaining checks.
+These tables describe the default assignments. Companion options can change the controls listed below. They do not imply that every secondary combination has been physically tested. Companion mappings have 451 action rows. The standalone Classic MIDI package has 293. [Validation](VALIDATION.md) separates tested behavior from remaining checks.
 
 ## Playback, jogs, and library
 
@@ -18,9 +18,9 @@ These tables describe the default assignments. Companion options can change the 
 | TT / JOG mode buttons | Select touch-scratch mode / jog mode | Same |
 | Jog wheel | In TT mode, touch to scratch/hold; release resumes normal playback. Rotation without scratch touch moves/nudges the deck | Seek through the track |
 | TEMPO fader | Change tempo | Same |
-| BROWSE rotation | Select tracks | Select library sources |
-| BROWSE press | Load selected track onto this deck | Load without instant double |
-| Favorite/library queue button | Focus queue | Focus sources |
+| BROWSE rotation | Select tracks | Move through the track being previewed |
+| BROWSE press | Load selected track onto this deck | Go back in the library |
+| Favorite/library queue button | Tap: focus queue. Hold and turn BROWSE: select library sources | Focus sources |
 | Preparation/add-to-list button | Mark selected songs | Unmark selected songs |
 | Preview button | Toggle preview | Same |
 | View button | Show/hide library | Same |
@@ -34,11 +34,13 @@ Rotation and pressing are separate actions. The **left encoder** is MOVE; the **
 | Turn left encoder | Beatjump forward/backward |
 | SHIFT + turn left encoder | Move an active loop earlier/later, preserving its duration |
 | Press left encoder | Loop in/out action |
-| SHIFT + press left encoder | Same loop in/out action |
+| SHIFT + press left encoder | With a loop on: loop adjust with the jog, on/off. Otherwise same loop in/out action |
 | Turn right encoder | Change autoloop duration |
 | SHIFT + turn right encoder | Change the beatjump distance used by the left encoder |
 | Press right encoder | Activate/deactivate autoloop |
 | SHIFT + press right encoder | Same autoloop toggle |
+
+**Loop adjust with the jog:** with a loop on, SHIFT + press MOVE, then turn the jog. The end of the loop follows it smoothly, without steps: forward lengthens the loop, backward shortens it, and one turn is 1.8 seconds of music. TT and JOG both light while the jog adjusts the loop, and touching it does not scratch. Press MOVE again to keep the new length; TT, JOG or ending the loop also gives the jog back.
 
 ## Four FX buttons and knobs at the top of each deck
 
@@ -57,18 +59,41 @@ Button 1 inverts each slot's existing state. If some slots start on and others o
 
 Pads are numbered across the top row **1–4**, then across the bottom row **5–8**. Each deck has its own bank selection. Press HOTCUES, STEMS, PATTERN, or FLUX LOOP to choose a bank.
 
+**SHIFT + HOTCUES** turns djay 6's Magic Cue Points on or off on that deck. From another bank, it turns them on and opens the Hot Cues pads that show them. While you hold SHIFT, the HOTCUES light shows whether Magic Cues are on.
+
 The table shows the banks Companion plays, the default. If you let djay play the pads on the **Pads** page, the pads follow djay's own pad modes instead: see [Who plays the pads](README.md#who-plays-the-pads).
 
 | Bank | Pads 1–4 | Pads 5–8 | With SHIFT |
 |---|---|---|---|
-| HOTCUES | Set/jump to cues 1–4 | Set/jump to cues 5–8 | Delete the corresponding cue |
+| HOTCUES | Set/jump to cues 1–4 | Set/jump to cues 5–8 | Press: pre-trigger or pre-align the cue. Hold longer: delete it (see below) |
 | STEMS | Toggle mute for four separated parts | Toggle solo for the same four parts | Top row toggles solo; bottom row toggles mute |
 | PATTERN | Trigger sampler slots 1–4 for this deck | Trigger sampler slots 5–8 for this deck | Stop the corresponding sample |
 | FLUX LOOP | Held bounce loops: 1/32, 1/16, 1/8, 1/4 beat | Held bounce loops: 1/2, 1, 2, 4 beats | Toggle persistent autoloops of the corresponding duration |
 
 STEMS addresses djay's four-track Neural Mix channels in order **4, 3, 2, 1** from left to right. The audible parts depend on djay's selected separation layout; use its panel to identify each part. Solo is a toggle: press again to restore the other parts. The normal EQ knobs keep their EQ functions.
 
-PATTERN is an adaptation to djay's sampler, not a recreation of Traktor's step sequencer. A sampler slot must contain a sound. Playback follows djay's sample hold setting. SHIFT + HOTCUE deletes a cue, so use a test track when learning that gesture.
+PATTERN is an adaptation to djay's sampler, not a recreation of Traktor's step sequencer. A sampler slot must contain a sound. Playback follows djay's sample hold setting.
+
+### SHIFT + a Hot Cues pad
+
+djay decides what this gesture does, with Companion's pad banks and with djay's own pads. With **Shift + Hot Cue** on in djay (Settings → MIDI Devices → Phrase Triggers):
+
+- **SHIFT + a short press** pre-triggers the cue, so djay jumps to it at the end of the current section, or pre-aligns it with the other deck.
+- **SHIFT + a longer press** deletes the cue. Keep holding both until its pad clears, and practice on a test track.
+
+This comes from [djay's manual](https://help.algoriddim.com/user-manual/djay-pro-windows/settings/midi-devices), which does not say what a longer press does to a Magic Cue, or what the gesture does with the setting off.
+
+### Effects, a ninth mode with djay's pads
+
+When djay plays the pads, you can give any mode button the **Effects** mode on the Pads page.
+
+| Pads | Normal | With SHIFT |
+|---|---|---|
+| 1–4 | Echo Out, Brake, Backspin, Instant FX stay on | Same |
+| 5–6, held | Vocals roll: 1/2, 1/4 beat | 1/8, 1/16 beat |
+| 7–8, held | Drums roll: 1/2, 1/4 beat | 1/8, 1/16 beat |
+
+SHIFT + a mode button can also turn djay's Magic Cues on or off instead of opening a mode.
 
 ## Mixer and channel FX
 
@@ -92,6 +117,9 @@ The global **FILTER / FX1 / FX2 / FX3 / FX4** selector determines what each chan
 | FX2 | FX2 Wet/Dry | Toggle FX2 |
 | FX3 | FX3 Wet/Dry | Toggle FX3 |
 | FX4 | Filter fallback | Instant FX4, following djay's HOLD setting |
+| FX4 with Neural Mix EQ on | FX1–3 Wet/Dry together; with the deck's SHIFT, their parameters together | Turn all three effects on, or off when all are on |
+
+**Change effect:** hold a deck's SHIFT and press the central FX1, FX2 or FX3 to load that slot's next effect on that deck. SHIFT + the channel FX ON button goes back to the previous one. With **Side light shortcuts** on, SHIFT + the central buttons control the lights instead. With pickup on, each effect waits for the knob to meet its own value.
 
 For momentary FX4, turn **HOLD off inside djay**. Hold the round channel FX ON button to apply the effect; release it to stop. A short press then does not latch it. There is no mapped continuous instant-FX4 parameter: the amount knob deliberately retains the filter. The channel assignment buttons are a djay adaptation of Traktor's global FX-unit assignments.
 
@@ -124,9 +152,11 @@ MAIN controls the main mix output, not a deck selected for headphone CUE preview
 | Knob and fader pickup | Reinstall and select the current Companion mapping in djay. Gain, mixer EQ, filter, line faders, MAIN, channel effects and stem controls wait until the hardware meets or crosses the djay value. |
 | Crossfader pickup | With knob and fader pickup on, the crossfader waits for djay's position too. Off by default. |
 | HIGH, MID, LOW stay on the EQ | Off (default): the three mixer knobs control what djay's mixer shows for that deck, the EQ or, when the deck is switched to N, Neural Mix. On: they always control the deck's EQ (djay `equalizerEQHigh/Mid/Low`). Reinstall and select the current Companion mapping. |
-| Neural Mix EQ | With Stems layout on, FX knobs 1–4 control the mixer’s stem EQ. Turn Neural Mix EQ off to control the volume sliders in the Neural Mix panel. Selecting mixer FX4 parks Amount. Channel FX ON turns off that deck’s active FX1–3. |
+| Neural Mix EQ | With Stems layout on, FX knobs 1–4 control the mixer’s stem EQ. Turn Neural Mix EQ off to control the volume sliders in the Neural Mix panel. Mixer FX4 then drives FX1–3 together, see the table above. |
 | SHIFT + FX knobs set dry/wet | With same-side SHIFT, knobs 2–4 set the individual FX1–3 wet/dry levels. This also applies with Stems layout enabled. |
-| Club library buttons | BROWSE push switches library sources and tracks. Preview loads the track onto its deck (SHIFT loads without instant double). VIEW toggles preview (SHIFT shows or hides the library). |
+| Club library buttons | BROWSE push switches library sources and tracks (SHIFT goes back). Preview loads the track onto its deck (SHIFT loads without instant double). VIEW toggles preview (SHIFT shows or hides the library). |
+| Invert BROWSE | Reverses the direction BROWSE scrolls the library; moving through the preview is unchanged. Off by default. |
+| Preview jump | What each click of SHIFT + BROWSE does in a preview. Far left: go to the next or previous song part (nothing happens if djay has no parts for the track). Then 20 s to 200 s. djay has no smaller step and no beat step here. 20 s by default. Applies right away. |
 | Idle light show | In Native mode it starts after 10 minutes of inactivity (Start after: 1 minute to 1 hour) or with either deck's SHIFT + MIC. The next controller input ends it. |
 | Colorful LEDs and Dimmed LEDs | In Native mode, Colorful LEDs sets fixed pad and button colors. Dimmed LEDs lowers the brightness. |
 | Side-light level meter | In Native mode, the inner side lights show the deck level. The corner lights keep the loop and end-of-track indications. |

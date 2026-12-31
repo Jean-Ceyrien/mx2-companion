@@ -35,6 +35,7 @@
     const button = MODE_BUTTONS[kind];
     if (!button || number !== undefined || !['left', 'right'].includes(deck)) return null;
     const mode = options()[`djay_${button}${shift ? '_shift' : ''}`];
+    if (mode === 'magic_cues') return `Turn djay’s Magic Cues on or off on deck ${deck === 'left' ? 'A' : 'B'}`;
     return `Open ${padEditor.modes.find(m => m.id === mode)?.label || mode} on the pads`;
   }
   window.controlsPads = async () => {  // Asked again when Controls shows; only redrawn when something changed.

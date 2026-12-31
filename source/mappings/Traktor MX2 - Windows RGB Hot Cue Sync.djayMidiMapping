@@ -373,6 +373,22 @@
 		</dict>
 		<dict>
 			<key>keyPath</key>
+			<string>turntable1.loopOutPointMoveRotary</string>
+			<key>midiChannel</key>
+			<integer>0</integer>
+			<key>midiData</key>
+			<integer>21</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+			<key>controlType</key>
+			<string>rotary-64</string>
+			<key>rotarySensitivity</key>
+			<real>0.1875</real>
+			<key>rotaryAcceleration</key>
+			<integer>0</integer>
+		</dict>
+		<dict>
+			<key>keyPath</key>
 			<string>turntable1.speed</string>
 			<key>midiChannel</key>
 			<integer>0</integer>
@@ -709,7 +725,7 @@
 		</dict>
 		<dict>
 			<key>keyPath</key>
-			<string>musicLibrary.toggleLibrarySource</string>
+			<string>musicLibrary.libraryBack</string>
 			<key>midiChannel</key>
 			<integer>2</integer>
 			<key>midiData</key>
@@ -744,6 +760,30 @@
 			<integer>2</integer>
 			<key>midiData</key>
 			<integer>16</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+			<key>controlType</key>
+			<string>rotary-64</string>
+		</dict>
+		<dict>
+			<key>keyPath</key>
+			<string>musicLibrary.skipPreviewRotary</string>
+			<key>midiChannel</key>
+			<integer>2</integer>
+			<key>midiData</key>
+			<integer>22</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+			<key>controlType</key>
+			<string>rotary-64</string>
+		</dict>
+		<dict>
+			<key>keyPath</key>
+			<string>musicLibrary.segmentRotary</string>
+			<key>midiChannel</key>
+			<integer>2</integer>
+			<key>midiData</key>
+			<integer>23</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
 			<key>controlType</key>
@@ -811,6 +851,16 @@
 		</dict>
 		<dict>
 			<key>keyPath</key>
+			<string>turntable1.fx1SelectPrev</string>
+			<key>midiChannel</key>
+			<integer>2</integer>
+			<key>midiData</key>
+			<integer>49</integer>
+			<key>midiMessageType</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>keyPath</key>
 			<string>turntable1.fx1ParameterValue</string>
 			<key>midiChannel</key>
 			<integer>2</integer>
@@ -851,6 +901,16 @@
 		</dict>
 		<dict>
 			<key>keyPath</key>
+			<string>turntable1.fx2SelectPrev</string>
+			<key>midiChannel</key>
+			<integer>2</integer>
+			<key>midiData</key>
+			<integer>50</integer>
+			<key>midiMessageType</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>keyPath</key>
 			<string>turntable1.fx2ParameterValue</string>
 			<key>midiChannel</key>
 			<integer>2</integer>
@@ -886,6 +946,16 @@
 			<integer>2</integer>
 			<key>midiData</key>
 			<integer>3</integer>
+			<key>midiMessageType</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>keyPath</key>
+			<string>turntable1.fx3SelectPrev</string>
+			<key>midiChannel</key>
+			<integer>2</integer>
+			<key>midiData</key>
+			<integer>51</integer>
 			<key>midiMessageType</key>
 			<integer>1</integer>
 		</dict>
@@ -1816,6 +1886,29 @@
 				<real>0.0</real>
 				<key>midiMaxValue</key>
 				<real>127.0</real>
+			</dict>
+		</dict>
+		<dict>
+			<key>keyPath</key>
+			<string>turntable1.toggleMagicCuePoints</string>
+			<key>midiChannel</key>
+			<integer>0</integer>
+			<key>midiData</key>
+			<integer>60</integer>
+			<key>midiMessageType</key>
+			<integer>1</integer>
+			<key>output</key>
+			<dict>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+				<key>midiChannel</key>
+				<integer>10</integer>
+				<key>midiData</key>
+				<integer>60</integer>
+				<key>midiMessageType</key>
+				<integer>1</integer>
 			</dict>
 		</dict>
 		<dict>
@@ -3789,6 +3882,22 @@
 		</dict>
 		<dict>
 			<key>keyPath</key>
+			<string>turntable2.loopOutPointMoveRotary</string>
+			<key>midiChannel</key>
+			<integer>1</integer>
+			<key>midiData</key>
+			<integer>21</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+			<key>controlType</key>
+			<string>rotary-64</string>
+			<key>rotarySensitivity</key>
+			<real>0.1875</real>
+			<key>rotaryAcceleration</key>
+			<integer>0</integer>
+		</dict>
+		<dict>
+			<key>keyPath</key>
 			<string>turntable2.speed</string>
 			<key>midiChannel</key>
 			<integer>1</integer>
@@ -4125,7 +4234,7 @@
 		</dict>
 		<dict>
 			<key>keyPath</key>
-			<string>musicLibrary.toggleLibrarySource</string>
+			<string>musicLibrary.libraryBack</string>
 			<key>midiChannel</key>
 			<integer>3</integer>
 			<key>midiData</key>
@@ -4160,6 +4269,30 @@
 			<integer>3</integer>
 			<key>midiData</key>
 			<integer>16</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+			<key>controlType</key>
+			<string>rotary-64</string>
+		</dict>
+		<dict>
+			<key>keyPath</key>
+			<string>musicLibrary.skipPreviewRotary</string>
+			<key>midiChannel</key>
+			<integer>3</integer>
+			<key>midiData</key>
+			<integer>22</integer>
+			<key>midiMessageType</key>
+			<integer>3</integer>
+			<key>controlType</key>
+			<string>rotary-64</string>
+		</dict>
+		<dict>
+			<key>keyPath</key>
+			<string>musicLibrary.segmentRotary</string>
+			<key>midiChannel</key>
+			<integer>3</integer>
+			<key>midiData</key>
+			<integer>23</integer>
 			<key>midiMessageType</key>
 			<integer>3</integer>
 			<key>controlType</key>
@@ -4227,6 +4360,16 @@
 		</dict>
 		<dict>
 			<key>keyPath</key>
+			<string>turntable2.fx1SelectPrev</string>
+			<key>midiChannel</key>
+			<integer>3</integer>
+			<key>midiData</key>
+			<integer>49</integer>
+			<key>midiMessageType</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>keyPath</key>
 			<string>turntable2.fx1ParameterValue</string>
 			<key>midiChannel</key>
 			<integer>3</integer>
@@ -4267,6 +4410,16 @@
 		</dict>
 		<dict>
 			<key>keyPath</key>
+			<string>turntable2.fx2SelectPrev</string>
+			<key>midiChannel</key>
+			<integer>3</integer>
+			<key>midiData</key>
+			<integer>50</integer>
+			<key>midiMessageType</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>keyPath</key>
 			<string>turntable2.fx2ParameterValue</string>
 			<key>midiChannel</key>
 			<integer>3</integer>
@@ -4302,6 +4455,16 @@
 			<integer>3</integer>
 			<key>midiData</key>
 			<integer>3</integer>
+			<key>midiMessageType</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>keyPath</key>
+			<string>turntable2.fx3SelectPrev</string>
+			<key>midiChannel</key>
+			<integer>3</integer>
+			<key>midiData</key>
+			<integer>51</integer>
 			<key>midiMessageType</key>
 			<integer>1</integer>
 		</dict>
@@ -5232,6 +5395,29 @@
 				<real>0.0</real>
 				<key>midiMaxValue</key>
 				<real>127.0</real>
+			</dict>
+		</dict>
+		<dict>
+			<key>keyPath</key>
+			<string>turntable2.toggleMagicCuePoints</string>
+			<key>midiChannel</key>
+			<integer>1</integer>
+			<key>midiData</key>
+			<integer>60</integer>
+			<key>midiMessageType</key>
+			<integer>1</integer>
+			<key>output</key>
+			<dict>
+				<key>midiMinValue</key>
+				<real>0.0</real>
+				<key>midiMaxValue</key>
+				<real>127.0</real>
+				<key>midiChannel</key>
+				<integer>11</integer>
+				<key>midiData</key>
+				<integer>60</integer>
+				<key>midiMessageType</key>
+				<integer>1</integer>
 			</dict>
 		</dict>
 		<dict>

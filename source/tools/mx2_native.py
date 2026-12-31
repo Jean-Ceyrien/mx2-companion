@@ -91,6 +91,7 @@ class NativeLEDs:
             if 'ledId' in item:
                 c = profile['controls'][item['name']]
                 self.buttons.append((item['ledId'], c['channel'], c['number'], item['name']))
+        self.pad_leds = {(channel, number - 20): led for led, channel, number, name in self.buttons if '.pads.' in name}
         self.color_overrides = {}
         self.synced_pads = set()
         self.meters = [0, 0]
@@ -252,6 +253,42 @@ class NativeLEDs:
     def side_meter(self, router):
         return self.ring_meter if router.under_solid is None else not router.under_solid
 
+    def pad_light(self, router, deck, pad):
+        """A pad's (color, lit, color chosen by djay) from djay's last message for the deck's current bank."""
+        bank = router.pad_mode[deck]
+        if self.hotcue_sync and (bank == 0 or router.djay_pads):
+            value = router.feedback_cache.get((6 + deck, bank * 16 + pad), 0)
+            synced = self.hotcue_color(value)
+            if synced is not None:
+                return synced >> 2, value in DJAY_HOTCUE_ACTIVE or value == DJAY_HOTCUE_WHITE_ACTIVE, True
+        color = (PALETTE['blue'], (PALETTE['purple'], PALETTE['cyan'], PALETTE['green'], PALETTE['red'])[pad % 4],
+                 PALETTE['orange'], PALETTE['green'])[bank]
+        if router.djay_pads and bank:
+            color = PALETTE['red']  # Effects.
+        if self.colorful and bank == 0:
+            color = HOTCUE_COLORS[pad]
+        return color, router.last_led.get((deck, 20 + pad), 0) > 0, False
+
+    def cue_colors(self, router):
+        """Per deck, the LED color djay gives each cue on its Hot Cues pads, lit or dimmed; None where there is no cue."""
+        colors = [[self.hotcue_color(router.feedback_cache.get((6 + deck, pad), 0)) for pad in range(8)] for deck in range(2)]
+        return [[None if color is None else color >> 2 for color in deck] for deck in colors]
+
+    def pad_lights(self, router):
+        """[color, lit] per deck and pad for the overlay, with the user's own LED colors. No light show, no dimming."""
+        overrides = active_overrides(self.color_overrides, router.shift, router.pad_mode)
+        decks = [[], []]
+        for deck in range(2):
+            for pad in range(8):
+                color, lit, synced = self.pad_light(router, deck, pad)
+                spec = None if synced else overrides.get(self.pad_leds.get((deck, pad)))
+                if spec and spec['mode'] == 'off':
+                    lit = False
+                elif spec:
+                    color, lit = spec['color'], lit or spec['mode'] == 'bright'
+                decks[deck].append([color, lit])
+        return decks
+
     def render(self, router, now):
         if router.pad_game.active:
             router.show_active = self.showing = False
@@ -278,22 +315,12 @@ class NativeLEDs:
             elif name.endswith('.cue'):
                 color = PALETTE['orange'] if channel < 2 else PALETTE['blue']
             elif '.pads.' in name:
-                deck = 0 if name.startswith('left.') else 1
-                pad = int(name.rsplit('.', 1)[1]) - 1
-                bank = router.pad_mode[deck]
-                if self.hotcue_sync and bank == 0:
-                    synced = self.hotcue_color(router.feedback_cache.get((6 + deck, pad), 0))
-                    if synced is not None:
-                        self.synced_pads.add(led_id)
-                        payload[led_id] = synced
-                        continue
-                color = (PALETTE['blue'], (PALETTE['purple'], PALETTE['cyan'], PALETTE['green'], PALETTE['red'])[pad % 4],
-                         PALETTE['orange'], PALETTE['green'])[bank]
-                if self.colorful and bank == 0:
-                    color = HOTCUE_COLORS[pad]
+                color, lit, synced = self.pad_light(router, channel, number - 20)
+                if synced:
+                    self.synced_pads.add(led_id)
                 # Preserve assignment color dimly when idle; press/state brightens it. When dimmed,
                 # lit level 1 looks like idle level 0, so idle pads switch to neutral white instead.
-                if not lit and self.level == 1:
+                elif not lit and self.level == 1:
                     color = PALETTE['white']
                 payload[led_id] = self.color(color, lit, self.level)
                 continue

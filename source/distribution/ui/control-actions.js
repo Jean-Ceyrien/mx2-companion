@@ -6,7 +6,7 @@ const ControlActions = (() => {
     const pad = Number(control.id.split('.').pop());
     const part = 4 - ((pad - 1) % 4);
     const length = ['1/32','1/16','1/8','1/4','1/2','1','2','4'][pad - 1];
-    if (bank === 'hotcues') return shift ? `Delete hotcue ${pad}` : `Set hotcue ${pad} if empty; otherwise jump to hotcue ${pad}`;
+    if (bank === 'hotcues') return shift ? `Hold to delete hotcue ${pad}. A short press pre-triggers or pre-aligns it when djay’s Shift + Hot Cue setting is on` : `Set hotcue ${pad} if empty; otherwise jump to hotcue ${pad}`;
     if (bank === 'stems') {
       const solo = (pad >= 5) !== shift;
       return `Toggle ${solo ? 'solo' : 'mute'} for Neural Mix part ${part}. Press again to restore.`;
@@ -21,12 +21,12 @@ const ControlActions = (() => {
     if (stems && /\.fx\.buttons\.\d$/.test(id)) return shift ? (n === 1 ? null : `Toggle FX${n - 1}`) : `Toggle the ${STEMS[n - 1]} stem on or off`;
     const stemEQ = stems && options.stems_eq === 'on';
     if (stems && /\.fx\.knobs\.\d$/.test(id) && !shift) return `Set the ${STEMS[n - 1]} stem ${stemEQ ? 'EQ' : 'volume'}`;
-    if (stemEQ && id.endsWith('.channel_fx.amount')) return `FILTER: filter. FX1–3: selected effect ${shift ? 'parameter' : 'Wet/Dry'}. FX4: Amount is parked.`;
-    if (stemEQ && id.endsWith('.channel_fx.on')) return 'FILTER: filter. FX1–3: toggle the selected effect. FX4: turn off active effects on this deck.';
+    if (stemEQ && id.endsWith('.channel_fx.amount')) return `FILTER: filter. FX1–3: selected effect ${shift ? 'parameter' : 'Wet/Dry'}. FX4: ${shift ? 'parameter' : 'Wet/Dry'} of all three.`;
+    if (stemEQ && id.endsWith('.channel_fx.on')) return `FILTER: filter. FX1–3: ${shift ? 'previous effect in the selected slot' : 'toggle the selected effect'}. FX4: turn all three effects on, or off when all are on.`;
     if (options.shift_knobs === 'wetdry' && /\.fx\.knobs\.[234]$/.test(id) && shift) return `Set FX${n - 1} wet/dry`;
     if (stems && id.endsWith('.channel_fx.amount') && shift) return 'Hold a deck SHIFT. FX1–3: move the selected effect’s parameter slider. FILTER and FX4: same as without SHIFT';
     if (options.library_buttons === 'swapped') {
-      if (id.endsWith('.browse.encoder.push')) return 'Switch between library sources and tracks';
+      if (id.endsWith('.browse.encoder.push')) return shift ? 'Go back in the library' : 'Switch between library sources and tracks';
       if (id.endsWith('.browse.preview')) return shift ? 'Load selected track without instant double' : 'Load selected track onto this deck';
       if (id.endsWith('.browse.view')) return shift ? 'Show / hide the library' : 'Toggle library preview';
     }

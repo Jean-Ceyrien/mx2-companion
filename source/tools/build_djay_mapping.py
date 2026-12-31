@@ -91,10 +91,13 @@ def build():
             add(channel, 7, 'musicLibrary.toggleLibraryVisible', feedback=False)
             add(channel, 30, f'musicLibrary.load{side + 1}NoInstantDouble' if shift else f'musicLibrary.load{side + 1}', feedback=False)
             # Swapped library buttons option (idea by cslacks, issue 3): the bridge sends these here.
-            add(channel, 52, 'musicLibrary.toggleLibrarySource', feedback=False)
+            add(channel, 52, 'musicLibrary.libraryBack' if shift else 'musicLibrary.toggleLibrarySource', feedback=False)
             add(channel, 53, f'musicLibrary.load{side + 1}NoInstantDouble' if shift else f'musicLibrary.load{side + 1}', feedback=False)
             add(channel, 54, 'musicLibrary.toggleLibraryVisible' if shift else 'musicLibrary.togglePreview', feedback=False)
             add(channel, 16, 'musicLibrary.sourceRotary' if shift else 'musicLibrary.libraryRotary', cc=True, rotary=True)
+            if shift:
+                add(channel, 22, 'musicLibrary.skipPreviewRotary', cc=True, rotary=True)
+                add(channel, 23, 'musicLibrary.segmentRotary', cc=True, rotary=True)
             add(channel, 17, deck+('.autoLoopMoveRotary' if shift else '.skipRotary'), cc=True, rotary=True)
             add(channel, 18, deck+('.skipDurationRotary' if shift else '.autoLoopDurationRotary'), cc=True, rotary=True)
             add(channel, 19, deck+('.jogSeekMove' if shift else '.scratchingMove'), cc=True, rotary=True,
@@ -102,9 +105,15 @@ def build():
             if not shift:  # Bridge sends untouched jog turns here (nudge, no scratch freeze).
                 add(channel, 20, deck+'.pitchBendMove', cc=True, rotary=True,
                     rotarySensitivity=25.0, rotaryAcceleration=0)
+                # Jog in loop-adjust mode. djay moves the loop end by 10 ms x sensitivity per tick, so one jog
+                # turn (960 ticks) is 1.8 s, like a record at 33 rpm (measured in djay 6.0.3; tune on hardware).
+                add(channel, 21, deck+'.loopOutPointMoveRotary', cc=True, rotary=True,
+                    rotarySensitivity=0.1875, rotaryAcceleration=0)
             add(channel, 40, deck+'.speed', cc=True)
             for slot in range(1, 4):
                 add(channel, slot, deck+f'.fx{slot}SelectNext' if shift else deck+f'.fx{slot}Enabled', feedback=not shift)
+                if shift:  # SHIFT + channel FX ON: back to the previous effect.
+                    add(channel, 48 + slot, deck+f'.fx{slot}SelectPrev', feedback=False)
                 add(channel, 32 + slot, deck+f'.fx{slot}ParameterValue', cc=True)
                 add(channel, 32, deck+f'.fx{slot}WetDryValue', cc=True)
                 if not shift:
@@ -139,6 +148,7 @@ def build():
             add(normal, 48 + stem, deck+f'.unmixerFourTrackChannel{4 - stem}Active')
             add(normal, 48 + stem, deck+f'.unmixerFourTrackChannel{4 - stem}Volume', cc=True)
             add(normal, 56 + stem, deck+f'.unmixerFourTrackChannel{4 - stem}VolumeEQ', cc=True)
+        add(normal, 60, deck+'.toggleMagicCuePoints')  # The bridge sends SHIFT + HOTCUES here.
         # Pad mode buttons: djay follows the bridge's bank, and may swap PATTERN/FLUX LOOP for stems.
         for note, (target, value) in PAD_MODES.items():
             if value is None:

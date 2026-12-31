@@ -86,7 +86,7 @@ With a loop on, press **SHIFT + MOVE**, then turn the jog: forward lengthens the
 | Headphones play only the live mix | Select monitor channels 3–4, turn off automatic selection, set CUE MIX toward CUE, and enable the intended deck's headphone button |
 | SHIFT + a pad does not delete a hot cue | Hold SHIFT and press the pad longer: with djay's **Shift + Hot Cue** setting on, a short press pre-triggers or pre-aligns the cue. See [SHIFT + a Hot Cues pad](CONTROL-GUIDE.md#shift--a-hot-cues-pad) |
 | FX4 stays on after release | Turn off the instant effect's HOLD option in djay |
-| macOS 27: Companion does not find or remove the MX2 mappings installed in djay | macOS refuses access to another app's data without asking. Open **System Settings → Privacy & Security → Files & Folders**, find MX2 Companion (or add it with **+**) and allow its access to djay. Then quit djay and Companion, and open Companion before djay. |
+| macOS 27: Companion does not find or remove the MX2 mappings installed in djay | macOS refuses access to another app's data without asking. Open **System Settings → Privacy & Security → Files & Folders**, find MX2 Companion (or add it with **+**), click its info button (**i**) and turn on **djay Pro**. If the switch turns itself off after an update, select **djay Pro**, click **−**, then turn it on when it comes back. |
 | Some knobs jump when first touched | Turn on **Knob and fader pickup** in Options and reinstall the mapping |
 
 USB reconnect and a normal djay restart were tested successfully on the development Mac while the bridge stayed open. Recheck these behaviors on your own machine before a session. See [Validation and limitations](VALIDATION.md) for the exact scope.
